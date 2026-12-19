@@ -1,5 +1,6 @@
 import {at,angle,openingElevation} from './model.mjs';
 import {sceneGeometry} from './geometry3d.mjs';
+import {exposedBoxFaces,sceneKey,clipRange} from './surfaces.mjs';
 import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
@@ -8,8 +9,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   scene.background=new THREE.Color('#e8eff1');
-  const camera=new THREE.PerspectiveCamera(42,1,.01,10000);
-  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'low-power'});
+  const camera=new THREE.PerspectiveCamera(42,1,.05,100);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.setClearColor(0xe8eff1);
@@ -26,7 +27,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
   controls.screenSpacePanning=true;
   controls.rotateSpeed=.75;
-  let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,proxies=new Map();
+  let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
   scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x82919a,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
   const fill=new THREE.DirectionalLight(0xc9e1eb,.75);fill.position.set(-7,5,-4);scene.add(fill);
@@ -38,10 +39,19 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
     door:new THREE.MeshStandardMaterial({color:0xa7794c,roughness:.9}),
     base:new THREE.MeshStandardMaterial({color:0xd6d0c0,roughness:1})
   };
-  const outline=new THREE.LineBasicMaterial({color:0x657980,transparent:true,opacity:.34});
-  function render(){if(!active)return;renderer.render(scene,camera);}
+  // One render per animation frame regardless of how many pointer/resize events arrive.
+  function render(){
+    if(!active||frame)return;
+    frame=requestAnimationFrame(()=>{
+      frame=0;if(!active)return;
+      const depth=camera.getWorldDirection(new THREE.Vector3()).dot(camera.position.clone().negate());
+      const {near,far}=clipRange(extent,depth);
+      if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
+      renderer.render(scene,camera);
+    });
+  }
   controls.addEventListener('change',render);
-  function resize(){if(!active)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
+  function resize(){if(!active)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
   const ro=new ResizeObserver(resize);ro.observe(host);
   function clear(){pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
@@ -50,7 +60,6 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
     controls.target.set(0,last.height/2000,0);
     const v=top?new THREE.Vector3(0,1,.015):new THREE.Vector3(.92,.9,1.05).normalize();
     camera.position.copy(controls.target).addScaledVector(v,distance);
-    camera.near=Math.max(.005,extent/10000);camera.far=Math.max(100,extent*100);
     controls.minDistance=Math.max(.08,extent/100);controls.maxDistance=extent*20;
     camera.updateProjectionMatrix();controls.update();render();
   }
@@ -60,10 +69,28 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
     dynamic.push(m);return m;
   }
   function model(level,{preserveCamera=false}={}){
-    clear();currentLevel=level;last=sceneGeometry(level);const {geometry,bounds:b,origin,height}=last;
+    currentLevel=level;
+    const key=sceneKey(level);
+    if(key===lastKey){if(!preserveCamera)reset();return;}
+    clear();lastKey=key;last=sceneGeometry(level);const {geometry,bounds:b,origin,height}=last;
     extent=Math.max(2,Math.hypot(b.width,b.height,height)/1000);
-    const addBox=(o)=>{
-      const geo=new THREE.BoxGeometry(o.width/1000,o.height/1000,o.depth/1000);
+    const surfaces=exposedBoxFaces(geometry);
+    function surfaceGeometry(faces){
+      const geo=new THREE.BufferGeometry(),positions=[],normals=[],uvs=[];
+      for(const f of faces){
+        const start=positions.length/3;
+        for(let i=1;i<f.vertices.length-1;i++){
+          for(const j of [0,i,i+1]){const v=f.vertices[j];positions.push(...v.position.map(x=>x/1000));normals.push(...f.normal);uvs.push(...v.uv);}
+        }
+        geo.addGroup(start,positions.length/3-start,f.materialIndex);
+      }
+      geo.setAttribute('position',new THREE.Float32BufferAttribute(positions,3));
+      geo.setAttribute('normal',new THREE.Float32BufferAttribute(normals,3));
+      geo.setAttribute('uv',new THREE.Float32BufferAttribute(uvs,2));return geo;
+    }
+    const addBox=(o,faces)=>{
+      if(faces&&!faces.length)return;
+      const geo=faces?surfaceGeometry(faces):new THREE.BoxGeometry(o.width/1000,o.height/1000,o.depth/1000);
       let mat=materials[o.kind]||materials.wall;
       if(o.kind==='wall'){
         const w=level.walls.find(w=>w.id===o.id);
@@ -74,9 +101,6 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
       const mesh=new THREE.Mesh(geo,mat);
       if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['column','door'].includes(o.kind))mesh.userData={kind:o.kind,id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};pickables.push(mesh);
       mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;
-      if(o.kind!=='glass'&&o.kind!=='base'){
-        const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo),outline);mesh.add(edges);
-      }
       modelGroup.add(mesh);
     };
     if(geometry.length){
@@ -88,7 +112,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
         for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=-pos.getY(i);uv.setXY(i,(x*Math.cos(rad)+y*Math.sin(rad))/scale,(-x*Math.sin(rad)+y*Math.cos(rad))/scale);}
         const mesh=new THREE.Mesh(geo,finishMaterial(finish));mesh.rotation.x=-Math.PI/2;mesh.position.y=.003;mesh.userData={kind:'floor',id:room.id};pickables.push(mesh);modelGroup.add(mesh);
       }
-      geometry.forEach(addBox);
+      geometry.forEach((box,i)=>addBox(box,surfaces[i]));
       for(const o of level.openings.filter(o=>['window','cutout','door'].includes(o.kind))){
         const w=level.walls.find(w=>w.id===o.wallId);if(!w)continue;
         const p=at(w,o.offset),half=o.width/2000,h=o.height/1000,shape=new THREE.Shape();
@@ -98,8 +122,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
         }else{shape.lineTo(half,h);shape.lineTo(-half,h);}shape.closePath();
         const geo=new THREE.ShapeGeometry(shape),mat=new THREE.MeshBasicMaterial({color:0x13b4a1,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
         dynamic.push(mat);
-        if(o.kind==='column'){const c=level.columns.find(c=>c.id===o.id),f=columnFinish(c);mat=finishMaterial(f,true,Math.max(o.width,o.depth)/1000,o.height/1000);}
-      const mesh=new THREE.Mesh(geo,mat);mesh.position.set((p.x-origin.x)/1000,o.sill/1000,(p.y-origin.z)/1000);mesh.rotation.y=-angle(w);
+        const mesh=new THREE.Mesh(geo,mat);mesh.visible=false;mesh.position.set((p.x-origin.x)/1000,o.sill/1000,(p.y-origin.z)/1000);mesh.rotation.y=-angle(w);
         mesh.userData={kind:o.kind,id:o.id,proxy:true};modelGroup.add(mesh);pickables.push(mesh);proxies.set(o.id,mesh);
       }
     }
@@ -113,13 +136,13 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
       if(mesh.userData.kind==='wall'){for(let i=4;i<6;i++)mats[i].emissive.set(sel?.kind==='wall'&&sel.id===mesh.userData.id&&sel.side===(i===4?'left':'right')?0x123b35:0x000000);}
       else if(mesh.userData.kind==='column')mats[0].emissive.set(sel?.kind==='column'&&sel.id===mesh.userData.id?0x173c30:0x000000);
       else if(mesh.userData.kind==='floor')mats[0].emissive.set(sel?.kind==='floor'&&sel.id===mesh.userData.id?0x173c30:0x000000);
-      else if(mesh.userData.proxy)mesh.material.opacity=sel?.id===mesh.userData.id&&sel?.kind===mesh.userData.kind?0.23:0;
+      else if(mesh.userData.proxy){mesh.visible=sel?.id===mesh.userData.id&&sel?.kind===mesh.userData.kind;mesh.material.opacity=mesh.visible ? .23 : 0;}
     }render();
   }
   const ray=new THREE.Raycaster(),pointers=new Set();let tap=null;
   const canvas=renderer.domElement;
   function hitAt(e){
-    const rect=canvas.getBoundingClientRect();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
+    const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();scene.updateMatrixWorld(true);ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
     return ray.intersectObjects(pickables,false)[0];
   }
   function stopDrag(cancel=false){
@@ -157,7 +180,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   canvas.addEventListener('lostpointercapture',e=>{if(openingDrag?.pid===e.pointerId)stopDrag(true);});
   canvas.addEventListener('pointerup',e=>{
     if(openingDrag?.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();stopDrag();return;}
-    pointers.delete(e.pointerId);if(!active||!tap||tap.id!==e.pointerId)return;tap=null;
+    pointers.delete(e.pointerId);if(!active||!tap||tap.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8;tap=null;if(moved)return;
     const hit=hitAt(e),data=hit?.object.userData;if(!data||data.kind==='occluder'){onPick?.(null);return;}
     onPick?.({...data,side:data.kind==='wall'?(hit.face?.normal.z<0?'right':'left'):undefined});
   },true);
@@ -165,7 +188,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   function key(e){if(!active)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.82);}else if(e.key==='-'){e.preventDefault();zoom(1.22);}else if(e.key==='Home'){e.preventDefault();reset();}}
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
   function show(){active=true;controls.enabled=true;resize();render();}
-  function hide(){stopDrag(true);active=false;controls.enabled=false;pointers.clear();tap=null;}
-  function dispose(){active=false;ro.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',key);clear();Object.values(materials).forEach(m=>m.dispose());outline.dispose();renderer.dispose();host.replaceChildren();}
+  function hide(){stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
+  function dispose(){hide();ro.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',key);clear();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
   return {model,reset,zoom,show,hide,dispose,highlight};
 }

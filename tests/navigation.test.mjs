@@ -24,3 +24,14 @@ test('each mode has both view buttons immediately alongside its zoom controls',(
   }
   assert.equal([...html.matchAll(/data-view=/g)].length,4);
 });
+
+test('3D has no global object chooser and uses the same general properties as 2D',()=>{
+  const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
+  const design=readFileSync(new URL('../dist/design.mjs',import.meta.url),'utf8');
+  assert.doesNotMatch(html,/surface-picker|Choose object/);
+  assert.doesNotMatch(design,/object-choice|surface-picker/);
+  assert.match(app,/projectProperties:\(\)=>generalProperties/);
+  assert.match(app,/else\{html\+=generalProperties\(\);\}/);
+  assert.match(design,/else\{html=projectProperties\(\);\}/);
+  for(const field of ['Grid spacing','Show grid','Snap to grid & endpoints','Wall dimensions','Wall thickness','Wall / column height','Plan summary'])assert.ok(app.includes(field),field);
+});

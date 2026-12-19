@@ -3,10 +3,10 @@ import * as I from './interior.mjs';
 import {materialCanvas} from './textures.mjs';
 const COLORS=['#f5f2e9','#e9e6db','#ded6c7','#c7b7a3','#b5b4ae','#9da991','#658471','#829fb6','#49677c','#bf8e78','#9b6656','#434343'];
 /** Contextual 3D inspector; each completed change is one undoable project mutation. */
-export function createDesign({level,unit,mutate,viewer,toast}){
+export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle}){
   const $=s=>document.querySelector(s),panel=$('#design-inspector'),props=$('#design-properties'),view=$('#view3d');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let selection=null,picker=false,lastKey='';
+  let selection=null,lastKey='';
   const section=(name,body)=>'<div class="property-section"><h3 class="section-title">'+name+'</h3>'+body+'</div>';
   const desc=t=>'<p class="property-description">'+esc(t)+'</p>';
   const field=(id,label,value,type='number')=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(type==='number'?'step="any" inputmode="decimal"':'')+' value="'+esc(value)+'"></div>';
@@ -26,9 +26,9 @@ export function createDesign({level,unit,mutate,viewer,toast}){
     return '<div class="swatch-grid color-grid" role="group" aria-label="Color">'+COLORS.map(c=>'<button type="button" class="color-swatch" data-color="'+c+'" data-target="'+id+'" style="background:'+c+'" aria-label="Color '+c+'" title="'+c+'" aria-pressed="'+(c.toLowerCase()===color.toLowerCase())+'"></button>').join('')+'<label class="custom-swatch" title="Custom color" style="background:'+color+'"><input id="'+id+'" aria-label="Custom color" type="color" value="'+esc(color)+'"><span>+</span></label></div>';
   }
   function open(){panel.classList.add('open');view.classList.add('design-open');}
-  function close(){selection=null;picker=false;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');viewer()?.highlight(null);}
-  function select(kind,id,side='left'){if(!id){close();return;}selection={kind,id,side};picker=false;open();render();}
-  function pick(hit){if(!hit){close();return;}select(hit.kind,hit.id,hit.side);}
+  function close(){selection=null;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');viewer()?.highlight(null);}
+  function select(kind,id,side='left'){if(!id){close();return;}selection={kind,id,side};open();render();}
+  function pick(hit){if(!hit){selection=null;render();return;}select(hit.kind,hit.id,hit.side);}
   function editElevation(id,sill,snap=0){
     const l=level(),next=M.openingElevation(l,id,sill,snap);if(!next){toast('Opening must fit within its wall.');return false;}
     const o=l.openings.find(o=>o.id===id);if(Math.abs(o.sill-next.sill)<.001)return false;
@@ -53,13 +53,11 @@ export function createDesign({level,unit,mutate,viewer,toast}){
     if(['INPUT','SELECT'].includes(a.tagName)&&a.value!==b.value)a.value=b.value;
   }
   function render(){
+    if(!panel.classList.contains('open'))return;
     const l=level(),rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
-    if(selection&&!w&&!r&&!o&&!c){close();return;}
-    let html='',title=picker?'Select an object':'Project properties';
-    if(picker){
-      const opts=[['','Choose object'],...rs.map(r=>['floor|'+r.id,r.name+' floor']),...l.walls.map((w,i)=>['wall|'+w.id,'Wall '+(i+1)]),...l.columns.map((c,i)=>['column|'+c.id,'Column '+(i+1)]),...l.openings.map((o,i)=>[o.kind+'|'+o.id,o.kind[0].toUpperCase()+o.kind.slice(1)+' '+(i+1)+' · '+M.formatDistance(o.width,unit())])];
-      html=section('Objects',sel('object-choice','Choose a surface or opening','',opts));
-    }else if(r){
+    if(selection&&!w&&!r&&!o&&!c){selection=null;render();return;}
+    let html='',title='Project properties';
+    if(r){
       title=r.name+' floor';const f=I.floorFinish(l,r.id);
       html=section('Material',materials('floor-material',Object.entries(I.FLOOR_PRESETS).map(([k,v])=>[k,v.name,v.color]),f.material,f.color))+section('Color',colors('floor-color',f.color))+section('Pattern',dim('floor-scale','Pattern repeat',f.scale)+field('floor-rotation','Pattern angle (°)',f.rotation));
     }else if(w){
@@ -74,9 +72,9 @@ export function createDesign({level,unit,mutate,viewer,toast}){
       const host=l.walls.find(w=>w.id===o.wallId);
       title=o.kind==='cutout'?'Wall cutout':o.kind==='door'?'Door':'Window';
       html=(o.kind!=='door'?section('Elevation',elevationControls(o,host)):'')+section('Dimensions',openingDimensions(o));
-    }
+    }else{html=projectProperties();}
     $('#design-title').textContent=title;
-    const k=picker?'picker':selection?.kind+'|'+selection?.id;
+    const k=selection?selection.kind+'|'+selection.id:'project';
     if(k===lastKey){const temp=document.createElement('div');temp.innerHTML=html;const a=[...props.childNodes],b=[...temp.childNodes];for(let i=0;i<Math.max(a.length,b.length);i++){if(!a[i])props.append(b[i].cloneNode(true));else if(!b[i])a[i].remove();else sync(a[i],b[i]);}}
     else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey=k;}
     viewer()?.highlight(selection);
@@ -91,8 +89,8 @@ export function createDesign({level,unit,mutate,viewer,toast}){
   props.addEventListener('change',e=>{
     const id=e.target.id;
     try{
-      if(id==='object-choice'){const value=e.target.value,split=value.indexOf('|');if(split>=0)select(value.slice(0,split),value.slice(split+1));}
-      else if(id==='wall-side'){selection.side=e.target.value;render();}
+      if(e.target.dataset.field){updateProjectField(e.target.dataset.field,e.target.value);return;}
+      if(id==='wall-side'){selection.side=e.target.value;render();}
       else if(id==='finish-room'){const l=level(),r=rooms().find(r=>r.id===e.target.value),w=l.walls.find(w=>w.id===selection.id);if(r)mutate(()=>r.walls.forEach(({wallId,side})=>I.setWallFinish(l.walls.find(w=>w.id===wallId),side,I.wallFinish(w,selection.side))));}
       else if(id==='opening-slider')editElevation(selection.id,Number(e.target.value));
       else if(id==='opening-sill')editOpening({sill:getDim(id)});
@@ -108,6 +106,7 @@ export function createDesign({level,unit,mutate,viewer,toast}){
   props.addEventListener('input',e=>{if(e.target.id==='opening-slider')$('#opening-sill').value=M.inputValue(Number(e.target.value),unit());});
   props.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const id=b.id;
+    if(b.dataset.toggle){updateProjectToggle(b.dataset.toggle);return;}
     try{
       const l=level(),w=l.walls.find(w=>w.id===selection?.id),o=l.openings.find(o=>o.id===selection?.id);
       if(b.dataset.material){const k=b.dataset.material;if(selection.kind==='floor'&&I.floorFinish(l,selection.id).material===k)return;finish(selection.kind==='floor'?{material:k,color:I.FLOOR_PRESETS[k].color,scale:I.FLOOR_PRESETS[k].scale}:{material:k});return;}
@@ -118,8 +117,7 @@ export function createDesign({level,unit,mutate,viewer,toast}){
       if(id==='delete-cutout'){const deleted=o.id;close();mutate(()=>M.removeElement(l,deleted));}
     }catch(error){toast(error.message);render();}
   });
-  $('#surface-picker').onclick=()=>{selection=null;picker=true;open();render();};
   $('#design-close').onclick=close;
-  function showProperties(){selection=null;picker=false;open();render();}
+  function showProperties(){open();render();}
   return {render,pick,close,editElevation,showProperties};
 }

@@ -93,7 +93,7 @@ This is a renovation-planning tool, not a substitute for verified site measureme
 
 ## Phase 3.1 — Contextual 3D editing
 
-Select a wall face or floor directly to open its inspector; select a window or cutout to edit elevation. Empty space and Close deselect. The single **Choose object** action is an accessible alternative when direct picking is difficult or WebGL is unavailable. Texture tiles are generated using the same procedural textures as the 3D materials; color swatches include a custom picker. Add cutouts from the selected wall's inspector. Select an opening and drag it vertically (a translucent preview follows the pointer, committed as one undoable edit on release), or use the height field, slider and raise/lower buttons. Dragging respects the wall bounds and snap preference (up to 50 mm); numeric elevation rejects out-of-wall values. Windows retain width, height and horizontal position editing in 2D; cutout geometry stays editable in 3D. A closeable desktop inspector and mobile bottom sheet keep the model visible. Existing saved plans require no migration.
+Select a wall face or floor directly to open its inspector; select a window or cutout to edit elevation. Empty space and Close deselect. The global object chooser was removed in Phase 3.4 in favor of direct picking. Texture tiles are generated using the same procedural textures as the 3D materials; color swatches include a custom picker. Add cutouts from the selected wall's inspector. Select an opening and drag it vertically (a translucent preview follows the pointer, committed as one undoable edit on release), or use the height field, slider and raise/lower buttons. Dragging respects the wall bounds and snap preference (up to 50 mm); numeric elevation rejects out-of-wall values. Windows retain width, height and horizontal position editing in 2D; cutout geometry stays editable in 3D. A closeable desktop inspector and mobile bottom sheet keep the model visible. Existing saved plans require no migration.
 
 ## Phase 3.2 — Immediate updates and opening/column sizing
 
@@ -102,3 +102,9 @@ All design edits save immediately: material and palette swatches on click, color
 ## Phase 3.3 — Workspace navigation
 
 The project-wide Metric/Imperial preference is available in Properties in both modes, even without selection. Changes are immediate, undoable and persisted; geometry stays in millimetres. Switch 2D/3D using the bottom navigation next to the zoom buttons. The navigation remains available when the mobile properties sheet or desktop inspector is open.
+
+## Phase 3.4 — Restored properties and stable 3D rendering
+
+Both Properties panels expose project units, grid spacing, display/snapping preferences, wall/column construction defaults and plan summary without object selection. Tool-specific and selected-element controls remain contextual. The global Choose object menu is removed; directly tap a wall, floor, column, window, door or cutout in 3D (a wall still lists its own openings).
+
+The renderer builds only exposed faces of oriented solid boxes, assigning a deterministic owner to shared surfaces at joins and removing internal faces, without changing saved wall/opening dimensions. It avoids per-box wire outlines and invisible proxy draw calls, coalesces camera/resize renders into one animation frame, tightens perspective clipping to the plan's extent and camera depth, and retains meshes when only project settings change. Geometry and finish edits still update immediately.
