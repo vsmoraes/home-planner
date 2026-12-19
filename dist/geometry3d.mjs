@@ -1,0 +1,53 @@
+/** Pure 3D geometry derived from the canonical millimetre model. Never mutates the plan. */
+import { at, angle, length, bounds } from './model.mjs';
+const EPS = 0.00001;
+const rectangle = (kind,id,x,y,z,width,height,depth,rotation=0) =>
+  ({kind,id,x,y,z,width,height,depth,rotation});
+/** A wall uses distance from centreline start and height above the level. */
+function wallBox(w,start,end,bottom,top,kind='wall',id=w.id,depth=w.thickness) {
+  if(end-start<=EPS||top-bottom<=EPS)return null;
+  const p=at(w,(start+end)/2);
+  return rectangle(kind,id,p.x,(bottom+top)/2,p.y,end-start,top-bottom,depth,-angle(w));
+}
+export function wallGeometry(w,openings) {
+  const H=w.height,L=length(w),out=[],add=b=>{if(b)out.push(b);};
+  const items=openings.filter(o=>o.wallId===w.id)
+    .map(o=>({...o,start:Math.max(0,o.offset-o.width/2),end:Math.min(L,o.offset+o.width/2)}))
+    .filter(o=>o.end-o.start>EPS).sort((a,b)=>a.start-b.start);
+  let cursor=0;
+  for(const o of items){
+    const start=Math.max(cursor,o.start),end=o.end;
+    if(end<=start+EPS)continue;
+    add(wallBox(w,cursor,start,0,H));
+    add(wallBox(w,start,end,0,Math.min(H,o.sill)));
+    add(wallBox(w,start,end,Math.min(H,o.sill+o.height),H));
+    const low=Math.max(0,o.sill),high=Math.min(H,o.sill+o.height);
+    if(o.kind==='window') {
+      // A thin glass pane sits in the otherwise empty aperture; frame stays inside the opening.
+      const frame=Math.min(48,(end-start)/6,(high-low)/6);
+      if(frame>EPS){
+        const f=(a,b,c,d,kind='frame')=>add(wallBox(w,a,b,c,d,kind,o.id,Math.min(w.thickness,55)));
+        f(start,start+frame,low,high); f(end-frame,end,low,high);
+        f(start+frame,end-frame,low,low+frame);f(start+frame,end-frame,high-frame,high);
+        add(wallBox(w,start+frame,end-frame,low+frame,high-frame,'glass',o.id,Math.min(w.thickness,12)));
+      }
+    } else {
+      // Render the leaf swung 90 degrees around the same hinge as the 2D symbol.
+      const hinge=at(w,o.hinge==='end'?end:start),a=angle(w),s=o.swing===-1?-1:1,leaf=end-start;
+      const vx=-Math.sin(a)*s,vz=Math.cos(a)*s;
+      if(high>low+EPS) add(rectangle('door',o.id,hinge.x+vx*leaf/2,(high+low)/2,hinge.y+vz*leaf/2,leaf,high-low,Math.min(w.thickness,40),-Math.atan2(vz,vx)));
+    }
+    cursor=end;
+  }
+  add(wallBox(w,cursor,L,0,H));
+  // Match the square endpoint caps drawn in the 2D editor.
+  add(wallBox(w,-w.thickness/2,0,0,H));
+  add(wallBox(w,L,L+w.thickness/2,0,H));
+  return out;
+}
+export function sceneGeometry(level) {
+  const geometry=level.walls.flatMap(w=>wallGeometry(w,level.openings));
+  for(const c of level.columns)geometry.push(rectangle('column',c.id,c.x,c.height/2,c.y,c.width,c.height,c.depth,-c.rotation*Math.PI/180));
+  const b=bounds(level),height=Math.max(0,...geometry.map(o=>o.y+o.height/2));
+  return {geometry,bounds:b,height,origin:{x:b.x+b.width/2,z:b.y+b.height/2}};
+}

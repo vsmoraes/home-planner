@@ -1,17 +1,18 @@
 # Custom Home — home-planner
 
-Mobile-first floor plan builder. Phase 1 is a working, dependency-free 2D editor that keeps exact geometry independent of the screen and lays the groundwork for furniture and 3D renovation planning.
+Mobile-first floor plan builder. Phase 1 provides the scale-accurate 2D editor; Phase 2 adds an interactive, read-only Three.js 3D visualization of the same model.
 
 ## Start locally
 
 Requires Node.js 18+ for the tests and Python 3 for the simple local HTTP server.
 
 ```sh
+npm ci --ignore-scripts
 npm test
 npm start
 ```
 
-Open http://localhost:8080. The static production app is in `dist/`; deploy this folder to any static web host. No API keys, package installation, database, or build step are needed. Do not open index.html via file://, because the browser may refuse to load ES modules.
+Open http://localhost:8080. The static production app is in `dist/`. Run `npm run build` to validate the model and prepare pinned, locally served Three.js assets; deploy the resulting folder to any static web host. No API keys or database are needed. Vercel uses `vercel.json` in the repository root to install the locked dependency, run the tests and publish `dist/`. Do not open index.html via file://, because the browser may refuse to load ES modules.
 
 ## Phase 1 — 2D floor plan editor
 
@@ -25,6 +26,15 @@ Open http://localhost:8080. The static production app is in `dist/`; deploy this
 - Responsive layout: on narrow viewports tools are in a touch-friendly bottom dock and Properties is a collapsible bottom sheet. Desktop keeps the drawing tools and full-time inspector alongside the canvas.
 - Browser-local autosave; import/export portable JSON, export SVG vector drawing and print current view using browser print/PDF.
 - Nothing is sent to a remote data service. Browser storage is device/browser-specific; export JSON backups.
+
+## Phase 2 — Interactive 3D preview
+
+- Use the persistent **2D Edit / 3D View** switch in the toolbar at any time (keyboard: 2 or 3). The last selected view is remembered per browser.
+- All edits happen in 2D. Undo/redo, editing tools and inspector remain unavailable in 3D; switching back restores the current plan and editing state.
+- The 3D scene is derived from the exact same level, without modifying or migrating existing project files. Each wall and column uses its stored height (default 2.7 m), thickness, orientation and position. Wall solids are split around the actual door/window apertures; windows show glass and frames, doors show an open leaf corresponding to the 2D hinge and swing.
+- Drag to orbit, scroll/pinch to zoom, right-drag or two-finger drag to pan. Buttons reset the camera, show the top view and zoom. This is a roofless architectural visualization, not a 3D editor.
+- `dist/geometry3d.mjs` is a pure geometry projection; `dist/view3d.mjs` is a lazy-loaded Three.js viewport with OrbitControls. Three.js is pinned in the lockfile and bundled locally at build time, rather than loaded from a CDN. No network request is made for imported plan data.
+- The platform is a rectangular ground reference, not a computed room floor, and room labels and dimension annotations remain 2D-only. WebGL is required; the 2D editor remains usable if 3D initialization fails.
 
 ## Geometry contract
 
@@ -43,8 +53,8 @@ Open http://localhost:8080. The static production app is in `dist/`; deploy this
 | Phase | Deliverable | Mobile and desktop requirement |
 | --- | --- | --- |
 | 1 — Floor plan | 2D drawing, unit conversion, openings/columns, dimensions, files, local persistence | Touch drawing and pinch zoom; desktop mouse/keyboard editing; precise numeric inspector in both layouts |
-| 2 — Furnishing | Furniture catalogue with configurable dimensions, drag/rotate, placement constraints, room naming and layout alternatives | Touch-friendly item picker and numeric controls, desktop drag and drop; same exact geometry and project format |
-| 3 — 3D | Extruded walls and columns using saved heights, actual openings, floor/ceiling surfaces, furniture geometry and camera navigation | Performance-budgeted mobile viewport with touch orbit/pan; desktop orbit and keyboard/mouse support; shared 2D/3D model |
+| 2 — 3D preview | Read-only extruded walls, real openings, columns, and orbit/pan/zoom using saved dimensions | Touch orbit/pan and desktop mouse controls; shared 2D/3D model |
+| 3 — Furnishing | Furniture catalogue with configurable dimensions, placement, rotation, 3D objects and layout alternatives | Touch-friendly item picker and numeric controls, desktop drag and drop; same exact geometry and project format |
 | 4 — Renovation | Existing vs proposed layouts, demolition/new-element layers, material estimates, multiple storeys and project synchronisation | Responsive revision comparison and project settings; optional account/backend; exports with clear units and assumptions |
 
 ### Phase 1 acceptance checks
@@ -56,8 +66,15 @@ Open http://localhost:8080. The static production app is in `dist/`; deploy this
 - Confirm tool access, panning/zooming, property inputs and save/open on mobile touch and desktop mouse/keyboard.
 - Save/reload, export/import, undo and redo changes. Keep data model portable to later 3D rendering.
 
+### Phase 2 acceptance checks
+
+- Toggle between views on desktop and a mobile viewport; the plan and undo history stay intact.
+- Change wall length, height, or thickness in 2D; check that the next 3D view reflects it.
+- Inspect window sill and head heights, door swing and column rotation. Orbit, pan, zoom, reset and top view should work without mutating geometry.
+- Try a blank project and a plan saved before Phase 2; 2D remains usable even on devices without WebGL.
+
 ### Testing
 
-`npm test` exercises geometry, precision, grid snapping, opening collision/fit constraints, wall removal, and import schema checks. UI interaction tests should be expanded with real Android/iOS device tests before production use.
+`npm test` exercises 2D geometry, precision, grid snapping, opening collision/fit constraints, wall removal, import schema checks, 3D aperture volume, angled wall projection, column dimensions, blank plans and immutability. UI interaction tests should be expanded with real Android/iOS device tests before production use.
 
 This is a renovation-planning tool, not a substitute for verified site measurements, engineering design or permit drawings.

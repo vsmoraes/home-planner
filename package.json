@@ -1,1 +1,20 @@
-{"name":"custom-home","version":"0.1.0","private":true,"type":"module","description":"Mobile-first scale-accurate floor plan editor","scripts":{"test":"node --test","start":"python3 -m http.server 8080 --directory dist"},"engines":{"node":">=18"}}
+{
+  "name": "custom-home",
+  "version": "0.2.0",
+  "private": true,
+  "type": "module",
+  "description": "Mobile-first scale-accurate floor plan editor",
+  "scripts": {
+    "test": "node --test",
+    "start": "python3 -m http.server 8080 --directory dist",
+    "prepare:vendor": "node scripts/prepare-vendor.mjs",
+    "prestart": "npm run prepare:vendor",
+    "build": "npm test && npm run prepare:vendor"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "three": "0.160.1"
+  }
+}

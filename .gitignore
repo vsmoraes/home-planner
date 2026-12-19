@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 *.log
 .openai/credentials*
+
+# Generated from the pinned npm dependency
+dist/vendor/

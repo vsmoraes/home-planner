@@ -16,3 +16,30 @@ dialog{border:1px solid var(--line);border-radius:14px;max-width:min(460px,calc(
 @media print{body,#app{height:auto;overflow:visible}.topbar,.contextbar,.tools-panel,.inspector,.canvas-top,.canvas-bottom,.scale,.statusbar,.instruction{display:none!important}.workspace{display:block}.canvas-wrap{height:85vh}.canvas-stage{height:100%}#plan{background:#fff}}
 
 @media (pointer:coarse){.field input,.field select{font-size:16px}.icon-square{min-height:42px;width:42px}.tool{min-height:56px}}
+
+
+/* Phase 2: read-only viewport; the 2D editor retains its underlying state. */
+.view-switch {flex-shrink:0}
+.view-switch button {min-width:76px;min-height:32px}
+.view-switch button span {font-weight:500;opacity:.85;font-size:12px}
+.view3d[hidden]{display:none!important}
+.view3d {position:absolute;inset:0;z-index:2;overflow:hidden;background:#e8eff1}
+.three-canvas {position:absolute;inset:0;touch-action:none;overflow:hidden}
+.three-canvas canvas {display:block;width:100%;height:100%;touch-action:none;outline-offset:-3px}
+.three-top,.three-bottom {position:absolute;left:16px;right:16px;display:flex;align-items:flex-start;justify-content:space-between;gap:12px;pointer-events:none}
+.three-top {top:15px}
+.three-bottom {bottom:15px;align-items:flex-end}
+.three-top>*,.three-bottom>* {pointer-events:auto}
+.three-card {display:flex;flex-direction:column;gap:5px;border:1px solid var(--line);border-radius:10px;background:#ffffffed;box-shadow:var(--shadow);padding:12px 14px;max-width:70%}
+.three-title {font-size:14px;font-weight:750;color:var(--ink)}
+#three-status {font-size:12px;color:var(--muted);line-height:1.4}
+.three-hint {background:#ffffffed;color:#405966;line-height:1.45;font-size:12px;border:1px solid var(--line);border-radius:8px;padding:9px 12px;max-width:55%}
+.three-controls {flex-shrink:0}.three-controls .icon-square {width:44px;min-height:44px}
+#app.is-3d .workspace {display:flex;flex-direction:column}
+#app.is-3d .canvas-wrap {flex:1}
+#app.is-3d .tools-panel,#app.is-3d .inspector,#app.is-3d .canvas-top,#app.is-3d .canvas-bottom,#app.is-3d .scale,#app.is-3d .instruction,#app.is-3d #undo,#app.is-3d #redo,#app.is-3d #project-btn,#app.is-3d #export-btn,#app.is-3d .header-actions .separator,#app.is-3d .context-actions> .segmented {display:none!important}
+#app.is-3d #plan {visibility:hidden;pointer-events:none}
+#app.is-3d #title-btn {pointer-events:none}
+@media(max-width:900px){.contextbar{height:48px}.view-switch button{min-width:66px;min-height:36px;padding:5px 9px}.three-top,.three-bottom{left:10px;right:10px}.three-top{top:10px}.three-bottom{bottom:calc(10px + env(safe-area-inset-bottom))}.three-card{padding:9px 11px}.three-hint{max-width:46%;font-size:11px;padding:7px 8px}.three-controls .icon-square{width:42px;min-height:44px}.three-top .button{min-height:42px;padding:0 10px}}
+@media(max-width:600px){.contextbar .breadcrumbs{display:none}.view-switch button{min-width:66px}.context-actions{margin-left:auto}.three-bottom{flex-wrap:wrap;justify-content:flex-end}.three-hint{max-width:100%;order:2;width:100%;text-align:center}.three-controls{order:1}}
+@media print{.view3d,.view-switch{display:none!important}#app.is-3d #plan{visibility:visible}}
