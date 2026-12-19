@@ -1,6 +1,6 @@
 # Custom Home — home-planner
 
-Mobile-first floor plan builder. Phase 1 provides the scale-accurate 2D editor; Phase 2 adds an interactive, read-only Three.js 3D visualization of the same model.
+Mobile-first floor plan builder. Phase 1 provides the scale-accurate 2D editor; Phase 2 adds Three.js visualization; Phase 3 adds 3D interior finishes and custom wall cutouts.
 
 ## Start locally
 
@@ -27,7 +27,7 @@ Open http://localhost:8080. The static production app is in `dist/`. Run `npm ru
 - Browser-local autosave; import/export portable JSON, export SVG vector drawing and print current view using browser print/PDF.
 - Nothing is sent to a remote data service. Browser storage is device/browser-specific; export JSON backups.
 
-## Phase 2 — Interactive 3D preview
+## Phase 2 — Interactive 3D preview (original scope)
 
 - Use the persistent **2D Edit / 3D View** switch in the toolbar at any time (keyboard: 2 or 3). The last selected view is remembered per browser.
 - All edits happen in 2D. Undo/redo, editing tools and inspector remain unavailable in 3D; switching back restores the current plan and editing state.
@@ -35,6 +35,17 @@ Open http://localhost:8080. The static production app is in `dist/`. Run `npm ru
 - Drag to orbit, scroll/pinch to zoom, right-drag or two-finger drag to pan. Buttons reset the camera, show the top view and zoom. This is a roofless architectural visualization, not a 3D editor.
 - `dist/geometry3d.mjs` is a pure geometry projection; `dist/view3d.mjs` is a lazy-loaded Three.js viewport with OrbitControls. Three.js is pinned in the lockfile and bundled locally at build time, rather than loaded from a CDN. No network request is made for imported plan data.
 - The platform is a rectangular ground reference, not a computed room floor, and room labels and dimension annotations remain 2D-only. WebGL is required; the 2D editor remains usable if 3D initialization fails.
+
+## Phase 3 — Interior design
+
+- Switch to **3D Design**. Tap a floor or wall, or use the accessible room/wall dropdowns. The Floors, Walls and Cutouts tools filter surface selection; Camera prevents selection while orbiting.
+- Enclosed centreline wall networks automatically form rooms, including T-junctions and crossings. Room names use existing 2D labels; open boundaries do not become rooms. Floor patches follow the detected polygon (wall geometry covers the centreline edge).
+- Apply oak, laminate, tile, marble, concrete or carpet, with editable color, repeat size in project units and pattern angle. Locally generated procedural patterns do not require a paid asset service.
+- Each wall has independent left/right finishes (matte paint, satin paint, plaster, brick), adjustable color, and a room-wide finish action. Tap a wall face or use the face selector.
+- Add/edit/remove rectangular or arched wall cutouts. Width, height, centre offset from wall start and sill height use the chosen measurement system. Cutouts remove actual solid geometry, without a leaf/frame, and appear as non-editable dashed markings in 2D. Arches use 32 narrow segments. Horizontal overlap with an existing opening is conservatively rejected; cutouts cannot extend beyond the wall.
+- Finishes and cutouts share the existing project state, undo/redo, local autosave and editable JSON export. Existing v1 project files load without migration; a room finish uses a stable directed-wall boundary key while topology stays unchanged. Redrawing a boundary or splitting it into different rooms may require reapplying finishes.
+- The mobile inspector is a collapsible bottom sheet; desktop has an adjacent inspector. Complex nested/disconnected room boundaries and coincident wall segments are not modeled as holes; room detection is based on closed centreline topology, not a survey-grade floor area calculation.
+- Cutouts are renovation design proposals only; structural safety must be evaluated separately.
 
 ## Geometry contract
 
@@ -46,7 +57,7 @@ Open http://localhost:8080. The static production app is in `dist/`. Run `npm ru
 - Saving retains full precision of the stored numbers. Decimal input fields round for presentation only; editing a rounded display value applies the newly entered value.
 - Projects have stable IDs and schema version. Phase one intentionally supports a single active ground floor; future multi-level support can expand this without changing units.
 - Shared wall endpoints can be snapped, but there is no topology solver or automatic junction healing. When editing an endpoint, adjust adjoining walls as needed.
-- Display and vector output honour geometry, but print scaling and wall joins are not certified construction documents. No structural calculations, code compliance checks, or automatic room recognition are provided.
+- Display and vector output honour geometry, but print scaling and wall joins are not certified construction documents. No structural calculations or code compliance checks are provided. Room recognition is based on the planar centreline graph.
 
 ## Roadmap and acceptance criteria
 
@@ -54,8 +65,9 @@ Open http://localhost:8080. The static production app is in `dist/`. Run `npm ru
 | --- | --- | --- |
 | 1 — Floor plan | 2D drawing, unit conversion, openings/columns, dimensions, files, local persistence | Touch drawing and pinch zoom; desktop mouse/keyboard editing; precise numeric inspector in both layouts |
 | 2 — 3D preview | Read-only extruded walls, real openings, columns, and orbit/pan/zoom using saved dimensions | Touch orbit/pan and desktop mouse controls; shared 2D/3D model |
-| 3 — Furnishing | Furniture catalogue with configurable dimensions, placement, rotation, 3D objects and layout alternatives | Touch-friendly item picker and numeric controls, desktop drag and drop; same exact geometry and project format |
-| 4 — Renovation | Existing vs proposed layouts, demolition/new-element layers, material estimates, multiple storeys and project synchronisation | Responsive revision comparison and project settings; optional account/backend; exports with clear units and assumptions |
+| 3 — Interior design | Room floors, independent wall-face finishes and editable cutouts | Tap/click surfaces, mobile bottom sheet, desktop inspector |
+| 4 — Furnishing | Furniture catalogue with configurable dimensions, placement, rotation, 3D objects and layout alternatives | Touch-friendly item picker and numeric controls, desktop drag and drop; same exact geometry and project format |
+| 5 — Renovation | Existing vs proposed layouts, demolition/new-element layers, material estimates, multiple storeys and project synchronisation | Responsive revision comparison and project settings; optional account/backend; exports with clear units and assumptions |
 
 ### Phase 1 acceptance checks
 
@@ -75,6 +87,6 @@ Open http://localhost:8080. The static production app is in `dist/`. Run `npm ru
 
 ### Testing
 
-`npm test` exercises 2D geometry, precision, grid snapping, opening collision/fit constraints, wall removal, import schema checks, 3D aperture volume, angled wall projection, column dimensions, blank plans and immutability. UI interaction tests should be expanded with real Android/iOS device tests before production use.
+`npm test` exercises 2D geometry, precision, grid snapping, opening collision/fit constraints, wall removal, import schema checks, 3D aperture volume, angled wall projection, column dimensions, blank plans and immutability. Phase 3 tests cover room topology, stable finish IDs, independent wall faces, legacy imports, cutout volume and validation. Optional browser regression: install Playwright separately, then run `node scripts/browser-smoke.cjs` after the build (set `CHROMIUM_PATH` to an installed Chromium executable). It checks desktop and mobile layouts, material edits, cutouts, undo/redo, reload and view switching. Real iOS/Android device tests are still recommended.
 
 This is a renovation-planning tool, not a substitute for verified site measurements, engineering design or permit drawings.

@@ -20,7 +20,11 @@ export function wallGeometry(w,openings) {
     if(end<=start+EPS)continue;
     add(wallBox(w,cursor,start,0,H));
     add(wallBox(w,start,end,0,Math.min(H,o.sill)));
-    add(wallBox(w,start,end,Math.min(H,o.sill+o.height),H));
+    if(o.kind==='cutout'&&o.shape==='arch'){
+      const radius=o.width/2, spring=o.sill+o.height-radius, segments=32;
+      for(let i=0;i<segments;i++){const a=start+(end-start)*i/segments,b=start+(end-start)*(i+1)/segments,x=(a+b)/2-o.offset;
+        add(wallBox(w,a,b,Math.min(H,spring+Math.sqrt(Math.max(0,radius*radius-x*x))),H));}
+    }else add(wallBox(w,start,end,Math.min(H,o.sill+o.height),H));
     const low=Math.max(0,o.sill),high=Math.min(H,o.sill+o.height);
     if(o.kind==='window') {
       // A thin glass pane sits in the otherwise empty aperture; frame stays inside the opening.
@@ -31,7 +35,7 @@ export function wallGeometry(w,openings) {
         f(start+frame,end-frame,low,low+frame);f(start+frame,end-frame,high-frame,high);
         add(wallBox(w,start+frame,end-frame,low+frame,high-frame,'glass',o.id,Math.min(w.thickness,12)));
       }
-    } else {
+    } else if(o.kind==='door') {
       // Render the leaf swung 90 degrees around the same hinge as the 2D symbol.
       const hinge=at(w,o.hinge==='end'?end:start),a=angle(w),s=o.swing===-1?-1:1,leaf=end-start;
       const vx=-Math.sin(a)*s,vz=Math.cos(a)*s;

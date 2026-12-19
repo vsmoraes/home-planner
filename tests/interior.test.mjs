@@ -1,0 +1,53 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../dist/model.mjs';
+import * as I from '../dist/interior.mjs';
+import {wallGeometry} from '../dist/geometry3d.mjs';
+const roomWalls=(x=0,y=0,w=6000,h=4000)=>[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
+test('room recognition splits T junctions, sample has five named rooms',()=>{
+ const l=M.sample().levels[0],rs=I.detectRooms(l);
+ assert.equal(rs.length,5);assert.equal(rs.reduce((a,r)=>a+r.area,0),9800*7000);
+ assert.ok(rs.some(r=>r.name==='Kitchen'));assert.ok(rs.every(r=>r.walls.length===4));
+});
+test('closed concave, crossing and dangling walls produce bounded faces; open plan has none',()=>{
+ const l=M.blank().levels[0];l.walls=roomWalls();
+ l.walls.push(M.wall({x:3000,y:0},{x:3000,y:4000}),M.wall({x:0,y:2000},{x:6000,y:2000}),M.wall({x:1000,y:0},{x:1000,y:1000}));
+ const r=I.detectRooms(l);assert.equal(r.length,4);assert.ok(r.every(r=>r.area===6000000));
+ l.walls=roomWalls().slice(0,3);assert.equal(I.detectRooms(l).length,0);
+ l.walls=[[0,0,4000,0],[4000,0,4000,2000],[4000,2000,2000,2000],[2000,2000,2000,4000],[2000,4000,0,4000],[0,4000,0,0]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
+ assert.equal(I.detectRooms(l)[0].area,12000000);
+});
+test('room IDs survive repositioning without topology changes; independent face finishes survive round trip',()=>{
+ const p=M.blank(),l=p.levels[0];l.walls=roomWalls();const r=I.detectRooms(l)[0];
+ I.setFloorFinish(l,r.id,{material:'tile',color:'#abcdef',scale:600,rotation:90});
+ I.setWallFinish(l.walls[0],'left',{color:'#123456',material:'brick'});
+ I.setWallFinish(l.walls[0],'right',{color:'#aabbcc',material:'satin'});
+ const reloaded=M.validateProject(JSON.parse(JSON.stringify(p)));
+ assert.deepEqual(reloaded,p);assert.equal(I.wallFinish(reloaded.levels[0].walls[0],'right').color,'#aabbcc');
+ for(const w of l.walls){w.a.x+=300;w.b.x+=300;}
+ assert.equal(I.detectRooms(l)[0].id,r.id);assert.equal(I.floorFinish(l,r.id).material,'tile');
+ const snap=M.clone(p);I.setFloorFinish(l,r.id,{...I.DEFAULT_FLOOR});assert.equal(I.floorFinish(snap.levels[0],r.id).material,'tile');
+});
+test('cutout removes solid without window/door mesh, rejects overlaps, prevents invalid wall resize',()=>{
+ const p=M.blank(),l=p.levels[0],w=roomWalls()[0];l.walls=[w];
+ const o={kind:'cutout',id:M.uid(),wallId:w.id,offset:3000,width:1600,height:1000,sill:900,shape:'rectangle'};
+ assert.ok(M.validOpening(l,o));l.openings.push(o);
+ const parts=wallGeometry(w,l.openings);assert.ok(parts.every(p=>p.kind==='wall'));
+ assert.ok(Math.abs(parts.reduce((v,p)=>v+p.width*p.height*p.depth,0)-((6000+150)*2700-1600*1000)*150)<1e-6);
+ assert.equal(M.validOpening(l,M.createOpening(w,'window',3100,1200)),false);
+ assert.equal(M.canReplaceWall(l,{...w,height:1800}),false);
+ assert.deepEqual(M.validateProject(p),p);
+ M.removeElement(l,w.id);assert.equal(l.openings.length,0);
+});
+test('arch uses curved head and rejects invalid geometry',()=>{
+ const w=roomWalls()[0],l={walls:[w],openings:[]};
+ const o={kind:'cutout',id:'arch',wallId:w.id,offset:3000,width:1800,height:1800,sill:0,shape:'arch'};
+ assert.ok(M.validOpening(l,o));assert.equal(M.validOpening(l,{...o,height:500}),false);
+ const parts=wallGeometry(w,[o]);assert.ok(parts.length>32);assert.ok(parts.every(p=>p.kind==='wall'));
+ const heads=parts.filter(p=>p.width<100);assert.ok(heads.some(p=>p.height>1500)&&heads.some(p=>p.height<1000));
+});
+test('legacy plans remain valid, invalid or malicious finish fields are rejected',()=>{
+ const p=M.sample();assert.deepEqual(M.validateProject(p),p);
+ const l=p.levels[0];l.walls[0].finishes={left:{material:'paint',color:'not a color'}};assert.throws(()=>M.validateProject(p));
+ delete l.walls[0].finishes;l.roomFinishes={'room:bad':{material:'tile',color:'#ffffff',scale:0,rotation:0}};assert.throws(()=>M.validateProject(p));
+});

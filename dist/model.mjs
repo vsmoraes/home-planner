@@ -1,4 +1,5 @@
-/** Phase 1 canonical project model. World coordinates and dimensions are millimetres. */
+import {validWallFinish,validFloorFinish} from "./interior.mjs";
+/** Canonical project model. World coordinates and dimensions are millimetres. */
 export const VERSION = 1;
 export const MM_PER_FT = 304.8;
 export const uid = () => globalThis.crypto?.randomUUID?.() || Math.random().toString(36).slice(2);
@@ -54,6 +55,7 @@ export function createOpening(w,kind,t,width) {
 export function validOpening(l,o,ignoreId=o.id) {
   const w=l.walls.find(x=>x.id===o.wallId);
   if(!w||!Number.isFinite(o.width)||o.width<=0||!Number.isFinite(o.height)||o.height<=0||!Number.isFinite(o.sill)||o.sill<0||o.sill+o.height>w.height+.001||!Number.isFinite(o.offset)||o.offset-o.width/2<-.001||o.offset+o.width/2>length(w)+.001) return false;
+  if(o.kind==='cutout'&&(!['rectangle','arch'].includes(o.shape??'rectangle')||(o.shape==='arch'&&o.height<o.width/2)))return false;
   return !l.openings.some(x=>x.id!==ignoreId&&x.wallId===o.wallId&&Math.abs(o.offset-x.offset)<(o.width+x.width)/2-.001);
 }
 export function removeElement(l,id) {
@@ -89,10 +91,12 @@ export function validateProject(raw) {
     for(const obj of l[key]) {if(typeof obj.id!=='string'||ids.has(obj.id))throw Error('Duplicate or missing element ID');ids.add(obj.id);}
   }
   for(const w of l.walls) if(w.kind!=='wall'||!point(w.a)||!point(w.b)||!positive(w.thickness)||!positive(w.height)||length(w)<50||w.thickness>length(w))throw Error('Invalid wall geometry');
-  for(const o of l.openings) if(!['door','window'].includes(o.kind)||!positive(o.width)||!positive(o.height)||!Number.isFinite(o.sill)||o.sill<0||!validOpening(l,o)||!['start','end'].includes(o.hinge)||![1,-1].includes(o.swing))throw Error('Invalid or overlapping opening');
+  for(const o of l.openings) if(!['door','window','cutout'].includes(o.kind)||!positive(o.width)||!positive(o.height)||!Number.isFinite(o.sill)||o.sill<0||!validOpening(l,o)||(o.kind==='cutout'? !['rectangle','arch'].includes(o.shape??'rectangle')||(o.shape==='arch'&&o.height<o.width/2): !['start','end'].includes(o.hinge)||![1,-1].includes(o.swing)))throw Error('Invalid or overlapping opening');
   for(const c of l.columns) if(c.kind!=='column'||!point(c)||!positive(c.width)||!positive(c.depth)||!positive(c.height)||!Number.isFinite(c.rotation))throw Error('Invalid column');
   for(const a of l.labels) if(a.kind!=='label'||!point(a)||typeof a.name!=='string')throw Error('Invalid label');
   for(const d of l.dimensions) if(d.kind!=='dimension'||!point(d.a)||!point(d.b))throw Error('Invalid dimension');
+  for(const w of l.walls) if(w.finishes!==undefined&&(!w.finishes||typeof w.finishes!=='object'||Object.entries(w.finishes).some(([side,f])=>!['left','right'].includes(side)||!validWallFinish(f))))throw Error('Invalid wall finish');
+  if(l.roomFinishes!==undefined&&(!l.roomFinishes||Array.isArray(l.roomFinishes)||typeof l.roomFinishes!=='object'||Object.entries(l.roomFinishes).some(([id,f])=>!id.startsWith('room:')||!validFloorFinish(f))))throw Error('Invalid floor finish');
   l.furniture=Array.isArray(l.furniture)?l.furniture:[];
   return p;
 }

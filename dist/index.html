@@ -19,15 +19,22 @@
     <button id="export-btn" class="button primary"><span data-icon="download"></span><span class="desktop-label">Export</span></button>
   </div>
 </header>
-<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong id="view-label">2D plan</strong></div><div class="view-switch segmented" role="group" aria-label="Floor plan view"><button data-view="2d" aria-pressed="true" class="active">2D <span>Edit</span></button><button data-view="3d" aria-pressed="false">3D <span>View</span></button></div><div class="context-actions"><div class="segmented" role="group" aria-label="Measurement system"><button data-unit="metric" aria-label="Metric">Metric</button><button data-unit="imperial" aria-label="Imperial">Imperial</button></div><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
+<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong id="view-label">2D plan</strong></div><div class="view-switch segmented" role="group" aria-label="Floor plan view"><button data-view="2d" aria-pressed="true" class="active">2D <span>Edit</span></button><button data-view="3d" aria-pressed="false">3D <span>Design</span></button></div><div class="context-actions"><div class="segmented" role="group" aria-label="Measurement system"><button data-unit="metric" aria-label="Metric">Metric</button><button data-unit="imperial" aria-label="Imperial">Imperial</button></div><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
 <main class="workspace">
   <aside class="tools-panel" aria-label="Drawing tools"><div class="panel-top"><span class="eyebrow">DRAWING TOOLS</span><span data-icon="mouse"></span></div><div id="tool-list" class="tool-list"></div><div class="tool-guide"><div class="hint-icon" data-icon="info"></div><div><b id="hint-title">Select an element</b><p id="hint-text">Tap a wall, door, window or column to edit its dimensions.</p></div></div><div class="sidebar-bottom"><span data-icon="shield"></span><span>Plans are stored on this device.</span></div></aside>
   <section class="canvas-wrap" aria-label="Floor plan workspace">
     <div id="canvas-stage" class="canvas-stage">
       <svg id="plan" xmlns="http://www.w3.org/2000/svg" aria-label="Editable floor plan canvas" tabindex="0" role="img"></svg>
-      <section id="view3d" class="view3d" aria-label="Read-only 3D visualization" hidden>
+      <section id="view3d" class="view3d" aria-label="3D interior design" hidden>
         <div id="three-canvas" class="three-canvas"></div>
-        <div class="three-top"><div class="three-card"><span class="three-title">3D visualization</span><span id="three-status">Preparing model…</span></div><button id="three-edit" class="button subtle">Edit in 2D</button></div>
+        <div class="three-top"><div class="three-card"><span class="three-title">Interior design</span><span id="three-status">Preparing model…</span></div><button id="three-edit" class="button subtle">Edit in 2D</button></div>
+        <div class="design-tools" role="group" aria-label="3D editing tools">
+          <button data-design="select" aria-pressed="true" class="active">Select</button><button data-design="floor" aria-pressed="false">Floors</button><button data-design="wall" aria-pressed="false">Walls</button><button data-design="cutout" aria-pressed="false">Cutouts</button><button data-design="camera" aria-pressed="false">Camera</button>
+        </div>
+        <aside class="design-inspector" id="design-inspector" aria-label="Interior properties">
+          <div class="design-header"><h2 id="design-title">Interior properties</h2><button id="design-close" class="icon-btn" aria-label="Close interior properties" data-icon="x"></button></div>
+          <div id="design-properties" class="properties"></div>
+        </aside>
         <div class="three-bottom"><div class="three-hint">Drag to orbit · pinch / scroll to zoom · two fingers / right-drag to pan</div><div class="zoom-controls three-controls"><button id="three-top" class="icon-square" aria-label="Top view" title="Top view" data-icon="layers"></button><button id="three-reset" class="icon-square" aria-label="Reset camera" title="Reset camera" data-icon="maximize"></button><div class="zoom-separator"></div><button id="three-minus" class="icon-square" aria-label="Zoom out in 3D" data-icon="minus"></button><button id="three-plus" class="icon-square" aria-label="Zoom in in 3D" data-icon="plus"></button></div></div>
       </section>
       <div class="canvas-top"><div class="floor-tag"><span data-icon="layers"></span><div><b>Ground floor</b><small id="element-count">No elements</small></div></div><button id="inspector-toggle" class="floating-btn inspector-toggle"><span data-icon="sliders"></span><span>Properties</span></button></div>
