@@ -55,7 +55,7 @@ export function createDesign({level,unit,mutate,viewer,toast}){
   function render(){
     const l=level(),rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
     if(selection&&!w&&!r&&!o&&!c){close();return;}
-    let html='',title='Select an object';
+    let html='',title=picker?'Select an object':'Project properties';
     if(picker){
       const opts=[['','Choose object'],...rs.map(r=>['floor|'+r.id,r.name+' floor']),...l.walls.map((w,i)=>['wall|'+w.id,'Wall '+(i+1)]),...l.columns.map((c,i)=>['column|'+c.id,'Column '+(i+1)]),...l.openings.map((o,i)=>[o.kind+'|'+o.id,o.kind[0].toUpperCase()+o.kind.slice(1)+' '+(i+1)+' · '+M.formatDistance(o.width,unit())])];
       html=section('Objects',sel('object-choice','Choose a surface or opening','',opts));
@@ -78,7 +78,7 @@ export function createDesign({level,unit,mutate,viewer,toast}){
     $('#design-title').textContent=title;
     const k=picker?'picker':selection?.kind+'|'+selection?.id;
     if(k===lastKey){const temp=document.createElement('div');temp.innerHTML=html;const a=[...props.childNodes],b=[...temp.childNodes];for(let i=0;i<Math.max(a.length,b.length);i++){if(!a[i])props.append(b[i].cloneNode(true));else if(!b[i])a[i].remove();else sync(a[i],b[i]);}}
-    else{props.innerHTML=html;props.scrollTop=0;lastKey=k;}
+    else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey=k;}
     viewer()?.highlight(selection);
   }
   function finish(patch){
@@ -120,5 +120,6 @@ export function createDesign({level,unit,mutate,viewer,toast}){
   });
   $('#surface-picker').onclick=()=>{selection=null;picker=true;open();render();};
   $('#design-close').onclick=close;
-  return {render,pick,close,editElevation};
+  function showProperties(){selection=null;picker=false;open();render();}
+  return {render,pick,close,editElevation,showProperties};
 }

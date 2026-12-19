@@ -52,7 +52,7 @@ async function setView(mode) {
   viewer.show();viewer.model(level());design.render();
 }
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
-$('#three-edit').onclick=()=>setView('2d');
+$('#three-properties').onclick=design.showProperties;
 $('#three-reset').onclick=()=>viewer?.reset();
 $('#three-top').onclick=()=>viewer?.reset(true);
 $('#three-minus').onclick=()=>viewer?.zoom(1.22);

@@ -113,3 +113,36 @@ dialog{border:1px solid var(--line);border-radius:14px;max-width:min(460px,calc(
   .swatch-grid{grid-template-columns:repeat(6,minmax(0,1fr))}
 }
 @media(max-width:380px){.swatch-grid{grid-template-columns:repeat(5,minmax(0,1fr))}}
+
+/* Phase 3.3: shared project units in Properties; view and zoom in one navigation group. */
+.contextbar .breadcrumbs{display:flex}
+.measurement-settings .segmented{width:100%}
+.measurement-settings .segmented button{flex:1;min-height:44px}
+.navigation-controls{display:flex;align-items:center;justify-content:flex-end;gap:6px;max-width:100%;margin-left:auto;flex-shrink:0}
+.navigation-controls .view-switch{background:#fff;border:1px solid var(--line);box-shadow:0 3px 14px #172b360c}
+.navigation-controls .view-switch button{min-width:45px;min-height:44px;padding:0 9px}
+.navigation-controls .view-switch button.active{background:var(--pale);color:var(--accent-dark);box-shadow:none}
+.canvas-bottom,.three-bottom{flex-wrap:wrap}
+.three-actions{display:flex;flex-direction:column;align-items:flex-end;gap:6px;flex-shrink:0}
+.three-actions .button{background:white;min-height:44px}
+.three-actions .surface-picker{position:static}
+.three-card{min-width:0}
+@media(max-width:900px){
+  .canvas-bottom .navigation-controls .icon-square{min-height:44px}
+  .canvas-bottom .navigation-controls .zoom-label{height:44px}
+  .inspector{bottom:calc(160px + env(safe-area-inset-bottom));max-height:min(66%,calc(100% - 180px - env(safe-area-inset-bottom)))}
+  .design-inspector{bottom:calc(70px + env(safe-area-inset-bottom));max-height:min(53%,calc(100% - 150px - env(safe-area-inset-bottom)))}
+  .view3d.design-open .three-bottom{bottom:calc(10px + env(safe-area-inset-bottom))}
+  .view3d.design-open .three-canvas{bottom:calc(min(53%,100% - 150px - env(safe-area-inset-bottom)) + 70px + env(safe-area-inset-bottom))}
+  .three-hint{display:none}
+}
+@media(max-width:600px){
+  .canvas-bottom{justify-content:flex-end}
+  .canvas-bottom .view-controls{margin-right:auto}
+  .scale{bottom:114px}
+}
+@media(max-width:380px){
+  .navigation-controls{gap:4px}
+  .navigation-controls .view-switch button{min-width:41px;padding:0 5px}
+  .three-controls .icon-square{width:41px}
+}

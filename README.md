@@ -98,3 +98,7 @@ Select a wall face or floor directly to open its inspector; select a window or c
 ## Phase 3.2 — Immediate updates and opening/column sizing
 
 All design edits save immediately: material and palette swatches on click, color pickers on selection, numeric fields on Enter or blur, and elevation sliders on release (each completed edit is one undo step). The wall-context Add cutout action immediately creates a correctly sized cutout in a free segment, then opens its inspector. Windows and doors can be resized and repositioned along their host wall in 3D, with the same geometry validation as 2D; windows and cutouts retain elevation controls. Columns have editable width, depth and height and a wall-style finish applied to the entire column. Existing columns without a finish retain their original blue-grey paint. All geometry and finishes are shared by both views, with backward-compatible JSON and no new service dependencies.
+
+## Phase 3.3 — Workspace navigation
+
+The project-wide Metric/Imperial preference is available in Properties in both modes, even without selection. Changes are immediate, undoable and persisted; geometry stays in millimetres. Switch 2D/3D using the bottom navigation next to the zoom buttons. The navigation remains available when the mobile properties sheet or desktop inspector is open.
