@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#f5f7f8"><title>Custom Home — Floor plan editor</title>
+<meta name="description" content="Draw accurate residential floor plans on mobile and desktop.">
+<link rel="stylesheet" href="./style.css">
+</head>
+<body>
+<div id="app">
+<header class="topbar">
+  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M5 26V9h12v17M17 15h10v11H5M10 9V4h12v11" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/><path d="M17 20h5v6" stroke="currentColor" fill="none" stroke-width="2"/></svg></div><div><strong>custom<span>home</span></strong><small>FLOOR PLAN STUDIO</small></div></div>
+  <div class="project-title"><button id="title-btn" class="title-button" title="Rename project"><span id="project-name">Example home</span><span data-icon="chevron-down"></span></button><span id="save-status"><i></i> Saved locally</span></div>
+  <div class="header-actions">
+    <button class="icon-btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" data-icon="undo"></button><button class="icon-btn" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>
+    <div class="separator"></div>
+    <button id="project-btn" class="button subtle" title="Project files"><span data-icon="folder"></span><span class="desktop-label">Project</span></button>
+    <button id="export-btn" class="button primary"><span data-icon="download"></span><span class="desktop-label">Export</span></button>
+  </div>
+</header>
+<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong>2D plan</strong></div><div class="context-actions"><div class="segmented" role="group" aria-label="Measurement system"><button data-unit="metric" aria-label="Metric">Metric</button><button data-unit="imperial" aria-label="Imperial">Imperial</button></div><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
+<main class="workspace">
+  <aside class="tools-panel" aria-label="Drawing tools"><div class="panel-top"><span class="eyebrow">DRAWING TOOLS</span><span data-icon="mouse"></span></div><div id="tool-list" class="tool-list"></div><div class="tool-guide"><div class="hint-icon" data-icon="info"></div><div><b id="hint-title">Select an element</b><p id="hint-text">Tap a wall, door, window or column to edit its dimensions.</p></div></div><div class="sidebar-bottom"><span data-icon="shield"></span><span>Plans are stored on this device.</span></div></aside>
+  <section class="canvas-wrap" aria-label="Floor plan workspace">
+    <div id="canvas-stage" class="canvas-stage">
+      <svg id="plan" xmlns="http://www.w3.org/2000/svg" aria-label="Editable floor plan canvas" tabindex="0" role="img"></svg>
+      <div class="canvas-top"><div class="floor-tag"><span data-icon="layers"></span><div><b>Ground floor</b><small id="element-count">No elements</small></div></div><button id="inspector-toggle" class="floating-btn inspector-toggle"><span data-icon="sliders"></span><span>Properties</span></button></div>
+      <div id="instruction" class="instruction" role="status"></div>
+      <div class="canvas-bottom">
+       <div class="view-controls"><button id="grid-toggle" class="icon-square" aria-label="Toggle grid" title="Grid" data-icon="grid"></button><button id="snap-toggle" class="icon-square" aria-label="Toggle snapping" title="Snap" data-icon="magnet"></button><button id="dim-toggle" class="icon-square" aria-label="Toggle dimensions" title="Dimensions" data-icon="ruler"></button></div>
+       <div class="zoom-controls"><button class="icon-square" id="zoom-out" aria-label="Zoom out" data-icon="minus"></button><button id="fit" title="Fit to plan" class="zoom-label">Fit</button><button id="zoom-in" class="icon-square" aria-label="Zoom in" data-icon="plus"></button><div class="zoom-separator"></div><button id="fit-btn" class="icon-square" aria-label="Fit to plan" title="Fit to plan" data-icon="maximize"></button></div>
+      </div>
+      <div class="scale" id="scale"><div class="scale-line"></div><small>1 m</small></div>
+    </div>
+    <div class="statusbar"><span id="status-left">Ready</span><span id="status-right">Scale accurate · millimetre geometry</span></div>
+  </section>
+  <aside id="inspector" class="inspector" aria-label="Properties"><div class="inspector-header"><div><span class="eyebrow">INSPECTOR</span><h2 id="inspector-title">Plan properties</h2></div><button id="close-inspector" class="icon-btn close-inspector" aria-label="Close properties" data-icon="x"></button></div><div id="properties" class="properties"></div><div class="inspector-footer"><span data-icon="info"></span><span>Dimensions refer to the model, not the screen.</span></div></aside>
+</main>
+<dialog id="modal"><div id="modal-content"></div></dialog>
+<input type="file" id="import-file" accept=".json,application/json" hidden>
+<div id="toast" class="toast" role="status"></div>
+</div>
+<script type="module" src="./app.mjs"></script>
+</body></html>
