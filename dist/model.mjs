@@ -93,6 +93,7 @@ export function validateProject(raw) {
   for(const w of l.walls) if(w.kind!=='wall'||!point(w.a)||!point(w.b)||!positive(w.thickness)||!positive(w.height)||length(w)<50||w.thickness>length(w))throw Error('Invalid wall geometry');
   for(const o of l.openings) if(!['door','window','cutout'].includes(o.kind)||!positive(o.width)||!positive(o.height)||!Number.isFinite(o.sill)||o.sill<0||!validOpening(l,o)||(o.kind==='cutout'? !['rectangle','arch'].includes(o.shape??'rectangle')||(o.shape==='arch'&&o.height<o.width/2): !['start','end'].includes(o.hinge)||![1,-1].includes(o.swing)))throw Error('Invalid or overlapping opening');
   for(const c of l.columns) if(c.kind!=='column'||!point(c)||!positive(c.width)||!positive(c.depth)||!positive(c.height)||!Number.isFinite(c.rotation))throw Error('Invalid column');
+  for(const c of l.columns) if(c.finish!==undefined&&!validWallFinish(c.finish))throw Error('Invalid column finish');
   for(const a of l.labels) if(a.kind!=='label'||!point(a)||typeof a.name!=='string')throw Error('Invalid label');
   for(const d of l.dimensions) if(d.kind!=='dimension'||!point(d.a)||!point(d.b))throw Error('Invalid dimension');
   for(const w of l.walls) if(w.finishes!==undefined&&(!w.finishes||typeof w.finishes!=='object'||Object.entries(w.finishes).some(([side,f])=>!['left','right'].includes(side)||!validWallFinish(f))))throw Error('Invalid wall finish');
@@ -107,4 +108,22 @@ export function openingElevation(level,id,requested,snap=0){
   if(!w||!['window','cutout'].includes(o.kind)||!Number.isFinite(requested))return null;
   const sill=clamp(snap>0?Math.round(requested/snap)*snap:requested,0,w.height-o.height);
   const next={...o,sill};return validOpening(level,next)?next:null;
+}
+
+/** Geometry updates shared by contextual editors. Invalid changes do not mutate saved plans. */
+export function resizedOpening(level,id,patch){
+  const o=level.openings.find(o=>o.id===id);if(!o)return null;
+  const next={...o,...patch};return validOpening(level,next)?next:null;
+}
+export function resizedColumn(c,patch){
+  const next={...c,...patch};return ['width','depth','height'].every(k=>Number.isFinite(next[k])&&next[k]>0)?next:null;
+}
+/** Create a real cutout in the widest free horizontal segment of the selected wall. */
+export function defaultCutout(level,w){
+  const L=length(w),blocked=level.openings.filter(o=>o.wallId===w.id).map(o=>[Math.max(0,o.offset-o.width/2),Math.min(L,o.offset+o.width/2)]).sort((a,b)=>a[0]-b[0]);
+  let cursor=0,best=[0,0];for(const [a,b] of [...blocked,[L,L]]){if(a-cursor>best[1]-best[0])best=[cursor,a];cursor=Math.max(cursor,b);}
+  const gap=best[1]-best[0];if(gap<50||w.height<50)return null;
+  const width=Math.min(1200,gap*.8),height=Math.min(1000,w.height*.45);
+  const o={id:uid(),kind:'cutout',wallId:w.id,offset:(best[0]+best[1])/2,width,height,sill:Math.min(900,w.height-height),shape:'rectangle'};
+  return validOpening(level,o)?o:null;
 }

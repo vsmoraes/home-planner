@@ -52,3 +52,7 @@ export function detectRooms(level){
   }
   result.sort((a,b)=>a.id.localeCompare(b.id));return result.map((r,i)=>({...r,name:r.name||'Room '+(i+1)}));
 }
+
+export const DEFAULT_COLUMN_FINISH={material:'paint',color:'#7d9196'};
+export function columnFinish(c){return c.finish??DEFAULT_COLUMN_FINISH;}
+export function setColumnFinish(c,finish){if(!validWallFinish(finish))throw Error('Invalid column finish');c.finish={...finish};}

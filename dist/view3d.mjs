@@ -1,6 +1,6 @@
 import {at,angle,openingElevation} from './model.mjs';
 import {sceneGeometry} from './geometry3d.mjs';
-import {detectRooms,wallFinish,floorFinish} from './interior.mjs';
+import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
@@ -70,8 +70,9 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
         const left=finishMaterial(wallFinish(w,'left'),true,o.width/1000,o.height/1000),right=finishMaterial(wallFinish(w,'right'),true,o.width/1000,o.height/1000);
         mat=[materials.wall,materials.wall,materials.wall,materials.wall,left,right];
       }
+      if(o.kind==='column'){const c=level.columns.find(c=>c.id===o.id),f=columnFinish(c);mat=finishMaterial(f,true,Math.max(o.width,o.depth)/1000,o.height/1000);}
       const mesh=new THREE.Mesh(geo,mat);
-      if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};pickables.push(mesh);
+      if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['column','door'].includes(o.kind))mesh.userData={kind:o.kind,id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};pickables.push(mesh);
       mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;
       if(o.kind!=='glass'&&o.kind!=='base'){
         const edges=new THREE.LineSegments(new THREE.EdgesGeometry(geo),outline);mesh.add(edges);
@@ -88,7 +89,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
         const mesh=new THREE.Mesh(geo,finishMaterial(finish));mesh.rotation.x=-Math.PI/2;mesh.position.y=.003;mesh.userData={kind:'floor',id:room.id};pickables.push(mesh);modelGroup.add(mesh);
       }
       geometry.forEach(addBox);
-      for(const o of level.openings.filter(o=>['window','cutout'].includes(o.kind))){
+      for(const o of level.openings.filter(o=>['window','cutout','door'].includes(o.kind))){
         const w=level.walls.find(w=>w.id===o.wallId);if(!w)continue;
         const p=at(w,o.offset),half=o.width/2000,h=o.height/1000,shape=new THREE.Shape();
         shape.moveTo(-half,0);shape.lineTo(half,0);
@@ -97,7 +98,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
         }else{shape.lineTo(half,h);shape.lineTo(-half,h);}shape.closePath();
         const geo=new THREE.ShapeGeometry(shape),mat=new THREE.MeshBasicMaterial({color:0x13b4a1,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
         dynamic.push(mat);
-        const mesh=new THREE.Mesh(geo,mat);mesh.position.set((p.x-origin.x)/1000,o.sill/1000,(p.y-origin.z)/1000);mesh.rotation.y=-angle(w);
+        if(o.kind==='column'){const c=level.columns.find(c=>c.id===o.id),f=columnFinish(c);mat=finishMaterial(f,true,Math.max(o.width,o.depth)/1000,o.height/1000);}
+      const mesh=new THREE.Mesh(geo,mat);mesh.position.set((p.x-origin.x)/1000,o.sill/1000,(p.y-origin.z)/1000);mesh.rotation.y=-angle(w);
         mesh.userData={kind:o.kind,id:o.id,proxy:true};modelGroup.add(mesh);pickables.push(mesh);proxies.set(o.id,mesh);
       }
     }
@@ -109,6 +111,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   function highlight(sel){
     selection=sel;for(const mesh of pickables){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
       if(mesh.userData.kind==='wall'){for(let i=4;i<6;i++)mats[i].emissive.set(sel?.kind==='wall'&&sel.id===mesh.userData.id&&sel.side===(i===4?'left':'right')?0x123b35:0x000000);}
+      else if(mesh.userData.kind==='column')mats[0].emissive.set(sel?.kind==='column'&&sel.id===mesh.userData.id?0x173c30:0x000000);
       else if(mesh.userData.kind==='floor')mats[0].emissive.set(sel?.kind==='floor'&&sel.id===mesh.userData.id?0x173c30:0x000000);
       else if(mesh.userData.proxy)mesh.material.opacity=sel?.id===mesh.userData.id&&sel?.kind===mesh.userData.kind?0.23:0;
     }render();

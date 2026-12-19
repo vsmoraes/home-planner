@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as M from '../dist/model.mjs';
 import * as I from '../dist/interior.mjs';
-import {wallGeometry} from '../dist/geometry3d.mjs';
+import {wallGeometry,sceneGeometry} from '../dist/geometry3d.mjs';
 const roomWalls=(x=0,y=0,w=6000,h=4000)=>[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
 test('room recognition splits T junctions, sample has five named rooms',()=>{
  const l=M.sample().levels[0],rs=I.detectRooms(l);
@@ -70,4 +70,24 @@ test('raising a window shifts its 3D frame and aperture by exact millimetres',()
  Object.assign(o,M.openingElevation(l,o.id,o.sill+200));
  const after=wallGeometry(w,l.openings).find(x=>x.kind==='glass'&&x.id===o.id);
  assert.equal(after.y-before.y,200);assert.equal(after.width,before.width);assert.equal(after.height,before.height);
+});
+test('window and door resize can be committed independently, invalid dimensions are rejected',()=>{
+ const p=M.sample(),l=p.levels[0],window=l.openings.find(o=>o.kind==='window'),door=l.openings.find(o=>o.kind==='door');
+ const w=M.resizedOpening(l,window.id,{width:1500,height:1000}),d=M.resizedOpening(l,door.id,{width:800,height:2200});
+ assert.equal(w.width,1500);assert.equal(d.height,2200);assert.equal(d.sill,0);
+ assert.equal(M.resizedOpening(l,door.id,{height:3000}),null);assert.equal(M.resizedOpening(l,window.id,{width:-10}),null);
+ Object.assign(window,w);Object.assign(door,d);assert.deepEqual(M.validateProject(p),p);
+});
+test('column dimensions and wall-style finishes preserve legacy defaults and JSON roundtrip',()=>{
+ const p=M.sample(),l=p.levels[0],c=l.columns[0];
+ assert.equal(I.columnFinish(c).color,'#7d9196');assert.equal(M.resizedColumn(c,{depth:0}),null);
+ Object.assign(c,M.resizedColumn(c,{width:450,depth:500,height:3000}));
+ I.setColumnFinish(c,{material:'brick',color:'#49677c'});
+ assert.equal(I.columnFinish(c).material,'brick');assert.deepEqual(M.validateProject(p),p);
+ const solid=sceneGeometry(l).geometry.find(o=>o.id===c.id);assert.equal(solid.width,450);assert.equal(solid.height,3000);
+ c.finish.color='invalid';assert.throws(()=>M.validateProject(p));
+});
+test('one-click cutout creation chooses available wall space and rejects a fully blocked wall',()=>{
+ const l=M.sample().levels[0],w=l.walls[0],o=M.defaultCutout(l,w);assert.ok(o&&M.validOpening(l,o));l.openings.push(o);
+ assert.ok(M.defaultCutout(l,w));const blank=M.blank().levels[0],wall=M.wall({x:0,y:0},{x:1000,y:0});blank.walls.push(wall);blank.openings.push(M.createOpening(wall,'door',500,1000));assert.equal(M.defaultCutout(blank,wall),null);
 });
