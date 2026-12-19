@@ -1,5 +1,5 @@
 /** Deterministic locally generated material textures; no external assets or requests. */
-export function materialTexture(THREE,finish,wall=false){
+export function materialCanvas(finish){
   const c=document.createElement('canvas');c.width=c.height=256;const ctx=c.getContext('2d');
   ctx.fillStyle=finish.color;ctx.fillRect(0,0,256,256);
   let seed=127;
@@ -16,6 +16,10 @@ export function materialTexture(THREE,finish,wall=false){
     for(let i=0;i<18;i++){ctx.strokeStyle=i%4?'#6a686522':'#58575455';ctx.lineWidth=.5+rand()*2;ctx.beginPath();const y=rand()*360-60;ctx.moveTo(-20,y);ctx.bezierCurveTo(55,y-70,140,y+90,276,y-35);ctx.stroke();}
   }else if(m==='concrete'||m==='plaster'||m==='carpet'){
     for(let i=0;i<(m==='carpet'?9500:2400);i++){ctx.fillStyle=rand()<.5?'#ffffff18':'#00000017';ctx.fillRect(rand()*256,rand()*256,m==='carpet'?1:1+rand()*3,m==='carpet'?2:1+rand()*3);}
-  }else return null;
-  const map=new THREE.CanvasTexture(c);map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;return map;
+  }else return c;
+  return c;
+}
+export function materialTexture(THREE,finish,wall=false){
+  if(["paint","satin"].includes(finish.material))return null;
+  const map=new THREE.CanvasTexture(materialCanvas(finish));map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=4;return map;
 }

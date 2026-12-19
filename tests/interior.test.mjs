@@ -51,3 +51,23 @@ test('legacy plans remain valid, invalid or malicious finish fields are rejected
  const l=p.levels[0];l.walls[0].finishes={left:{material:'paint',color:'not a color'}};assert.throws(()=>M.validateProject(p));
  delete l.walls[0].finishes;l.roomFinishes={'room:bad':{material:'tile',color:'#ffffff',scale:0,rotation:0}};assert.throws(()=>M.validateProject(p));
 });
+test('window and cutout vertical movement clamps to the wall, snaps and preserves other geometry',()=>{
+ const p=M.sample(),l=p.levels[0],o=l.openings.find(o=>o.kind==='window'),w=l.walls.find(w=>w.id===o.wallId);
+ const before=M.clone(o);const raised=M.openingElevation(l,o.id,1009,50);
+ assert.equal(raised.sill,1000);assert.deepEqual({...raised,sill:before.sill},before);assert.deepEqual(o,before);
+ assert.equal(M.openingElevation(l,o.id,-500).sill,0);
+ assert.equal(M.openingElevation(l,o.id,10000).sill,w.height-o.height);
+ const door=l.openings.find(o=>o.kind==='door');assert.equal(M.openingElevation(l,door.id,400),null);
+ assert.equal(M.openingElevation(l,o.id,NaN),null);
+ const cut={kind:'cutout',id:M.uid(),wallId:w.id,offset:600,width:500,height:900,sill:500,shape:'rectangle'};l.openings.push(cut);
+ const moved=M.openingElevation(l,cut.id,1405,50);assert.equal(moved.sill,1400);assert.equal(moved.offset,cut.offset);
+ assert.ok(M.validOpening(l,moved));Object.assign(cut,moved);
+ assert.deepEqual(M.validateProject(p),p);
+});
+test('raising a window shifts its 3D frame and aperture by exact millimetres',()=>{
+ const p=M.sample(),l=p.levels[0],o=l.openings.find(o=>o.kind==='window'),w=l.walls.find(w=>w.id===o.wallId);
+ const before=wallGeometry(w,l.openings).find(x=>x.kind==='glass'&&x.id===o.id);
+ Object.assign(o,M.openingElevation(l,o.id,o.sill+200));
+ const after=wallGeometry(w,l.openings).find(x=>x.kind==='glass'&&x.id===o.id);
+ assert.equal(after.y-before.y,200);assert.equal(after.width,before.width);assert.equal(after.height,before.height);
+});

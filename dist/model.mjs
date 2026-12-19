@@ -100,3 +100,11 @@ export function validateProject(raw) {
   l.furniture=Array.isArray(l.furniture)?l.furniture:[];
   return p;
 }
+
+/** Elevation drag is vertical-only, snaps in mm, and cannot leave the host wall. */
+export function openingElevation(level,id,requested,snap=0){
+  const o=level.openings.find(o=>o.id===id),w=level.walls.find(w=>w.id===o?.wallId);
+  if(!w||!['window','cutout'].includes(o.kind)||!Number.isFinite(requested))return null;
+  const sill=clamp(snap>0?Math.round(requested/snap)*snap:requested,0,w.height-o.height);
+  const next={...o,sill};return validOpening(level,next)?next:null;
+}

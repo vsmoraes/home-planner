@@ -42,10 +42,10 @@ async function setView(mode) {
   if(!viewer){
     viewStatus('Preparing 3D renderer…');viewButtons();
     try{
-      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick}));
+      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,getSnap:()=>project.snap?Math.min(project.grid,50):0}));
       viewer=await viewerPromise;viewButtons();
     }catch(error){
-      viewerPromise=null;viewStatus('3D is unavailable on this device. Return to 2D or try again.');console.error('3D viewer:',error);return;
+      viewerPromise=null;viewStatus('3D is unavailable on this device. Choose object to edit properties or return to 2D.');console.error('3D viewer:',error);return;
     }
   }
   if(viewMode!=='3d'){viewer.hide();return;}
