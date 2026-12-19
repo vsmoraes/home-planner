@@ -1,0 +1,63 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as M from '../dist/model.mjs';
+import {dimensionRange,normalizeSlider,sliderMarkup,bindSliders} from '../dist/dimensions.mjs';
+test('opening sliders stay within wall and neighbouring openings; arches retain geometry',()=>{
+ const l=M.blank().levels[0],w=M.wall({x:0,y:0},{x:6000,y:0},150,2700);l.walls.push(w);
+ const o={...M.createOpening(w,'cutout',2500,1000),height:1000,sill:600,shape:'arch'};
+ const a=M.createOpening(w,'window',1000,1000),b=M.createOpening(w,'window',4500,1000);l.openings.push(a,o,b);
+ const range=k=>dimensionRange('opening-'+k,o[k],l,o,{grid:250,snap:true});
+ assert.equal(range('width').max,2000);assert.equal(range('height').min,500);
+ assert.equal(range('height').max,2100);assert.equal(range('sill').max,1700);
+ assert.equal(range('offset').min,2000);assert.equal(range('offset').max,3500);
+ for(const k of ['width','height','sill','offset'])for(const n of [range(k).min,range(k).max,normalizeSlider(o[k]+83,range(k))])assert.ok(M.resizedOpening(l,o.id,{[k]:n}),k+' '+n);
+});
+test('wall sliders respect thickness, opening head height and attached opening positions',()=>{
+ const l=M.blank().levels[0],w=M.wall({x:0,y:0},{x:4000,y:0},200,2700);l.walls.push(w);
+ l.openings.push(M.createOpening(w,'window',3000,1200));
+ assert.equal(dimensionRange('length',4000,l,w).min,3600);
+ assert.equal(dimensionRange('height',2700,l,w).min,2100);
+ assert.equal(dimensionRange('thickness',200,l,w).max,4000);
+});
+test('slider snapping preserves exact boundaries and supports disabled snapping',()=>{
+ const l=M.blank().levels[0];
+ const r=dimensionRange('x',100,l,null,{grid:250,snap:true});
+ assert.equal(normalizeSlider(386,r),500);
+ const fine=dimensionRange('width',333,l,null,{snap:false});assert.equal(normalizeSlider(383.4,fine),383);
+ assert.equal(normalizeSlider(523,{min:13,max:523,step:50}),523);
+ assert.equal(normalizeSlider(13,{min:13,max:523,step:50}),13);
+});
+test('sliders keep canonical geometry in both unit systems and expose correct accessible value',()=>{
+ const l=M.blank().levels[0],config={id:'f-width',label:'Width',key:'width',value:914.4,level:l,obj:null,grid:250,snap:true};
+ const metric=sliderMarkup({...config,unit:'metric'}),imperial=sliderMarkup({...config,unit:'imperial'});
+ assert.match(metric,/aria-valuetext="0.9144 m"/);assert.match(imperial,/aria-valuetext="3 ft"/);
+ for(const markup of [metric,imperial]){assert.match(markup,/id="f-width-slider"/);assert.match(markup,/data-range-for="f-width"/);assert.match(markup,/value="914.4"/);}
+ assert.ok(Math.abs(M.fromDisplay(M.toDisplay(914.4,'imperial'),'imperial')-914.4)<1e-9);
+});
+test('coordinate, angular and texture pattern ranges accommodate imported values',()=>{
+ const l=M.blank().levels[0];
+ let r=dimensionRange('ax',70000,l,null);assert.ok(r.max>=70000);
+ r=dimensionRange('rotation',-400,l,null,{angle:true});assert.equal(r.min,-400);
+ r=dimensionRange('floor-scale',1000,l,null);assert.deepEqual([r.min,r.max],[50,10000]);
+});
+
+test('pointer input updates once per frame and one history boundary per gesture',()=>{
+ const old={document:globalThis.document,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
+ const listeners=new Map(),docListeners=new Map(),frames=new Map();let seq=0,starts=0,ends=0,committed=[],renders=0;
+ const root={addEventListener:(name,fn)=>listeners.set(name,fn)};
+ const field={value:'',dataset:{},dispatchEvent(){committed.push({value:this.value,canonical:Number(this.dataset.sliderCanonical)});}};
+ const el={value:'200',min:'0',max:'1000',dataset:{rangeFor:'width',quantum:'50',angle:'false'},closest(){return this;}};
+ globalThis.document={getElementById:()=>field,addEventListener:(name,fn)=>docListeners.set(name,fn)};
+ globalThis.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq;};globalThis.cancelAnimationFrame=id=>frames.delete(id);
+ try{
+  bindSliders(root,{begin:()=>starts++,end:()=>ends++,unit:()=>'imperial',render:()=>renders++});
+  listeners.get('pointerdown')({target:el,pointerId:1});
+  el.value='382';listeners.get('input')({target:el});el.value='418';listeners.get('input')({target:el});
+  assert.equal(starts,1);assert.equal(committed.length,0);assert.equal(frames.size,1);
+  const fn=[...frames.values()][0];frames.clear();fn();
+  assert.equal(committed[0].canonical,400);assert.equal(Number(committed[0].value),M.toDisplay(400,'imperial'));
+  assert.equal(ends,0);el.value='491';listeners.get('input')({target:el});
+  docListeners.get('pointerup')({pointerId:1});listeners.get('change')({target:el});
+  assert.deepEqual(committed.map(x=>x.canonical),[400,500]);assert.equal(starts,1);assert.equal(ends,1);assert.equal(renders,1);assert.equal(frames.size,0);
+ }finally{for(const [k,v] of Object.entries(old)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
+});

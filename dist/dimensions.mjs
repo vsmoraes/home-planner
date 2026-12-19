@@ -1,0 +1,108 @@
+import * as M from './model.mjs';
+const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+/** Slider limits in canonical millimetres (or degrees). Exact input remains unrestricted
+ * except for the model's existing validation. Opening sliders cannot cross a neighbour. */
+export function dimensionRange(key,value,level,obj,{grid=250,snap=true,angle=false}={}){
+  key=key.replace(/^(opening|column)-/,'');
+  let min=1,max=Math.max(5000,Math.ceil(value*1.5/1000)*1000),step=snap?Math.min(grid,50):1;
+  if(angle){min=Math.min(-180,value);max=Math.max(360,value);step=1;}
+  else if(['ax','ay','bx','by','x','y','drawX','drawY'].includes(key)){
+    const b=M.bounds(level),horizontal=['ax','bx','x','drawX'].includes(key),start=horizontal?b.x:b.y,span=horizontal?b.width:b.height,padding=Math.max(1000,span/4);
+    min=Math.min(value,start-padding);max=Math.max(value,start+span+padding);step=snap?grid:1;
+  }else if(key==='floor-scale'){min=50;max=10000;}
+  else if(key==='grid'){min=1;max=Math.max(1000,value*2);step=10;}
+  else if(['thickness','defaultWallThickness','columnWidth','columnDepth'].includes(key)){max=Math.max(1000,value*2);}
+  else if(['length','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=snap?grid:1;}
+  if(obj?.kind==='wall'){
+    const openings=level.openings.filter(o=>o.wallId===obj.id);
+    if(key==='length')min=Math.max(50,obj.thickness,...openings.map(o=>o.offset+o.width/2));
+    if(key==='height')min=Math.max(1,...openings.map(o=>o.sill+o.height));
+    if(key==='thickness')max=M.length(obj);
+  }
+  if(['door','window','cutout'].includes(obj?.kind)){
+    const w=level.walls.find(w=>w.id===obj.wallId);
+    if(w){
+      let left=0,right=M.length(w);
+      for(const o of level.openings.filter(o=>o.wallId===w.id&&o.id!==obj.id)){
+        if(o.offset<obj.offset)left=Math.max(left,o.offset+o.width/2);
+        else right=Math.min(right,o.offset-o.width/2);
+      }
+      if(key==='width')max=Math.min(2*(obj.offset-left),2*(right-obj.offset),obj.kind==='cutout'&&obj.shape==='arch'?2*obj.height:Infinity);
+      if(key==='height'){min=obj.kind==='cutout'&&obj.shape==='arch'?obj.width/2:1;max=w.height-obj.sill;}
+      if(key==='sill'){min=0;max=w.height-obj.height;}
+      if(key==='offset'){min=left+obj.width/2;max=right-obj.width/2;}
+    }
+  }
+  // Existing projects may contain valid fractional millimetres or very small dimensions.
+  min=Math.min(value,min);max=Math.max(value,max,min);
+  return {min,max,step:Math.max(.001,step)};
+}
+export function normalizeSlider(value,{min,max,step}){
+  if(value<=min)return min;if(value>=max)return max;
+  return M.clamp(Number((Math.round(value/step)*step).toFixed(8)),min,max);
+}
+export function sliderMarkup({id,label,key,value,unit,level,obj,grid,snap,angle=false}){
+  const {min,max,step}=dimensionRange(key,value,level,obj,{grid,snap,angle});
+  const display=angle?value:M.inputValue(value,unit),suffix=angle?'°':M.unitName(unit);
+  return '<input class="dimension-slider" type="range" id="'+esc(id)+'-slider" data-range-for="'+esc(id)+'" data-quantum="'+step+'" data-angle="'+angle+'" aria-label="'+esc(label)+' slider" aria-valuetext="'+esc(display+' '+suffix)+'" min="'+min+'" max="'+max+'" step="any" value="'+value+'"'+(min===max?' disabled':'')+'>';
+}
+let activeRange=null;
+/** Reconcile rather than replace controls, preserving focus and the native drag target. */
+function sync(a,b){
+  if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){a.replaceWith(b.cloneNode(true));return;}
+  if(a.nodeType===3){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return;}
+  if(a.nodeType!==1)return;
+  if(a===activeRange){a.setAttribute('aria-valuetext',b.getAttribute('aria-valuetext'));if(a.value!==b.value)a.value=b.value;return;}
+  for(const attr of [...a.attributes])if(!b.hasAttribute(attr.name))a.removeAttribute(attr.name);
+  for(const attr of [...b.attributes])if(a.getAttribute(attr.name)!==attr.value)a.setAttribute(attr.name,attr.value);
+  syncChildren(a,b);
+  if(['INPUT','SELECT'].includes(a.tagName)&&a.value!==b.value)a.value=b.value;
+}
+function syncChildren(a,b){
+  const ac=[...a.childNodes],bc=[...b.childNodes];
+  for(let i=0;i<Math.max(ac.length,bc.length);i++){if(!ac[i])a.append(bc[i].cloneNode(true));else if(!bc[i])ac[i].remove();else sync(ac[i],bc[i]);}
+}
+export function patchProperties(root,html){const tmp=document.createElement('div');tmp.innerHTML=html;syncChildren(root,tmp);}
+/** Live slider transactions: at most one model update per animation frame; one
+ * committed history action per pointer gesture or keyboard adjustment. */
+export function bindSliders(root,{begin,end,unit,render}){
+  let active=null,pending=null,frame=0,pointer=null;
+  const target=e=>e.target.closest?.('input[data-range-for]');
+  const start=(el,pid=null)=>{
+    if(active===el)return;
+    finish();active=el;activeRange=el;pointer=pid;begin();
+  };
+  function flush(){
+    if(frame){cancelAnimationFrame(frame);frame=0;}
+    if(!active||pending===null)return;
+    const el=active,raw=pending;pending=null;
+    const n=normalizeSlider(raw,{min:Number(el.min),max:Number(el.max),step:Number(el.dataset.quantum)});
+    const field=document.getElementById(el.dataset.rangeFor);
+    if(!field)return;
+    // Keep conversion exact (no four-decimal display rounding in the model).
+    const v=el.dataset.angle==='true'?n:M.toDisplay(n,unit());
+    field.value=String(v);
+    field.dataset.sliderCanonical=String(n);
+    try{field.dispatchEvent(new Event('change',{bubbles:true}));}finally{delete field.dataset.sliderCanonical;}
+  }
+  function finish(){
+    if(!active)return;
+    flush();activeRange=null;active=null;pointer=null;end();render();
+  }
+  function queue(el){start(el);pending=Number(el.value);if(!frame)frame=requestAnimationFrame(flush);}
+  root.addEventListener('pointerdown',e=>{const el=target(e);if(el)start(el,e.pointerId);});
+  root.addEventListener('input',e=>{const el=target(e);if(el)queue(el);});
+  root.addEventListener('change',e=>{const el=target(e);if(el&&pointer===null){if(active){pending=Number(el.value);finish();}}});
+  // Pointerup occurs after the slider's final input; cancellation commits the last valid preview.
+  for(const name of ['pointerup','pointercancel'])document.addEventListener(name,e=>{if(active&&pointer===e.pointerId)finish();});
+  root.addEventListener('keydown',e=>{
+    const el=target(e);if(!el||!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Home','End','PageUp','PageDown'].includes(e.key))return;
+    e.preventDefault();start(el);
+    const step=Number(el.dataset.quantum),delta=['ArrowLeft','ArrowDown','PageDown'].includes(e.key)?-step:step;
+    el.value=String(e.key==='Home'?Number(el.min):e.key==='End'?Number(el.max):Number(el.value)+delta*(e.key.startsWith('Page')?10:1));
+    queue(el);
+  });
+  root.addEventListener('keyup',e=>{if(active===target(e)&&pointer===null)finish();});
+  root.addEventListener('focusout',e=>{if(active===target(e))finish();});
+  return finish;
+}

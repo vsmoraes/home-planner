@@ -1,21 +1,22 @@
+import {sliderMarkup,patchProperties} from './dimensions.mjs';
 import * as M from './model.mjs';
 import * as I from './interior.mjs';
 import {materialCanvas} from './textures.mjs';
 const COLORS=['#f5f2e9','#e9e6db','#ded6c7','#c7b7a3','#b5b4ae','#9da991','#658471','#829fb6','#49677c','#bf8e78','#9b6656','#434343'];
 /** Contextual 3D inspector; each completed change is one undoable project mutation. */
-export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle}){
+export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle,grid,snap}){
   const $=s=>document.querySelector(s),panel=$('#design-inspector'),props=$('#design-properties'),view=$('#view3d');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   let selection=null,lastKey='';
   const section=(name,body)=>'<div class="property-section"><h3 class="section-title">'+name+'</h3>'+body+'</div>';
   const desc=t=>'<p class="property-description">'+esc(t)+'</p>';
-  const field=(id,label,value,type='number')=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(type==='number'?'step="any" inputmode="decimal"':'')+' value="'+esc(value)+'"></div>';
+  const field=(id,label,value,type='number',canonical=null)=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(type==='number'?'step="any" inputmode="decimal"':'')+' value="'+esc(value)+'">'+(type==='number'?sliderMarkup({id,label,key:id,value:canonical??Number(value),unit:unit(),level:level(),obj:selection?M.findElement(level(),selection.id):null,grid:grid(),snap:snap(),angle:canonical===null}):'')+'</div>';
   const sel=(id,label,value,options)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+options.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>';
   const btn=(id,label,cls='primary')=>'<button id="'+id+'" class="button full '+cls+'">'+label+'</button>';
-  const dim=(id,label,v)=>field(id,label+' ('+M.unitName(unit())+')',M.inputValue(v,unit()));
+  const dim=(id,label,v)=>field(id,label+' ('+M.unitName(unit())+')',M.inputValue(v,unit()),'number',v);
   const get=id=>$('#'+id).value;
   const number=id=>{const s=get(id);if(!s.trim()||!Number.isFinite(Number(s)))throw Error('Enter valid numbers for all dimensions.');return Number(s);};
-  const getDim=id=>M.fromDisplay(number(id),unit());
+  const getDim=id=>$('#'+id).dataset.sliderCanonical===undefined?M.fromDisplay(number(id),unit()):Number($('#'+id).dataset.sliderCanonical);
   const rooms=()=>I.detectRooms(level());
   const thumbCache=new Map();
   function thumbnail(material,color){const k=material+color;if(!thumbCache.has(k)){if(thumbCache.size>100)thumbCache.clear();thumbCache.set(k,materialCanvas({material,color}).toDataURL());}return thumbCache.get(k);}
@@ -35,22 +36,10 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     return mutate(()=>Object.assign(o,next));
   }
   function elevationControls(o,w){
-    return '<div class="elevation-controls">'+dim('opening-sill','Height above floor',o.sill)+'<input id="opening-slider" type="range" aria-label="Height above floor" min="0" max="'+Math.max(0,w.height-o.height)+'" step="1" value="'+o.sill+'"><div class="field-row">'+btn('lower-opening','↓ Lower','subtle')+btn('raise-opening','↑ Raise','subtle')+'</div></div>'+desc('Drag the selected opening vertically in 3D, set its exact height, or move it in 50 mm increments.');
+    return dim('opening-sill','Height above floor',o.sill)+desc('Drag the selected opening vertically in 3D or use its elevation slider.');
   }
   function openingDimensions(o){
     return dim('opening-width','Width',o.width)+dim('opening-height','Height',o.height)+dim('opening-offset','Centre from wall start',o.offset)+(o.kind==='cutout'?sel('opening-shape','Shape',o.shape??'rectangle',[['rectangle','Rectangle'],['arch','Arch']])+btn('delete-cutout','Remove cutout','danger')+'<p class="design-notice">Design proposal only. Wall removal is not a structural safety assessment.</p>':'');
-  }
-  // Patch unchanged inspector structure in-place so editing a numeric field on blur does
-  // not replace the next tapped control, lose scroll position, or interrupt a native picker.
-  function sync(a,b){
-    if(a.nodeType!==b.nodeType||a.nodeName!==b.nodeName){a.replaceWith(b.cloneNode(true));return;}
-    if(a.nodeType===3){if(a.nodeValue!==b.nodeValue)a.nodeValue=b.nodeValue;return;}
-    if(a.nodeType!==1)return;
-    for(const attr of [...a.attributes])if(!b.hasAttribute(attr.name))a.removeAttribute(attr.name);
-    for(const attr of [...b.attributes])if(a.getAttribute(attr.name)!==attr.value)a.setAttribute(attr.name,attr.value);
-    const ac=[...a.childNodes],bc=[...b.childNodes];
-    for(let i=0;i<Math.max(ac.length,bc.length);i++){if(!ac[i])a.append(bc[i].cloneNode(true));else if(!bc[i])ac[i].remove();else sync(ac[i],bc[i]);}
-    if(['INPUT','SELECT'].includes(a.tagName)&&a.value!==b.value)a.value=b.value;
   }
   function render(){
     if(!panel.classList.contains('open'))return;
@@ -75,7 +64,8 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     }else{html=projectProperties();}
     $('#design-title').textContent=title;
     const k=selection?selection.kind+'|'+selection.id:'project';
-    if(k===lastKey){const temp=document.createElement('div');temp.innerHTML=html;const a=[...props.childNodes],b=[...temp.childNodes];for(let i=0;i<Math.max(a.length,b.length);i++){if(!a[i])props.append(b[i].cloneNode(true));else if(!b[i])a[i].remove();else sync(a[i],b[i]);}}
+    panel.querySelector('.measurement-settings').hidden=!!selection;
+    if(k===lastKey)patchProperties(props,html);
     else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey=k;}
     viewer()?.highlight(selection);
   }
@@ -89,10 +79,9 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   props.addEventListener('change',e=>{
     const id=e.target.id;
     try{
-      if(e.target.dataset.field){updateProjectField(e.target.dataset.field,e.target.value);return;}
+      if(e.target.dataset.field){updateProjectField(e.target.dataset.field,e.target.value,e.target.dataset.sliderCanonical===undefined?undefined:Number(e.target.dataset.sliderCanonical));return;}
       if(id==='wall-side'){selection.side=e.target.value;render();}
       else if(id==='finish-room'){const l=level(),r=rooms().find(r=>r.id===e.target.value),w=l.walls.find(w=>w.id===selection.id);if(r)mutate(()=>r.walls.forEach(({wallId,side})=>I.setWallFinish(l.walls.find(w=>w.id===wallId),side,I.wallFinish(w,selection.side))));}
-      else if(id==='opening-slider')editElevation(selection.id,Number(e.target.value));
       else if(id==='opening-sill')editOpening({sill:getDim(id)});
       else if(['wall-color','floor-color','column-color'].includes(id))finish({color:e.target.value});
       else if(id==='floor-scale')finish({scale:getDim(id)});
@@ -103,7 +92,6 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     }catch(error){toast(error.message);render();}
   });
   props.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=number]')){e.preventDefault();e.target.blur();}});
-  props.addEventListener('input',e=>{if(e.target.id==='opening-slider')$('#opening-sill').value=M.inputValue(Number(e.target.value),unit());});
   props.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const id=b.id;
     if(b.dataset.toggle){updateProjectToggle(b.dataset.toggle);return;}
@@ -113,11 +101,10 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
       if(b.dataset.color){finish({color:b.dataset.color});return;}
       if(b.dataset.opening){const op=l.openings.find(o=>o.id===b.dataset.opening);select(op.kind,op.id);return;}
       if(id==='new-cutout'){const next=M.defaultCutout(l,w);if(!next)throw Error('No free space for a cutout on this wall.');selection={kind:'cutout',id:next.id};mutate(()=>l.openings.push(next));return;}
-      if(id==='lower-opening'||id==='raise-opening')editElevation(o.id,o.sill+(id==='raise-opening'?50:-50));
       if(id==='delete-cutout'){const deleted=o.id;close();mutate(()=>M.removeElement(l,deleted));}
     }catch(error){toast(error.message);render();}
   });
   $('#design-close').onclick=close;
-  function showProperties(){open();render();}
+  function showProperties(){selection=null;open();render();}
   return {render,pick,close,editElevation,showProperties};
 }
