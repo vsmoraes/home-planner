@@ -1,3 +1,4 @@
+import {getProduct,footprint} from './furniture.mjs';
 import {sliderMarkup,patchProperties,bindSliders} from './dimensions.mjs';
 import * as M from './model.mjs';
 import {createDesign} from './design.mjs';
@@ -43,7 +44,7 @@ async function setView(mode) {
   if(!viewer){
     viewStatus('Preparing 3D renderer…');viewButtons();
     try{
-      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,getSnap:()=>project.snap?Math.min(project.grid,50):0}));
+      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,getFurnitureSnap:()=>project.snap?project.grid:0,getSnap:()=>project.snap?Math.min(project.grid,50):0}));
       viewer=await viewerPromise;viewButtons();
     }catch(error){
       viewerPromise=null;viewStatus('3D is unavailable on this device. Return to 2D to edit your plan.');console.error('3D viewer:',error);return;
@@ -86,7 +87,7 @@ function addWall(a,b){if(M.distance(a,b)<50){toast('Wall must be at least 50 mm 
 function addOpening(p){const hit=nearestWall(p);if(!hit){toast('Tap directly on a wall to add an opening.');return;}let offset=project.snap?Math.round(hit.t/project.grid)*project.grid:hit.t;const o=M.createOpening(hit.w,tool,offset,defaultOpening[tool]);if(!M.validOpening(level(),o)){toast('Opening does not fit here or overlaps another opening.');return;}mutate(()=>{level().openings.push(o);selected=o.id;});if(window.innerWidth<=900)toast('Opening added. Tap Properties to set exact size.');}
 function setTool(t){tool=t;selected=null;draft=null;hover=null;drag=null;svg.dataset.tool=tool;renderAll();}
 function select(id){selected=id;renderAll();}
-function current(){return selected?M.findElement(level(),selected):null;}
+function current(){const obj=selected?M.findElement(level(),selected):null;return obj?.kind==='furniture'?null:obj;}
 function renderAll(){if(selected&&!current())selected=null;$('#project-name').textContent=project.name;$('#undo').disabled=!undoStack.length;$('#redo').disabled=!redoStack.length;$$('[data-unit]').forEach(b=>{b.classList.toggle('active',b.dataset.unit===project.unit);b.setAttribute('aria-pressed',String(b.dataset.unit===project.unit));});$$('.tool').forEach(b=>{b.classList.toggle('active',b.dataset.tool===tool);b.setAttribute('aria-pressed',String(b.dataset.tool===tool));});const item=TOOL.find(t=>t.id===tool);$('#hint-title').textContent=item.title==='Select'?'Select an element':item.title;$('#hint-text').textContent=item.hint;$('#inspector-toggle').classList.toggle('active',!!selected);if(viewMode==='3d'){viewer?.model(level(),{preserveCamera:true});design.render();}else{renderCanvas();renderInspector();}}
 
 function line(x1,y1,x2,y2,stroke,width,more=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="'+width+'" '+more+'/>';}
@@ -102,6 +103,11 @@ const ends=new Map();l.walls.forEach(w=>{for(const p of [w.a,w.b]){const k=p.x+'
 for(const w of l.walls){const sel=!exporting&&selected===w.id,col=sel?'#087f77':'#40545d';s+='<g data-id="'+safe(w.id)+'">'+line(w.a.x,w.a.y,w.b.x,w.b.y,col,w.thickness,'stroke-linecap="square"')+line(w.a.x,w.a.y,w.b.x,w.b.y,'transparent',Math.max(w.thickness,20/camera.s),'stroke-linecap="square"')+'</g>';}
 for(const o of l.openings){const w=l.walls.find(x=>x.id===o.wallId);if(w&&o.kind==='cutout'){const a=M.at(w,o.offset-o.width/2),b=M.at(w,o.offset+o.width/2);s+='<g pointer-events="none">'+line(a.x,a.y,b.x,b.y,'#f8fafb',w.thickness*.76,'stroke-dasharray="'+Math.max(30,5/camera.s)+' '+Math.max(20,3/camera.s)+'"')+line(a.x,a.y,b.x,b.y,'#008d82',Math.max(12,1/camera.s),'stroke-dasharray="'+Math.max(30,5/camera.s)+' '+Math.max(20,3/camera.s)+'"')+'</g>';}else if(w)s+=openingMarkup(o,w,!exporting&&selected===o.id);}
 for(const c of l.columns){const sel=!exporting&&selected===c.id;s+='<g data-id="'+safe(c.id)+'" transform="translate('+c.x+' '+c.y+') rotate('+c.rotation+')"><rect x="'+(-c.width/2)+'" y="'+(-c.depth/2)+'" width="'+c.width+'" height="'+c.depth+'" fill="'+(sel?'#219e91':'#283e48')+'" stroke="'+(sel?'#00a698':'#172f3a')+'" stroke-width="'+Math.max(12,1/camera.s)+'"/>'+line(-c.width/2,-c.depth/2,c.width/2,c.depth/2,'#bbd7da',Math.max(9,.7/camera.s))+line(c.width/2,-c.depth/2,-c.width/2,c.depth/2,'#bbd7da',Math.max(9,.7/camera.s))+'</g>';}
+for(const f of l.furniture||[]){
+ const pts=footprint(f),shape=getProduct(f.product)?.shape,stroke=Math.max(9,1/camera.s);
+ const caption=f.name,small=M.clamp(Math.min(f.width,f.depth)/5,50,sz*.8);
+ s+='<g pointer-events="none" data-furniture-id="'+safe(f.id)+'"><polygon points="'+pts.map(p=>p.x+','+p.y).join(' ')+'" fill="'+safe(f.color)+'" fill-opacity=".41" stroke="#69837e" stroke-width="'+stroke+'"'+(f.elevation>0?' stroke-dasharray="'+(5/camera.s)+' '+(3/camera.s)+'"':'')+'/>'+text(f.x,f.y,caption,small,'#45605b','paint-order="stroke" stroke="#f8fafb" stroke-width="'+(2/camera.s)+'"')+'</g>';
+}
 for(const a of l.labels){const sel=!exporting&&selected===a.id;s+='<g data-id="'+safe(a.id)+'" style="cursor:move">'+text(a.x,a.y,a.name,sz*1.15,sel?'#087f77':'#56717d','font-weight="600" paint-order="stroke" stroke="#f8fafb" stroke-width="'+(4/camera.s)+'"')+'</g>';}
 for(const d of l.dimensions){s+='<g data-id="'+safe(d.id)+'">'+dimension(d.a,d.b,0,selected===d.id?'#087f77':'#607e89',sz)+line(d.a.x,d.a.y,d.b.x,d.b.y,'transparent',Math.max(150,16/camera.s))+'</g>';}
 if(project.showDimensions){for(const w of l.walls){const len=M.length(w);if(len<600)continue;const a=M.angle(w),mid=M.at(w,len/2),nx=-Math.sin(a),ny=Math.cos(a),bc={x:center.x+center.width/2,y:center.y+center.height/2},dot=(bc.x-mid.x)*nx+(bc.y-mid.y)*ny;const off=(dot>0?-1:1)*(w.thickness/2+Math.max(180,18/camera.s));s+=dimension(w.a,w.b,off,selected===w.id&&!exporting?'#087f77':'#80929d',sz*.88);}}
@@ -133,7 +139,7 @@ function generalProperties(prefix='',includeDefaults=true){
   const l=level(),dim=(key,label,value)=>dimField(key,label,value).replaceAll('f-'+key,prefix+'f-'+key);
   return section('Drawing setup',dim('grid','Grid spacing',project.grid)+toggle('showGrid','Show grid',project.showGrid)+toggle('snap','Snap to grid & endpoints',project.snap)+toggle('showDimensions','Wall dimensions',project.showDimensions))+
     (includeDefaults?section('Wall defaults',dim('defaultWallThickness','Wall thickness',project.defaultWallThickness)+dim('defaultHeight','Wall / column height',project.defaultHeight)):'')+
-    section('Plan summary','<div class="stats">'+[['Walls',l.walls.length],['Doors',l.openings.filter(o=>o.kind==='door').length],['Windows',l.openings.filter(o=>o.kind==='window').length],['Columns',l.columns.length],['Cutouts',l.openings.filter(o=>o.kind==='cutout').length]].map(([k,v])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>');
+    section('Plan summary','<div class="stats">'+[['Walls',l.walls.length],['Doors',l.openings.filter(o=>o.kind==='door').length],['Windows',l.openings.filter(o=>o.kind==='window').length],['Columns',l.columns.length],['Cutouts',l.openings.filter(o=>o.kind==='cutout').length],['Furniture',l.furniture.length]].map(([k,v])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>');
 }
 function updateProjectField(key,raw,canonical){
   if(!['grid','defaultWallThickness','defaultHeight'].includes(key))return;

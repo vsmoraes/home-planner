@@ -52,6 +52,6 @@ export function wallGeometry(w,openings) {
 export function sceneGeometry(level) {
   const geometry=level.walls.flatMap(w=>wallGeometry(w,level.openings));
   for(const c of level.columns)geometry.push(rectangle('column',c.id,c.x,c.height/2,c.y,c.width,c.height,c.depth,-c.rotation*Math.PI/180));
-  const b=bounds(level),height=Math.max(0,...geometry.map(o=>o.y+o.height/2));
+  const b=bounds(level,{includeFurniture:false}),height=Math.max(0,...geometry.map(o=>o.y+o.height/2));
   return {geometry,bounds:b,height,origin:{x:b.x+b.width/2,z:b.y+b.height/2}};
 }

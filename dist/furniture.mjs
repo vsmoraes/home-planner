@@ -1,0 +1,167 @@
+/** Original parametric furniture catalog, dimensions in millimetres. No brand assets. */
+const rows=[
+['bed-single','Single bed','Bedroom','bed',1000,2050,950,'#d7c6ab','wood'],
+['bed-double','Double bed','Bedroom','bed',1600,2050,1000,'#c7b6a0','wood'],
+['bed-king','King bed','Bedroom','bed',1900,2100,1050,'#b6a28e','wood'],
+['bunk-bed','Bunk bed','Bedroom','bunk',1000,2100,1750,'#c7af88','wood'],
+['wardrobe','Two-door wardrobe','Bedroom','wardrobe',1000,600,2360,'#ede9df','paint'],
+['nightstand','Bedside table','Bedroom','drawers',450,400,520,'#d1b596','wood'],
+['dresser','Chest of drawers','Bedroom','drawers',800,480,1000,'#e5ded2','wood'],
+['bench','Bedroom bench','Bedroom','bench',1200,420,460,'#c3af98','fabric'],
+['vanity-desk','Dressing table','Bedroom','desk',1000,450,760,'#e5ded2','wood'],
+['cabinet-base','Base cabinet','Kitchen','cabinet',600,600,900,'#e7e1d7','paint'],
+['cabinet-wall','Wall cabinet','Kitchen','wardrobe',600,350,700,'#e7e1d7','paint',1450],
+['island','Kitchen island','Kitchen','island',1800,900,920,'#a9b5a3','wood'],
+['counter','Countertop','Kitchen','slab',1200,620,40,'#d3d5d3','stone',900],
+['sink','Sink cabinet','Kitchen','sink',800,600,900,'#e5ded2','paint'],
+['fridge','Refrigerator','Kitchen','fridge',700,700,1900,'#b8c2c7','metal'],
+['oven','Built-in oven','Kitchen','oven',600,600,600,'#4c5051','metal',600],
+['range','Freestanding cooker','Kitchen','range',600,600,900,'#b5bfc4','metal'],
+['cooktop','Induction cooktop','Kitchen','cooktop',600,520,50,'#353b3d','glass',900],
+['microwave','Microwave','Kitchen','oven',500,400,300,'#b2b9bc','metal',900],
+['dishwasher','Dishwasher','Kitchen','appliance',600,600,850,'#b8c2c7','metal'],
+['hood','Extractor hood','Kitchen','hood',900,500,450,'#bcc7cd','metal',1500],
+['sofa-3','Three-seat sofa','Living room','sofa',2280,950,850,'#b7aa96','fabric'],
+['sofa-2','Two-seat sofa','Living room','sofa',1650,880,820,'#a8b7ac','fabric'],
+['sectional','Corner sectional','Living room','sectional',2600,1700,850,'#bcb8b0','fabric'],
+['armchair','Armchair','Living room','armchair',850,850,900,'#a3ae9a','fabric'],
+['coffee-table','Coffee table','Living room','table',1100,600,430,'#ac825b','wood'],
+['tv-console','TV console','Living room','cabinet',1600,420,480,'#b59978','wood'],
+['television','Television','Living room','tv',1250,160,750,'#303a3e','plastic',500],
+['cube-shelf','Cube shelving','Living room','cubes',1470,390,1470,'#e9e4d7','wood'],
+['bookcase','Tall bookcase','Living room','shelf',800,300,2020,'#d1b898','wood'],
+['dining-table','Rectangular dining table','Dining room','table',1800,900,750,'#a78059','wood'],
+['round-table','Round dining table','Dining room','roundtable',1100,1100,750,'#b68c63','wood'],
+['dining-chair','Dining chair','Dining room','chair',480,520,850,'#9b795a','wood'],
+['sideboard','Sideboard','Dining room','cabinet',1600,450,800,'#bba181','wood'],
+['bar-stool','Bar stool','Dining room','stool',420,420,750,'#977c60','wood'],
+['desk','Writing desk','Home office','desk',1400,700,750,'#c9ad8b','wood'],
+['standing-desk','Standing desk','Home office','desk',1600,800,1100,'#d8d6ca','wood'],
+['office-chair','Office chair','Home office','officechair',660,660,1150,'#4e585a','fabric'],
+['monitor','Computer monitor','Home office','tv',620,200,450,'#343c40','plastic',750],
+['filing-cabinet','Filing cabinet','Home office','drawers',450,550,650,'#aab0b1','metal'],
+['toilet','Toilet','Bathroom','toilet',380,700,790,'#f1f0eb','ceramic'],
+['bath','Bathtub','Bathroom','bath',1700,750,570,'#efeee7','ceramic'],
+['shower','Shower enclosure','Bathroom','shower',900,900,2100,'#b1d5db','glass'],
+['vanity','Vanity with basin','Bathroom','sink',800,500,850,'#b69c81','wood'],
+['mirror','Wall mirror','Bathroom','mirror',700,40,900,'#c2d5d9','glass',1000],
+['washer','Washing machine','Laundry','washer',600,620,850,'#e7e9e7','metal'],
+['dryer','Tumble dryer','Laundry','washer',600,620,850,'#c4cbd0','metal'],
+['laundry-basket','Laundry basket','Laundry','basket',450,450,600,'#c9ab7f','wood'],
+['laundry-shelf','Utility shelving','Laundry','shelf',900,450,1800,'#a6afb1','metal'],
+['floor-lamp','Floor lamp','Lighting','lamp',420,420,1600,'#e8dcc5','fabric'],
+['table-lamp','Table lamp','Lighting','lamp',300,300,500,'#e0cba9','fabric',500],
+['pendant','Pendant light','Lighting','pendant',450,450,500,'#e2c6a5','metal',2100],
+['rug','Area rug','Decoration','slab',2000,1400,15,'#b4a58c','fabric'],
+['plant','Potted plant','Decoration','plant',600,600,1200,'#a87854','ceramic'],
+['art','Framed artwork','Decoration','art',700,40,900,'#b8a18e','wood',1300],
+['curtain','Curtain panel','Decoration','curtain',1400,100,2400,'#d3c9b9','fabric'],
+['vase','Decorative vase','Decoration','vase',220,220,350,'#c6a386','ceramic',750],
+];
+export const CATALOG=Object.freeze(rows.map(([id,name,category,shape,width,depth,height,color,material,elevation=0])=>Object.freeze({id,name,category,shape,width,depth,height,color,material,elevation})));
+export const CATEGORIES=[...new Set(CATALOG.map(o=>o.category))];
+export const FURNITURE_MATERIALS={wood:'Wood',fabric:'Fabric',leather:'Leather',metal:'Metal',glass:'Glass',stone:'Stone',ceramic:'Ceramic',plastic:'Plastic',paint:'Painted finish'};
+export const getProduct=id=>CATALOG.find(p=>p.id===id);
+export function searchCatalog(query='',category='All'){const q=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return CATALOG.filter(p=>(category==='All'||p.category===category)&&q.every(t=>(p.name+' '+p.category+' '+p.material).toLowerCase().includes(t)));}
+export function createFurniture(product,x,y,id){return {id,kind:'furniture',product:product.id,name:product.name,x,y,width:product.width,depth:product.depth,height:product.height,rotation:0,elevation:product.elevation,color:product.color,material:product.material};}
+export function validFurniture(o){
+ return !!o&&typeof o.id==='string'&&o.kind==='furniture'&&!!getProduct(o.product)&&typeof o.name==='string'&&o.name.length<=100&&['x','y','rotation','elevation','width','depth','height'].every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<1e8)&&['width','depth','height'].every(k=>o[k]>0)&&o.elevation>=0&&/^#[a-fA-F0-9]{6}$/.test(o.color)&&Object.hasOwn(FURNITURE_MATERIALS,o.material);
+}
+export function furniturePatch(o,patch){const next={...o,...patch};return validFurniture(next)?next:null;}
+const rad=r=>r*Math.PI/180;
+const axes=o=>{const a=rad(o.rotation||0);return [[Math.cos(a),Math.sin(a)],[-Math.sin(a),Math.cos(a)]];};
+const dot=(a,b)=>a[0]*b[0]+a[1]*b[1];
+export function footprint(o){const [u,v]=axes(o);return [[-1,-1],[1,-1],[1,1],[-1,1]].map(([a,b])=>({x:o.x+a*u[0]*o.width/2+b*v[0]*o.depth/2,y:o.y+a*u[1]*o.width/2+b*v[1]*o.depth/2}));}
+function radius(o,n){const [u,v]=axes(o);return Math.abs(dot(u,n))*o.width/2+Math.abs(dot(v,n))*o.depth/2;}
+export function overlaps(a,b){if((a.elevation||0)+a.height<=(b.elevation||0)+1||(b.elevation||0)+b.height<=(a.elevation||0)+1)return false;const d=[b.x-a.x,b.y-a.y];return [...axes(a),...axes(b)].every(n=>Math.abs(dot(d,n))<radius(a,n)+radius(b,n)-1);}
+function wallBoxes(l){return l.walls.map(w=>({x:(w.a.x+w.b.x)/2,y:(w.a.y+w.b.y)/2,width:Math.hypot(w.b.x-w.a.x,w.b.y-w.a.y)+w.thickness,depth:w.thickness,height:w.height,rotation:Math.atan2(w.b.y-w.a.y,w.b.x-w.a.x)*180/Math.PI,elevation:0}));}
+function wallSolids(l){
+ const out=[];
+ for(const w of l.walls){const dx=w.b.x-w.a.x,dy=w.b.y-w.a.y,L=Math.hypot(dx,dy),rotation=Math.atan2(dy,dx)*180/Math.PI;
+  if(!L)continue;
+  const add=(a,b,low,high)=>{if(b<=a||high<=low)return;const t=(a+b)/2/L;out.push({x:w.a.x+dx*t,y:w.a.y+dy*t,width:b-a,depth:w.thickness,height:high-low,elevation:low,rotation});};
+  let cursor=-w.thickness/2;
+  for(const o of l.openings.filter(o=>o.wallId===w.id).sort((a,b)=>a.offset-b.offset)){const start=o.offset-o.width/2,end=o.offset+o.width/2;add(cursor,start,0,w.height);add(start,end,0,o.sill);add(start,end,o.sill+o.height-(o.shape==='arch'?o.width/2:0),w.height);cursor=end;}
+  add(cursor,L+w.thickness/2,0,w.height);
+ }
+ return out;
+}
+export function collisions(l,o){let hits=[];if(wallSolids(l).some(w=>overlaps(o,w)))hits.push('wall');if(l.columns.some(c=>overlaps(o,c)))hits.push('column');if((l.furniture||[]).some(f=>f.id!==o.id&&overlaps(o,f)&&!(getProduct(o.product)?.id==='rug'||getProduct(f.product)?.id==='rug')))hits.push('furniture');return hits;}
+export function snapFurniture(l,o,x,y,grid=0){if(!grid)return {x,y};const n=grid,threshold=Math.min(120,n/2);let p={...o,x:Math.round(x/n)*n,y:Math.round(y/n)*n};
+ // Snap a furniture edge to parallel wall/furniture edges when close; otherwise grid snap.
+ for(const b of [...wallBoxes(l),...(l.furniture||[]).filter(f=>f.id!==o.id)]){
+  if(Math.hypot(p.x-b.x,p.y-b.y)>Math.hypot(p.width,p.depth)+Math.hypot(b.width,b.depth)+threshold)continue;
+  const [u,v]=axes(b);for(const axis of [u,v]){const other=axis===u?v:u,d=[p.x-b.x,p.y-b.y];if(Math.abs(dot(d,other))>radius(p,other)+radius(b,other)+threshold)continue;
+   const gap=dot(d,axis),target=Math.sign(gap||1)*(radius(b,axis)+radius(p,axis)),delta=target-gap;
+   if(Math.abs(delta)<=threshold){p.x+=axis[0]*delta;p.y+=axis[1]*delta;}
+  }
+ }
+ return {x:p.x,y:p.y};
+}
+const inside=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;}return hit;};
+export function findPlacement(l,product,rooms,center,grid=0){
+ const candidates=[...rooms.map(r=>({x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length})),center];
+ for(const p of candidates.slice()){for(let ring=1;ring<=4;ring++)for(let i=0;i<8;i++){const a=i*Math.PI/4;candidates.push({x:p.x+ring*500*Math.cos(a),y:p.y+ring*500*Math.sin(a)});}}
+ for(const p of candidates){const o=createFurniture(product,p.x,p.y,'preview'),q=snapFurniture(l,o,p.x,p.y,grid);const item={...o,...q};if(!collisions(l,item).length&&(!rooms.length||rooms.some(r=>footprint(item).every(v=>inside(v,r.points)))))return q;}
+ return center;
+}
+/** Normalized procedural parts; all dimensions stay within the editable envelope. */
+export function furnitureParts(shape){
+ const p=[],box=(x,y,z,w,h,d,role='body',type='box')=>p.push({x,y,z,w,h,d,role,type}), cylinder=(x,y,z,w,h,d,role='body')=>box(x,y,z,w,h,d,role,'cylinder'),legs=(top=.76)=>{for(const x of [-.40,.40])for(const z of [-.40,.40])box(x,top/2,z,.085,top,.085,'dark');};
+ const table=(round=false)=>{legs(.86);(round?cylinder:box)(0,.94,0,1,.12,1);};
+ const bed=()=>{box(0,.12,0,1,.24,1);box(0,.30,0,.96,.20,.95,'light');box(0,.58,-.46,1,.84,.08);box(0,.42,.13,.94,.06,.65,'accent');for(const x of [-.24,.24])box(x,.44,-.28,.43,.12,.25,'white');};
+ switch(shape){
+ case 'bed':bed();break;
+ case 'bunk':bed();box(0,.62,0,.95,.10,.95);box(0,.72,0,.94,.10,.94,'light');for(const x of [-.46,.46])for(const z of [-.46,.46])box(x,.5,z,.08,1,.08);for(let y=.12;y<.8;y+=.15)box(.42,y,.39,.12,.035,.28,'dark');break;
+ case 'sofa':case 'armchair':case 'sectional':{
+ const sectional=shape==='sectional',z=sectional?-.18:0,d=sectional?.64:1;
+ box(0,.23,z,.96,.30,d);box(0,.43,z,.76,.18,d*.73,'body');box(0,.71,z-d*.40,.94,.58,d*.17);
+ for(const x of [-.43,.43])box(x,.52,z,.14,.42,d);
+ if(sectional){box(-.28,.25,.30,.42,.36,.4);box(-.28,.45,.30,.42,.12,.4);}
+ for(const x of [-.39,.39])for(const k of [-.34,.34])box(x,.05,z+k*d,.08,.10,.08,'dark');break;}
+ case 'table':table();break;
+ case 'roundtable':table(true);break;
+ case 'desk':table();box(.30,.64,-.10,.30,.38,.72,'body');box(.30,.69,.27,.12,.035,.025,'dark');break;
+ case 'bench':legs(.75);box(0,.88,0,1,.24,1);break;
+ case 'chair':case 'officechair':case 'stool':{
+ let h=shape==='stool'?.85:.45;
+ if(shape==='officechair'){cylinder(0,.17,0,.12,.32,.12,'dark');box(0,.04,0,.88,.08,.14,'dark');box(0,.04,0,.14,.08,.88,'dark');}
+ else legs(h-.05);
+ box(0,h,0,.88,.12,.86);
+ if(shape!=='stool'){box(0,(h+1)/2,-.38,.83,1-h,.15);if(shape==='officechair')for(const x of [-.42,.42]){box(x,.70,0,.12,.07,.70,'dark');box(x,.58,0,.07,.25,.12,'dark');}}break;}
+ case 'wardrobe':case 'cabinet':case 'drawers':case 'island':case 'sink':case 'fridge':case 'appliance':{
+ box(0,.49,0,1,.98,.92);
+ const count=shape==='drawers'?4:shape==='fridge'?2:2;
+ for(let i=0;i<count;i++){const horizontal=['drawers','fridge'].includes(shape),w=horizontal?.94:.47,h=horizontal?.90/count:.9,x=horizontal?0:(i-.5)*.49,y=horizontal?.045+(i+.5)*.90/count:.5;
+ box(x,y,.465,w,h-.012,.065,'body');box(horizontal?.28:x+.13,y,.505,.13,.045,.02,'dark');}
+ if(['island','sink','cabinet'].includes(shape)){box(0,.97,0,1,.06,1,'stone');}
+ if(shape==='sink'){box(0,.985,0,.56,.03,.62,'dark');box(0,.995,0,.47,.012,.50,'metal');box(.24,.99,-.30,.08,.02,.08,'metal');}
+ break;}
+ case 'cubes':case 'shelf':{
+ const n=shape==='cubes'?4:5;
+ for(const x of [-.48,.48])box(x,.5,0,.04,1,1);
+ for(let i=0;i<=n;i++)box(0,.02+i*.96/n,0,.92,.04,1);
+ if(shape==='cubes')for(let i=1;i<4;i++)box(-.5+i*.25,.5,0,.04,.94,1);break;}
+ case 'oven':case 'range':case 'washer':{
+ box(0,.5,0,1,1,.92);box(0,.84,.47,.94,.20,.06,'metal');
+ if(shape==='washer'){box(0,.40,.48,.68,.59,.04,'dark');cylinder(0,.42,.33,.62,.18,.62,'metal');box(0,.42,.51,.47,.45,.02,'glass');}
+ else {box(0,.41,.47,.88,.60,.06,'dark');box(0,.66,.505,.74,.04,.02,'metal');}
+ if(shape==='range')for(const x of [-.25,.25])for(const z of [-.23,.23])cylinder(x,.99,z,.35,.02,.35,'dark');break;}
+ case 'cooktop':box(0,.47,0,1,.94,1);for(const x of [-.23,.23])for(const z of [-.23,.23])cylinder(x,.98,z,.35,.04,.35,'dark');break;
+ case 'tv':box(0,.58,0,1,.82,.22,'dark');box(0,.58,.119,.92,.73,.02,'screen');box(0,.14,0,.09,.28,.16,'metal');box(0,.035,0,.48,.07,.80,'dark');break;
+ case 'toilet':box(0,.65,-.32,.82,.70,.34);cylinder(0,.24,.14,.54,.48,.52);cylinder(0,.49,.13,.97,.15,.69,'white');cylinder(0,.57,.13,.66,.018,.44,'dark');break;
+ case 'bath':box(0,.10,0,.95,.20,.95);for(const x of [-.45,.45])box(x,.59,0,.10,.82,1);for(const z of [-.45,.45])box(0,.59,z,.80,.82,.10);box(0,.27,0,.80,.15,.80,'white');break;
+ case 'shower':box(0,.025,0,1,.05,1,'stone');box(-.48,.52,0,.04,.95,1,'glass');box(0,.52,-.48,1,.95,.04,'glass');box(.48,.52,0,.04,.95,1,'glass');box(0,.52,.48,1,.95,.04,'glass');break;
+ case 'lamp':cylinder(0,.035,0,.80,.07,.80,'dark');cylinder(0,.44,0,.09,.81,.09,'metal');cylinder(0,.81,0,1,.38,1);break;
+ case 'pendant':cylinder(0,.91,0,.15,.18,.15,'metal');cylinder(0,.49,0,.09,.7,.09,'metal');cylinder(0,.19,0,1,.38,1);break;
+ case 'plant':cylinder(0,.18,0,.58,.36,.58);for(let i=0;i<7;i++){const a=i*2.4;box(Math.sin(a)*.23,.55+(i%3)*.10,Math.cos(a)*.23,.30,.45,.30,'green','sphere');}break;
+ case 'basket':case 'vase':cylinder(0,.48,0,1,.96,1);cylinder(0,.965,0,.72,.035,.72,'dark');break;
+ case 'mirror':case 'art':box(0,.5,0,1,1,.8);box(0,.5,.44,.88,.88,.12,shape==='mirror'?'glass':'accent');break;
+ case 'curtain':for(let i=0;i<8;i++)cylinder(-.44+i*.125,.48,0,.12,.96,.8);box(0,.98,0,1,.04,1,'metal');break;
+ case 'hood':box(0,.14,0,1,.28,1);box(0,.63,-.19,.43,.74,.45);break;
+ default:box(0,.5,0,1,1,1);
+ }
+ // Clamp tiny decorative overhangs inside the advertised bounding envelope.
+ return p.map(part=>{const x0=Math.max(-.5,part.x-part.w/2),x1=Math.min(.5,part.x+part.w/2),y0=Math.max(0,part.y-part.h/2),y1=Math.min(1,part.y+part.h/2),z0=Math.max(-.5,part.z-part.d/2),z1=Math.min(.5,part.z+part.d/2);return {...part,x:(x0+x1)/2,y:(y0+y1)/2,z:(z0+z1)/2,w:x1-x0,h:y1-y0,d:z1-z0};}).filter(q=>q.w>0&&q.h>0&&q.d>0);
+}
+export const ROLE_COLORS={dark:'#34393b',white:'#f7f4ed',light:'#e5dfd4',accent:'#8b9b9c',metal:'#adb7bc',stone:'#dadbd5',screen:'#42535c',glass:'#a6cbd3',green:'#58815b'};

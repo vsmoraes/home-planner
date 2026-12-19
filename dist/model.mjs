@@ -1,3 +1,4 @@
+import {validFurniture,footprint} from './furniture.mjs';
 import {validWallFinish,validFloorFinish} from "./interior.mjs";
 /** Canonical project model. World coordinates and dimensions are millimetres. */
 export const VERSION = 1;
@@ -61,20 +62,21 @@ export function validOpening(l,o,ignoreId=o.id) {
 export function removeElement(l,id) {
   l.walls=l.walls.filter(x=>x.id!==id);
   l.openings=l.openings.filter(x=>x.id!==id&&x.wallId!==id);
-  for (const k of ['columns','labels','dimensions']) l[k]=l[k].filter(x=>x.id!==id);
+  for (const k of ['columns','labels','dimensions','furniture']) l[k]=(l[k]||[]).filter(x=>x.id!==id);
 }
 export function findElement(l,id) {
-  return [...l.walls,...l.openings,...l.columns,...l.labels,...l.dimensions].find(x=>x.id===id);
+  return [...l.walls,...l.openings,...l.columns,...l.labels,...l.dimensions,...(l.furniture||[])].find(x=>x.id===id);
 }
 export function canReplaceWall(l,w) {
   if(length(w)<50||!Number.isFinite(w.height)||w.height<=0||!Number.isFinite(w.thickness)||w.thickness<=0||w.thickness>length(w))return false;
   const temp={...l,walls:l.walls.map(x=>x.id===w.id?w:x)};
   return l.openings.filter(x=>x.wallId===w.id).every(o=>validOpening(temp,o));
 }
-export function bounds(l) {
+export function bounds(l,{includeFurniture=true}={}) {
   const pts=[];
   l.walls.forEach(w=>{const r=w.thickness/2;pts.push({x:Math.min(w.a.x,w.b.x)-r,y:Math.min(w.a.y,w.b.y)-r},{x:Math.max(w.a.x,w.b.x)+r,y:Math.max(w.a.y,w.b.y)+r});});
   l.columns.forEach(c=>{const r=Math.hypot(c.width,c.depth)/2;pts.push({x:c.x-r,y:c.y-r},{x:c.x+r,y:c.y+r});});
+  if(includeFurniture)(l.furniture||[]).forEach(o=>pts.push(...footprint(o)));
   l.labels.forEach(c=>pts.push(c));
   l.dimensions.forEach(d=>pts.push(d.a,d.b));
   if(!pts.length)return {x:-5000,y:-3500,width:10000,height:7000};
@@ -99,6 +101,7 @@ export function validateProject(raw) {
   for(const w of l.walls) if(w.finishes!==undefined&&(!w.finishes||typeof w.finishes!=='object'||Object.entries(w.finishes).some(([side,f])=>!['left','right'].includes(side)||!validWallFinish(f))))throw Error('Invalid wall finish');
   if(l.roomFinishes!==undefined&&(!l.roomFinishes||Array.isArray(l.roomFinishes)||typeof l.roomFinishes!=='object'||Object.entries(l.roomFinishes).some(([id,f])=>!id.startsWith('room:')||!validFloorFinish(f))))throw Error('Invalid floor finish');
   l.furniture=Array.isArray(l.furniture)?l.furniture:[];
+  for(const o of l.furniture){if(!validFurniture(o)||ids.has(o.id))throw Error('Invalid furniture');ids.add(o.id);}
   return p;
 }
 

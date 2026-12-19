@@ -1,3 +1,5 @@
+import {furnitureLayer} from './furniture-view.mjs';
+import {snapFurniture,collisions} from './furniture.mjs';
 import {at,angle,openingElevation} from './model.mjs';
 import {sceneGeometry} from './geometry3d.mjs';
 import {exposedBoxFaces,sceneKey,clipRange} from './surfaces.mjs';
@@ -5,9 +7,10 @@ import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
-export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
+export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurnitureMove,getFurnitureSnap}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
+  const furniture=furnitureLayer(THREE,scene);
   scene.background=new THREE.Color('#e8eff1');
   const camera=new THREE.PerspectiveCamera(42,1,.05,100);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -27,7 +30,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
   controls.screenSpacePanning=true;
   controls.rotateSpeed=.75;
-  let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
+  let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
   scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x82919a,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
   const fill=new THREE.DirectionalLight(0xc9e1eb,.75);fill.position.set(-7,5,-4);scene.add(fill);
@@ -71,7 +74,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   function model(level,{preserveCamera=false}={}){
     currentLevel=level;
     const key=sceneKey(level);
-    if(key===lastKey){if(!preserveCamera)reset();return;}
+    if(key===lastKey){syncFurniture(level);if(!preserveCamera)reset();highlight(selection);return;}
     clear();lastKey=key;last=sceneGeometry(level);const {geometry,bounds:b,origin,height}=last;
     extent=Math.max(2,Math.hypot(b.width,b.height,height)/1000);
     const surfaces=exposedBoxFaces(geometry);
@@ -129,9 +132,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
     // Reference grid, not a calculated floor polygon.
     const grid=new THREE.GridHelper(Math.max(4,Math.ceil(extent*1.6)),Math.min(40,Math.max(4,Math.ceil(extent*1.6))),0x80969c,0xb7c5c8);
     grid.position.y=-.14;modelGroup.add(grid);
-    resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap a surface or opening to edit':'No walls or columns yet · return to 2D to begin');
+    syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap a surface or opening to edit':'Add furniture or return to 2D to draw walls');
+  }
+  function syncFurniture(level){
+    furniture.sync(level.furniture||[],last.origin);
+    extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
+    render();
   }
   function highlight(sel){
+    furniture.highlight(sel?.kind==='furniture'?sel.id:null);
     selection=sel;for(const mesh of pickables){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
       if(mesh.userData.kind==='wall'){for(let i=4;i<6;i++)mats[i].emissive.set(sel?.kind==='wall'&&sel.id===mesh.userData.id&&sel.side===(i===4?'left':'right')?0x123b35:0x000000);}
       else if(mesh.userData.kind==='column')mats[0].emissive.set(sel?.kind==='column'&&sel.id===mesh.userData.id?0x173c30:0x000000);
@@ -143,7 +152,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   const canvas=renderer.domElement;
   function hitAt(e){
     const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();scene.updateMatrixWorld(true);ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
-    return ray.intersectObjects(pickables,false)[0];
+    return ray.intersectObjects([...pickables,...furniture.pickables()],false)[0];
+  }
+  function stopFurniture(cancel=false){
+    if(!furnitureDrag)return;
+    const d=furnitureDrag;furnitureDrag=null;controls.enabled=active;
+    if(canvas.hasPointerCapture(d.pid))canvas.releasePointerCapture(d.pid);
+    const o=currentLevel.furniture.find(o=>o.id===d.id);if(o)furniture.preview(o,last.origin);
+    if(!cancel){if(d.moved)onFurnitureMove?.(d.id,d.next);else onPick?.({kind:'furniture',id:d.id});}
+    status?.('Tap furniture or a surface to edit');render();
   }
   function stopDrag(cancel=false){
     if(!openingDrag)return;const d=openingDrag;openingDrag=null;
@@ -155,8 +172,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   // Capture before OrbitControls only when the user drags an already selected opening.
   canvas.addEventListener('pointerdown',e=>{
     if(!active)return;
-    if(openingDrag){stopDrag(true);return;}
+    if(openingDrag){stopDrag(true);return;}if(furnitureDrag){stopFurniture(true);return;}
     const hit=e.button===0?hitAt(e):null,kind=hit?.object.userData.kind,id=hit?.object.userData.id;
+    if(!pointers.size&&kind==='furniture'&&id){
+      const o=currentLevel.furniture.find(o=>o.id===id);
+      if(o){const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hit.point.y),point=ray.ray.intersectPlane(plane,new THREE.Vector3());
+        if(point){e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;canvas.setPointerCapture(e.pointerId);
+          furnitureDrag={pid:e.pointerId,id,plane,startX:e.clientX,startY:e.clientY,point,original:{...o},next:{x:o.x,y:o.y},moved:false};return;}
+      }
+    }
     if(!pointers.size&&id&&selection?.id===id&&['window','cutout'].includes(kind)){
       const mesh=proxies.get(id),o=currentLevel.openings.find(o=>o.id===id);
       if(mesh&&o){
@@ -169,6 +193,16 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
     pointers.add(e.pointerId);if(pointers.size===1&&e.button===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null;
   },true);
   canvas.addEventListener('pointermove',e=>{
+    const fd=furnitureDrag;
+    if(fd&&fd.pid===e.pointerId){
+      e.preventDefault();e.stopImmediatePropagation();
+      if(Math.hypot(e.clientX-fd.startX,e.clientY-fd.startY)>5)fd.moved=true;if(!fd.moved)return;
+      const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
+      const point=ray.ray.intersectPlane(fd.plane,new THREE.Vector3());if(point){
+        const x=fd.original.x+(point.x-fd.point.x)*1000,y=fd.original.y+(point.z-fd.point.z)*1000;
+        fd.next=snapFurniture(currentLevel,fd.original,x,y,getFurnitureSnap?.()??0);const preview={...fd.original,...fd.next};furniture.preview(preview,last.origin);const hits=collisions(currentLevel,preview);status?.(hits.length?'Possible overlap: '+hits.join(', '):'Moving furniture · release to save');render();
+      }return;
+    }
     const d=openingDrag;
     if(d&&d.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.hypot(x,y)>5)d.moved=true;if(!d.moved)return;
       const next=openingElevation(currentLevel,d.id,d.start+1000*(x*d.dx+y*d.dy)/d.den,getSnap?.()??0);
@@ -176,9 +210,10 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
     }
     if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;
   },true);
-  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);tap=null;if(openingDrag?.pid===e.pointerId)stopDrag(true);},true);
-  canvas.addEventListener('lostpointercapture',e=>{if(openingDrag?.pid===e.pointerId)stopDrag(true);});
+  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);tap=null;if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);},true);
+  canvas.addEventListener('lostpointercapture',e=>{if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);});
   canvas.addEventListener('pointerup',e=>{
+    if(furnitureDrag?.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();stopFurniture();return;}
     if(openingDrag?.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();stopDrag();return;}
     pointers.delete(e.pointerId);if(!active||!tap||tap.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8;tap=null;if(moved)return;
     const hit=hitAt(e),data=hit?.object.userData;if(!data||data.kind==='occluder'){onPick?.(null);return;}
@@ -188,7 +223,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap}={}) {
   function key(e){if(!active)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.82);}else if(e.key==='-'){e.preventDefault();zoom(1.22);}else if(e.key==='Home'){e.preventDefault();reset();}}
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
   function show(){active=true;controls.enabled=true;resize();render();}
-  function hide(){stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
-  function dispose(){hide();ro.disconnect();controls.dispose();renderer.domElement.removeEventListener('keydown',key);clear();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
+  function hide(){stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
+  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
   return {model,reset,zoom,show,hide,dispose,highlight};
 }

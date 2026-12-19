@@ -1,3 +1,5 @@
+import * as F from './furniture.mjs';
+import {furnitureThumbnail} from './furniture-view.mjs';
 import {sliderMarkup,patchProperties} from './dimensions.mjs';
 import * as M from './model.mjs';
 import * as I from './interior.mjs';
@@ -7,7 +9,7 @@ const COLORS=['#f5f2e9','#e9e6db','#ded6c7','#c7b7a3','#b5b4ae','#9da991','#6584
 export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle,grid,snap}){
   const $=s=>document.querySelector(s),panel=$('#design-inspector'),props=$('#design-properties'),view=$('#view3d');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let selection=null,lastKey='';
+  let selection=null,lastKey='',catalogOpen=false,query='',category='All';
   const section=(name,body)=>'<div class="property-section"><h3 class="section-title">'+name+'</h3>'+body+'</div>';
   const desc=t=>'<p class="property-description">'+esc(t)+'</p>';
   const field=(id,label,value,type='number',canonical=null)=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(type==='number'?'step="any" inputmode="decimal"':'')+' value="'+esc(value)+'">'+(type==='number'?sliderMarkup({id,label,key:id,value:canonical??Number(value),unit:unit(),level:level(),obj:selection?M.findElement(level(),selection.id):null,grid:grid(),snap:snap(),angle:canonical===null}):'')+'</div>';
@@ -27,9 +29,9 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     return '<div class="swatch-grid color-grid" role="group" aria-label="Color">'+COLORS.map(c=>'<button type="button" class="color-swatch" data-color="'+c+'" data-target="'+id+'" style="background:'+c+'" aria-label="Color '+c+'" title="'+c+'" aria-pressed="'+(c.toLowerCase()===color.toLowerCase())+'"></button>').join('')+'<label class="custom-swatch" title="Custom color" style="background:'+color+'"><input id="'+id+'" aria-label="Custom color" type="color" value="'+esc(color)+'"><span>+</span></label></div>';
   }
   function open(){panel.classList.add('open');view.classList.add('design-open');}
-  function close(){selection=null;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');viewer()?.highlight(null);}
-  function select(kind,id,side='left'){if(!id){close();return;}selection={kind,id,side};open();render();}
-  function pick(hit){if(!hit){selection=null;render();return;}select(hit.kind,hit.id,hit.side);}
+  function close(){catalogOpen=false;selection=null;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');viewer()?.highlight(null);}
+  function select(kind,id,side='left'){if(!id){close();return;}catalogOpen=false;selection={kind,id,side};open();render();}
+  function pick(hit){if(!hit){if(!catalogOpen){selection=null;render();}return;}select(hit.kind,hit.id,hit.side);}
   function editElevation(id,sill,snap=0){
     const l=level(),next=M.openingElevation(l,id,sill,snap);if(!next){toast('Opening must fit within its wall.');return false;}
     const o=l.openings.find(o=>o.id===id);if(Math.abs(o.sill-next.sill)<.001)return false;
@@ -41,12 +43,47 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   function openingDimensions(o){
     return dim('opening-width','Width',o.width)+dim('opening-height','Height',o.height)+dim('opening-offset','Centre from wall start',o.offset)+(o.kind==='cutout'?sel('opening-shape','Shape',o.shape??'rectangle',[['rectangle','Rectangle'],['arch','Arch']])+btn('delete-cutout','Remove cutout','danger')+'<p class="design-notice">Design proposal only. Wall removal is not a structural safety assessment.</p>':'');
   }
+  function catalogMarkup(){
+    const items=F.searchCatalog(query,category);
+    return '<div class="property-section catalog-tools"><label for="furniture-search">Search furniture</label><input id="furniture-search" type="search" placeholder="Bed, sofa, oven…" value="'+esc(query)+'">'+sel('furniture-category','Category',category,['All',...F.CATEGORIES].map(x=>[x,x]))+'<div class="catalog-count">'+items.length+' items</div></div><div class="furniture-grid">'+items.map(p=>'<button class="catalog-item" data-product="'+p.id+'" title="Add '+esc(p.name)+'"><img alt="" src="'+furnitureThumbnail(p)+'"><strong>'+esc(p.name)+'</strong><small>'+M.formatDistance(p.width,unit())+' × '+M.formatDistance(p.depth,unit())+'</small></button>').join('')+(items.length?'':'<p class="property-description">No matching items.</p>')+'</div>';
+  }
+  function showCatalog(){catalogOpen=true;selection=null;open();render();}
+  function addFurniture(product){
+    const l=level(),b=M.bounds(l),all=rooms(),preferred=({'Home office':'office','Living room':'living','Dining room':'dining','Bathroom':'bath','Bedroom':'bedroom','Kitchen':'kitchen','Laundry':'laundry'})[product.category]||'living';
+    const matching=all.filter(r=>r.name.toLowerCase().includes(preferred));
+    const pos=F.findPlacement(l,product,[...matching,...all.filter(r=>!matching.includes(r))],{x:b.x+b.width/2,y:b.y+b.height/2},snap()?grid():0);
+    const o=F.createFurniture(product,pos.x,pos.y,M.uid());catalogOpen=false;selection={kind:'furniture',id:o.id};
+    mutate(()=>l.furniture.push(o));open();render();
+  }
+  function moveFurniture(id,pos){
+    const o=level().furniture.find(f=>f.id===id);if(!o)return;
+    const next=F.furniturePatch(o,pos);if(!next)return;
+    catalogOpen=false;selection={kind:'furniture',id};
+    if(o.x!==next.x||o.y!==next.y)mutate(()=>Object.assign(o,next));
+    open();render();
+  }
+  function furnitureProperties(o){
+    const p=F.getProduct(o.product),warning=F.collisions(level(),o),maps={wood:'oak',fabric:'carpet',leather:'paint',metal:'satin',glass:'satin',stone:'marble',ceramic:'satin',plastic:'paint',paint:'paint'};
+    const swatches='<div class="swatch-grid" role="group" aria-label="Furniture material">'+Object.entries(F.FURNITURE_MATERIALS).map(([k,name])=>'<button class="material-swatch" data-furniture-material="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(o.material===k)+'"><img alt="" src="'+thumbnail(maps[k],o.color)+'"></button>').join('')+'</div>';
+    return '<div class="property-section furniture-summary"><img alt="" src="'+furnitureThumbnail(p)+'"><div><strong>'+esc(p.category)+'</strong><p class="property-description">Drag to move · use sliders for precise placement.</p></div></div>'+
+      ('<p class="collision-warning" role="status" '+(warning.length?'':'hidden')+'>Possible overlap: '+warning.join(', ')+'. Check spacing.</p>')+
+      section('Dimensions',dim('furniture-width','Width',o.width)+dim('furniture-depth','Depth',o.depth)+dim('furniture-height','Height',o.height))+
+      section('Placement',dim('furniture-x','Centre X',o.x)+dim('furniture-y','Centre Y',o.y)+dim('furniture-elevation','Elevation',o.elevation)+field('furniture-rotation','Rotation (°)',o.rotation))+
+      section('Color',colors('furniture-color',o.color))+section('Material',swatches)+section('Actions',btn('duplicate-furniture','Duplicate','subtle')+btn('delete-furniture','Delete furniture','danger'));
+  }
+  function editFurniture(patch){
+    const o=level().furniture.find(f=>f.id===selection?.id),next=o&&F.furniturePatch(o,patch);
+    if(!next)throw Error('Use positive sizes, a nonnegative elevation and valid positions.');
+    if(Object.keys(patch).some(k=>o[k]!==next[k]))mutate(()=>Object.assign(o,next));
+  }
   function render(){
     if(!panel.classList.contains('open'))return;
-    const l=level(),rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
-    if(selection&&!w&&!r&&!o&&!c){selection=null;render();return;}
+    if(catalogOpen){panel.querySelector('.measurement-settings').hidden=true;$('#design-title').textContent='Furniture catalog';const html=catalogMarkup();if(lastKey==='catalog')patchProperties(props,html);else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey='catalog';}viewer()?.highlight(null);return;}
+    const l=level(),f=selection?.kind==='furniture'?l.furniture.find(o=>o.id===selection.id):null,rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
+    if(selection&&!w&&!r&&!o&&!c&&!f){selection=null;render();return;}
     let html='',title='Project properties';
-    if(r){
+    if(f){title=f.name;html=furnitureProperties(f);}
+    else if(r){
       title=r.name+' floor';const f=I.floorFinish(l,r.id);
       html=section('Material',materials('floor-material',Object.entries(I.FLOOR_PRESETS).map(([k,v])=>[k,v.name,v.color]),f.material,f.color))+section('Color',colors('floor-color',f.color))+section('Pattern',dim('floor-scale','Pattern repeat',f.scale)+field('floor-rotation','Pattern angle (°)',f.rotation));
     }else if(w){
@@ -71,7 +108,8 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   }
   function finish(patch){
     const l=level(),id=selection.id,kind=selection.kind;
-    if(kind==='floor'){const f={...I.floorFinish(l,id),...patch};if(!I.validFloorFinish(f))throw Error('Pattern repeat must be between 50 and 10,000 mm.');if(JSON.stringify(f)!==JSON.stringify(I.floorFinish(l,id)))mutate(()=>I.setFloorFinish(l,id,f));}
+    if(kind==='furniture'){editFurniture(patch);}
+    else if(kind==='floor'){const f={...I.floorFinish(l,id),...patch};if(!I.validFloorFinish(f))throw Error('Pattern repeat must be between 50 and 10,000 mm.');if(JSON.stringify(f)!==JSON.stringify(I.floorFinish(l,id)))mutate(()=>I.setFloorFinish(l,id,f));}
     else if(kind==='wall'){const w=l.walls.find(w=>w.id===id),f={...I.wallFinish(w,selection.side),...patch};if(JSON.stringify(f)!==JSON.stringify(I.wallFinish(w,selection.side)))mutate(()=>I.setWallFinish(w,selection.side,f));}
     else if(kind==='column'){const c=l.columns.find(c=>c.id===id),f={...I.columnFinish(c),...patch};if(JSON.stringify(f)!==JSON.stringify(I.columnFinish(c)))mutate(()=>I.setColumnFinish(c,f));}
   }
@@ -80,10 +118,13 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const id=e.target.id;
     try{
       if(e.target.dataset.field){updateProjectField(e.target.dataset.field,e.target.value,e.target.dataset.sliderCanonical===undefined?undefined:Number(e.target.dataset.sliderCanonical));return;}
-      if(id==='wall-side'){selection.side=e.target.value;render();}
+      if(id==='furniture-category'){category=e.target.value;render();}
+      else if(id==='furniture-rotation')editFurniture({rotation:number(id)});
+      else if(/^furniture-(width|depth|height|x|y|elevation)$/.test(id))editFurniture({[id.split('-')[1]]:getDim(id)});
+      else if(id==='wall-side'){selection.side=e.target.value;render();}
       else if(id==='finish-room'){const l=level(),r=rooms().find(r=>r.id===e.target.value),w=l.walls.find(w=>w.id===selection.id);if(r)mutate(()=>r.walls.forEach(({wallId,side})=>I.setWallFinish(l.walls.find(w=>w.id===wallId),side,I.wallFinish(w,selection.side))));}
       else if(id==='opening-sill')editOpening({sill:getDim(id)});
-      else if(['wall-color','floor-color','column-color'].includes(id))finish({color:e.target.value});
+      else if(['wall-color','floor-color','column-color','furniture-color'].includes(id))finish({color:e.target.value});
       else if(id==='floor-scale')finish({scale:getDim(id)});
       else if(id==='floor-rotation')finish({rotation:number(id)});
       else if(['opening-width','opening-height','opening-offset'].includes(id))editOpening({[id.split('-')[1]]:getDim(id)});
@@ -91,12 +132,19 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
       else if(['column-width','column-depth','column-height'].includes(id)){const c=level().columns.find(c=>c.id===selection.id),key=id.split('-')[1],next=M.resizedColumn(c,{[key]:getDim(id)});if(!next)throw Error('Column dimensions must be positive.');if(next[key]!==c[key])mutate(()=>Object.assign(c,next));}
     }catch(error){toast(error.message);render();}
   });
+  props.addEventListener('input',e=>{if(e.target.id==='furniture-search'){query=e.target.value;render();}});
   props.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=number]')){e.preventDefault();e.target.blur();}});
   props.addEventListener('click',e=>{
     const b=e.target.closest('button');if(!b)return;const id=b.id;
     if(b.dataset.toggle){updateProjectToggle(b.dataset.toggle);return;}
     try{
       const l=level(),w=l.walls.find(w=>w.id===selection?.id),o=l.openings.find(o=>o.id===selection?.id);
+      if(b.dataset.product){const p=F.getProduct(b.dataset.product);if(p)addFurniture(p);return;}
+      if(b.dataset.furnitureMaterial){editFurniture({material:b.dataset.furnitureMaterial});return;}
+      if(id==='duplicate-furniture'){
+        const f=l.furniture.find(f=>f.id===selection?.id),copy={...f,id:M.uid(),x:f.x+f.width+100};selection={kind:'furniture',id:copy.id};mutate(()=>l.furniture.push(copy));return;
+      }
+      if(id==='delete-furniture'){const id=selection.id;selection=null;mutate(()=>M.removeElement(l,id));return;}
       if(b.dataset.material){const k=b.dataset.material;if(selection.kind==='floor'&&I.floorFinish(l,selection.id).material===k)return;finish(selection.kind==='floor'?{material:k,color:I.FLOOR_PRESETS[k].color,scale:I.FLOOR_PRESETS[k].scale}:{material:k});return;}
       if(b.dataset.color){finish({color:b.dataset.color});return;}
       if(b.dataset.opening){const op=l.openings.find(o=>o.id===b.dataset.opening);select(op.kind,op.id);return;}
@@ -105,6 +153,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     }catch(error){toast(error.message);render();}
   });
   $('#design-close').onclick=close;
-  function showProperties(){selection=null;open();render();}
-  return {render,pick,close,editElevation,showProperties};
+  $('#furniture-catalog').onclick=showCatalog;
+  function showProperties(){catalogOpen=false;selection=null;open();render();}
+  return {render,pick,close,editElevation,showProperties,moveFurniture};
 }

@@ -3,13 +3,14 @@ const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'
 /** Slider limits in canonical millimetres (or degrees). Exact input remains unrestricted
  * except for the model's existing validation. Opening sliders cannot cross a neighbour. */
 export function dimensionRange(key,value,level,obj,{grid=250,snap=true,angle=false}={}){
-  key=key.replace(/^(opening|column)-/,'');
+  key=key.replace(/^(opening|column|furniture)-/,'');
   let min=1,max=Math.max(5000,Math.ceil(value*1.5/1000)*1000),step=snap?Math.min(grid,50):1;
   if(angle){min=Math.min(-180,value);max=Math.max(360,value);step=1;}
   else if(['ax','ay','bx','by','x','y','drawX','drawY'].includes(key)){
     const b=M.bounds(level),horizontal=['ax','bx','x','drawX'].includes(key),start=horizontal?b.x:b.y,span=horizontal?b.width:b.height,padding=Math.max(1000,span/4);
     min=Math.min(value,start-padding);max=Math.max(value,start+span+padding);step=snap?grid:1;
-  }else if(key==='floor-scale'){min=50;max=10000;}
+  }else if(key==='elevation'){min=0;max=Math.max(3000,value*2);}
+  else if(key==='floor-scale'){min=50;max=10000;}
   else if(key==='grid'){min=1;max=Math.max(1000,value*2);step=10;}
   else if(['thickness','defaultWallThickness','columnWidth','columnDepth'].includes(key)){max=Math.max(1000,value*2);}
   else if(['length','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=snap?grid:1;}
