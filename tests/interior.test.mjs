@@ -6,16 +6,16 @@ import {wallGeometry,sceneGeometry} from '../dist/geometry3d.mjs';
 const roomWalls=(x=0,y=0,w=6000,h=4000)=>[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
 test('room recognition splits T junctions, sample has five named rooms',()=>{
  const l=M.sample().levels[0],rs=I.detectRooms(l);
- assert.equal(rs.length,5);assert.equal(rs.reduce((a,r)=>a+r.area,0),9800*7000);
- assert.ok(rs.some(r=>r.name==='Kitchen'));assert.ok(rs.every(r=>r.walls.length===4));
+ assert.equal(rs.length,5);assert.equal(rs.reduce((a,r)=>a+r.centrelineArea,0),9800*7000);
+ assert.ok(rs.every(r=>r.area<r.centrelineArea));assert.ok(rs.some(r=>r.name==='Kitchen'));assert.ok(rs.every(r=>r.walls.length===4));
 });
 test('closed concave, crossing and dangling walls produce bounded faces; open plan has none',()=>{
  const l=M.blank().levels[0];l.walls=roomWalls();
  l.walls.push(M.wall({x:3000,y:0},{x:3000,y:4000}),M.wall({x:0,y:2000},{x:6000,y:2000}),M.wall({x:1000,y:0},{x:1000,y:1000}));
- const r=I.detectRooms(l);assert.equal(r.length,4);assert.ok(r.every(r=>r.area===6000000));
+ const r=I.detectRooms(l);assert.equal(r.length,4);assert.equal(r.filter(r=>r.area===5272500).length,3);assert.ok(r.some(r=>Math.abs(r.area-(5272500-925*150))<.001));
  l.walls=roomWalls().slice(0,3);assert.equal(I.detectRooms(l).length,0);
  l.walls=[[0,0,4000,0],[4000,0,4000,2000],[4000,2000,2000,2000],[2000,2000,2000,4000],[2000,4000,0,4000],[0,4000,0,0]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
- assert.equal(I.detectRooms(l)[0].area,12000000);
+ assert.equal(I.detectRooms(l)[0].area,10822500);
 });
 test('room IDs survive repositioning without topology changes; independent face finishes survive round trip',()=>{
  const p=M.blank(),l=p.levels[0];l.walls=roomWalls();const r=I.detectRooms(l)[0];

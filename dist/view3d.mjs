@@ -120,7 +120,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       addBox({kind:'base',x:origin.x,z:origin.z,y:-85,width:b.width+300,height:130,depth:b.height+300,rotation:0});
       for(const room of rooms){
         const finish=floorFinish(level,room.id);
-        const shape=new THREE.Shape(room.points.map(p=>new THREE.Vector2((p.x-origin.x)/1000,-(p.y-origin.z)/1000)));
+        // Keep flooring continuous through door thresholds; picking/measurements use the clear boundary.
+        const shape=new THREE.Shape((room.centrelinePoints||room.points).map(p=>new THREE.Vector2((p.x-origin.x)/1000,-(p.y-origin.z)/1000)));
         const geo=new THREE.ShapeGeometry(shape),pos=geo.attributes.position,uv=geo.attributes.uv,rad=finish.rotation*Math.PI/180,scale=finish.scale/1000;
         for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=-pos.getY(i);uv.setXY(i,(x*Math.cos(rad)+y*Math.sin(rad))/scale,(-x*Math.sin(rad)+y*Math.cos(rad))/scale);}
         const mesh=new THREE.Mesh(geo,finishMaterial(finish));mesh.rotation.x=-Math.PI/2;mesh.position.y=.003;mesh.userData={kind:'floor',id:room.id};pickables.push(mesh);modelGroup.add(mesh);

@@ -117,7 +117,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     if(f){title=f.name;html=furnitureProperties(f);}
     else if(r){
       title=r.name+' floor';const f=I.floorFinish(l,r.id);
-      html=section('Material',materials('floor-material',Object.entries(I.FLOOR_PRESETS).map(([k,v])=>[k,v.name,v.color]),f.material,f.color))+section('Color',colors('floor-color',f.color))+section('Pattern',dim('floor-scale','Pattern repeat',f.scale)+field('floor-rotation','Pattern angle (°)',f.rotation));
+      html=section('Room area','<div class="stat"><span>Internal floor area</span><strong>'+M.formatArea(r.area,unit())+'</strong></div>')+section('Material',materials('floor-material',Object.entries(I.FLOOR_PRESETS).map(([k,v])=>[k,v.name,v.color]),f.material,f.color))+section('Color',colors('floor-color',f.color))+section('Pattern',dim('floor-scale','Pattern repeat',f.scale)+field('floor-rotation','Pattern angle (°)',f.rotation));
     }else if(w){
       title='Wall '+(l.walls.indexOf(w)+1);const f=I.wallFinish(w,selection.side);
       html=section('Wall color',colors('wall-color',f.color))+section('Finish',materials('wall-material',Object.entries(I.WALL_PRESETS),f.material,f.color)+sel('wall-side','Wall face',selection.side,[['left','Face A'],['right','Face B']])+(rs.length?sel('finish-room','Copy current finish to room','',[['','Choose a room'],...rs.map(r=>[r.id,r.name])]):''));

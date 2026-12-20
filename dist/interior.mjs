@@ -1,3 +1,5 @@
+import {wallFootprints} from './wall-junctions.mjs';
+import {innerRoomBoundary,netRoomArea} from './room-measurements.mjs';
 /** Phase 3 domain helpers, independent of DOM/Three.js. All lengths are mm. */
 export const FLOOR_PRESETS={
   oak:{name:'Oak hardwood',color:'#b88d5d',scale:1200}, laminate:{name:'Laminate',color:'#a99b83',scale:1200},
@@ -43,12 +45,17 @@ export function detectRooms(level){
   let clock=0;function dfs(n,parent){n.disc=n.low=++clock;for(const e of n.edges){if(e===parent)continue;const next=e.to;if(!next.disc){dfs(next,e.reverse);n.low=Math.min(n.low,next.low);if(next.low>n.disc)e.bridge=e.reverse.bridge=true;}else n.low=Math.min(n.low,next.disc);}}
   for(const n of nodes.values())if(!n.disc)dfs(n,null);
   for(const n of nodes.values())n.edges=n.edges.filter(e=>!e.bridge).sort((a,b)=>Math.atan2(a.to.p.y-n.p.y,a.to.p.x-n.p.x)-Math.atan2(b.to.p.y-n.p.y,b.to.p.x-n.p.x));
-  const result=[];
+  const result=[];let footprints;
   for(const start of edges){if(start.used||start.bridge)continue;let e=start,cycle=[];do{e.used=true;cycle.push(e);const list=e.to.edges;e=list[(list.indexOf(e.reverse)+list.length-1)%list.length];}while(e!==start&&!e.used);
     if(e!==start||cycle.length<3)continue;
     const points=cycle.map(e=>e.from.p),a=area(points);if(a<=1)continue;
-    const id=stableKey(cycle),label=level.labels?.find(l=>containsPoint(points,l));
-    result.push({id,points,area:a,name:label?.name||'',walls:[...new Map(cycle.map(e=>[e.wall.id+':'+e.side,{wallId:e.wall.id,side:e.side}])).values()]});
+    const inner=innerRoomBoundary(cycle);if(!inner)continue;
+    const id=stableKey(cycle),label=level.labels?.find(l=>containsPoint(inner.points,l));
+    const boundaryIds=new Set(cycle.map(e=>e.wall.id));
+    const internal=walls.filter(w=>!boundaryIds.has(w.id));
+    if(internal.length)footprints??=wallFootprints(walls);
+    const netArea=internal.length?netRoomArea(inner,internal.flatMap(w=>footprints.get(w.id)||[])):inner.area;
+    result.push({id,points:inner.points,centrelinePoints:points,area:netArea,centrelineArea:a,segments:inner.segments,name:label?.name||'',walls:[...new Map(cycle.map(e=>[e.wall.id+':'+e.side,{wallId:e.wall.id,side:e.side}])).values()]});
   }
   result.sort((a,b)=>a.id.localeCompare(b.id));return result.map((r,i)=>({...r,name:r.name||'Room '+(i+1)}));
 }

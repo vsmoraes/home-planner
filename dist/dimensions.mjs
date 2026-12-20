@@ -1,3 +1,4 @@
+import {clearWallSpan} from './room-measurements.mjs';
 import {wallConnections,openingBounds,columnContacts} from './precision.mjs';
 import * as M from './model.mjs';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -14,14 +15,14 @@ export function dimensionRange(key,value,level,obj,{grid=250,snap=true,angle=fal
   else if(key==='floor-scale'){min=50;max=10000;}
   else if(key==='grid'){min=1;max=Math.max(1000,value*2);step=M.moveStep(unit);}
   else if(['thickness','defaultWallThickness','columnWidth','columnDepth'].includes(key)){max=Math.max(1000,value*2);}
-  else if(['length','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=M.moveStep(unit);}
+  else if(['length','clearLength','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=M.moveStep(unit);}
   if(obj?.kind==='wall'){
     const openings=level.openings.filter(o=>o.wallId===obj.id);
     const c=wallConnections(level,obj);
-    if(key==='length'){
-      const L=M.length(obj);
+    if(key==='length'||key==='clearLength'){
+      const L=M.length(obj),allowance=key==='clearLength'?clearWallSpan(obj,level.walls).allowance:0;
       if(c.a&&c.b)min=max=value;
-      else min=Math.max(50,obj.thickness,...openings.map(o=>c.b?L-o.offset+o.width/2:o.offset+o.width/2),...c.branches.map(p=>M.distance(c.b?obj.b:obj.a,p)));
+      else min=Math.max(1,Math.max(50,obj.thickness,...openings.map(o=>c.b?L-o.offset+o.width/2:o.offset+o.width/2),...c.branches.map(p=>M.distance(c.b?obj.b:obj.a,p)))-allowance);
     }
     if(key==='angle'&&(c.a&&c.b||c.branches.length))min=max=value;
     if(/^[ab][xy]$/.test(key)&&c[key[0]])min=max=value;

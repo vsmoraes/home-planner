@@ -192,3 +192,11 @@ legacy overlap is rendered as one footprint without silently deleting walls.
 - Dimension fields display two decimal places. Sliders use the active unit's hundredth-step, while internal millimetres retain full geometry precision to keep saved projects and exact joints intact.
 - Wall length changes retain a connected endpoint, preserve attached openings and interior T junctions, and lock length/angle when both ends are connected. Opening dimensions maintain contacted edges. Column dimensions retain contacting faces and lock the relevant axis when both opposing faces are connected.
 - Furniture remains fixed-size; the floor plan remains editable only in 2D and furniture/opening elevation edits follow the existing 3D interaction rules.
+
+### Phase 4.6 — Internal room dimensions
+
+- Closed-room dimensions are measured from inside wall face to inside wall face, not from centreline to centreline. Through walls show separate spans when a partition divides a room, with each partition thickness counted once.
+- Room detection keeps its stable topology-based IDs, but derives the inside boundary using the thickness of each wall, including unequal and angled walls. Project and floor properties report internal room area.
+- The Measure tool snaps to physical faces. Exact wall creation and wall length properties use clear length between connected wall faces (or a free endpoint); structural centreline length and coordinates remain available for reference. Both-end connection locks are unchanged.
+- Example: 5.00 m internal width divided by a 0.15 m wall leaves 4.85 m total usable width, or 2.425 m per equal room. Two clear 2.50 m rooms require 5.15 m between the enclosing walls' inside faces.
+- Saved plans are not moved or rescaled; corrected measurements are derived from existing geometry.
