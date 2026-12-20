@@ -244,3 +244,7 @@ dialog{border:1px solid var(--line);border-radius:14px;max-width:min(460px,calc(
   .catalog-open .object-catalog{max-height:24dvh}
 }
 @media print{.object-panel{display:none!important}}
+.object-catalog{overflow-x:hidden}
+.object-catalog .catalog-item{white-space:normal;overflow:hidden}
+.object-catalog .catalog-item strong,.object-catalog .catalog-item small{max-width:100%;overflow-wrap:anywhere}
+#three-properties{max-width:235px;overflow-wrap:anywhere}

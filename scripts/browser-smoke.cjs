@@ -71,7 +71,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await page.locator('.catalog-item').count(),1);
    await page.locator('[data-product="bed-double"]').click();
    let f=(await saved()).levels[0].furniture[0];assert.equal(f.width,1600);
-   assert.equal(await page.locator('#design-inspector.open').count(),0);assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);assert.equal(await page.locator('#three-properties-label').textContent(),'Furniture properties');
+   assert.equal(await page.locator('#design-inspector.open').count(),0);assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);assert.equal(await page.locator('#three-properties-label').textContent(),'Double bed properties');
    await page.locator('#three-properties').click();
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
    assert.equal(await page.locator('#furniture-width,#furniture-height,#furniture-depth,#furniture-elevation').count(),0);

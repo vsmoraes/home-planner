@@ -105,7 +105,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const cue=$('#three-selected'),del=$('#three-quick-delete'),prop=$('#three-properties');
     cue.hidden=!selection;cue.textContent=selection?(selection.kind==='furniture'?current.name:selection.kind==='floor'?current.name+' floor':selection.kind[0].toUpperCase()+selection.kind.slice(1))+' selected':'';
     del.hidden=!['furniture','cutout'].includes(selection?.kind);del.setAttribute('aria-label',selection?'Delete '+selection.kind:'Delete selection');
-    const label=selection?selection.kind[0].toUpperCase()+selection.kind.slice(1)+' properties':'Project properties';$('#three-properties-label').textContent=label;prop.setAttribute('aria-label',label);renderCatalog();
+    const label=selection?(selection.kind==='furniture'?current.name:selection.kind[0].toUpperCase()+selection.kind.slice(1))+' properties':'Project properties';$('#three-properties-label').textContent=label;prop.setAttribute('aria-label',label);renderCatalog();
     viewer()?.highlight(selection);
     if(!panel.classList.contains('open'))return;
     const l=level(),f=selection?.kind==='furniture'?l.furniture.find(o=>o.id===selection.id):null,rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
