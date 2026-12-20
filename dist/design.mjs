@@ -12,13 +12,16 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   let selection=null,lastKey='',catalogOpen=false,query='',category='All',catalogKey='';
   const section=(name,body)=>'<div class="property-section"><h3 class="section-title">'+name+'</h3>'+body+'</div>';
   const desc=t=>'<p class="property-description">'+esc(t)+'</p>';
-  const field=(id,label,value,type='number',canonical=null)=>'<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(type==='number'?'step="any" inputmode="decimal"':'')+' value="'+esc(value)+'">'+(type==='number'?sliderMarkup({id,label,key:id,value:canonical??Number(value),unit:unit(),level:level(),obj:selection?M.findElement(level(),selection.id):null,grid:grid(),snap:snap(),angle:canonical===null}):'')+'</div>';
+  const field=(id,label,value,type='number',canonical=null)=>{
+    const range=type==='number'?sliderMarkup({id,label,key:id,value:canonical??Number(value),unit:unit(),level:level(),obj:selection?M.findElement(level(),selection.id):null,grid:grid(),snap:snap(),angle:canonical===null}):'';
+    return '<div class="field"><label for="'+id+'">'+label+'</label><input id="'+id+'" type="'+type+'" '+(type==='number'?'step="0.01" inputmode="decimal"':'')+' value="'+esc(value)+'" '+(range.includes(' disabled')?'disabled':'')+'>'+range+'</div>';
+  };
   const sel=(id,label,value,options)=>'<div class="field"><label for="'+id+'">'+label+'</label><select id="'+id+'">'+options.map(([v,t])=>'<option value="'+esc(v)+'" '+(v===value?'selected':'')+'>'+esc(t)+'</option>').join('')+'</select></div>';
   const btn=(id,label,cls='primary')=>'<button id="'+id+'" class="button full '+cls+'">'+label+'</button>';
-  const dim=(id,label,v)=>field(id,label+' ('+M.unitName(unit())+')',M.inputValue(v,unit()),'number',v);
+  const dim=(id,label,v)=>field(id,label+' ('+M.unitName(unit())+')',M.inputValue(v,unit()).toFixed(2),'number',v);
   const get=id=>$('#'+id).value;
   const number=id=>{const s=get(id);if(!s.trim()||!Number.isFinite(Number(s)))throw Error('Enter valid numbers for all dimensions.');return Number(s);};
-  const getDim=id=>$('#'+id).dataset.sliderCanonical===undefined?M.fromDisplay(number(id),unit()):Number($('#'+id).dataset.sliderCanonical);
+  const getDim=id=>$('#'+id).dataset.sliderCanonical===undefined?M.fromDisplay(Number(number(id).toFixed(2)),unit()):Number($('#'+id).dataset.sliderCanonical);
   const rooms=()=>I.detectRooms(level());
   const thumbCache=new Map();
   function thumbnail(material,color){const k=material+color;if(!thumbCache.has(k)){if(thumbCache.size>100)thumbCache.clear();thumbCache.set(k,materialCanvas({material,color}).toDataURL());}return thumbCache.get(k);}
@@ -156,7 +159,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
       else if(id==='floor-rotation')finish({rotation:number(id)});
       else if(['opening-width','opening-height','opening-offset'].includes(id))editOpening({[id.split('-')[1]]:getDim(id)});
       else if(id==='opening-shape')editOpening({shape:e.target.value});
-      else if(['column-width','column-depth','column-height'].includes(id)){const c=level().columns.find(c=>c.id===selection.id),key=id.split('-')[1],next=M.resizedColumn(c,{[key]:getDim(id)});if(!next)throw Error('Column dimensions must be positive.');if(next[key]!==c[key])mutate(()=>Object.assign(c,next));}
+      else if(['column-width','column-depth','column-height'].includes(id)){const c=level().columns.find(c=>c.id===selection.id),key=id.split('-')[1],next=M.resizedColumn(c,{[key]:getDim(id)},level());if(!next)throw Error('Column cannot resize without breaking a connection or overlapping geometry.');if(next[key]!==c[key])mutate(()=>Object.assign(c,next));}
     }catch(error){toast(error.message);render();}
   });
   props.addEventListener('keydown',e=>{if(e.key==='Enter'&&e.target.matches('input[type=number]')){e.preventDefault();e.target.blur();}});

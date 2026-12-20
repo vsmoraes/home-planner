@@ -33,7 +33,7 @@ test('3D has no global object chooser and uses the same general properties as 2D
   assert.match(app,/projectProperties:\(\)=>generalProperties/);
   assert.match(app,/else\{html\+=generalProperties\(\);\}/);
   assert.match(design,/else\{html=projectProperties\(\);\}/);
-  for(const field of ['Grid spacing','Show grid','Snap to grid & endpoints','Wall dimensions','Wall thickness','Wall / column height','Plan summary'])assert.ok(app.includes(field),field);
+  for(const field of ['Grid spacing','Show grid','Drawing grid & movement magnets','Wall dimensions','Wall thickness','Wall / column height','Plan summary'])assert.ok(app.includes(field),field);
 });
 
 test('measurement choices are restricted to project inspector context and elevation buttons removed',()=>{

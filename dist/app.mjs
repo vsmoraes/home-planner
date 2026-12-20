@@ -1,3 +1,4 @@
+import {moveWall,moveRect,moveOpening,precisionDelta,wallConnections,movePoint} from './precision.mjs';
 import {snapWallPoint,wallPlacementError,wallFootprints,ownedWallRun} from './wall-junctions.mjs';
 import {planGesture,previewEndpoints} from './interactions.mjs';
 import {getProduct,footprint} from './furniture.mjs';
@@ -12,7 +13,7 @@ const I=name=>'<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="c
 function applyIcons(root=document){root.querySelectorAll('[data-icon]').forEach(x=>x.innerHTML=I(x.dataset.icon));}
 applyIcons();
 const TOOL=[
- {id:'select',title:'Select',key:'V',hint:'Tap to select, then drag to move. Open Properties for details.'},
+ {id:'select',title:'Select',key:'V',hint:'Tap to select, then drag to move. Shift bypasses magnets. Open Properties for details.'},
  {id:'wall',title:'Wall',key:'W',hint:'Drag to draw a wall. Ends snap to other walls and junctions. Open Properties for exact dimensions.'},
  {id:'door',title:'Door',key:'D',hint:'Tap a wall to add a door. Width, position and swing are editable.'},
  {id:'window',title:'Window',key:'N',hint:'Tap a wall to add a window opening.'},
@@ -48,7 +49,7 @@ async function setView(mode) {
   if(!viewer){
     viewStatus('Preparing 3D renderer…');viewButtons();
     try{
-      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,getFurnitureSnap:()=>project.snap?project.grid:0,getSnap:()=>project.snap?Math.min(project.grid,50):0}));
+      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap}));
       viewer=await viewerPromise;viewButtons();
     }catch(error){
       viewerPromise=null;viewStatus('3D is unavailable on this device. Return to 2D to edit your plan.');console.error('3D viewer:',error);return;
@@ -135,9 +136,9 @@ $('#status-left').textContent=drag?.mode==='draw'&&drag.moved?'Drawing '+tool:dr
 }
 function field(key,label,val,suffix=M.unitName(project.unit),type='number',step='any',canonical=null) {
  const range=type==='number'?sliderMarkup({id:'f-'+key,label,key,value:canonical??Number(val),unit:project.unit,level:level(),obj:current(),grid:project.grid,snap:project.snap,angle:suffix==='°'}):'';
- return '<div class="field"><label for="f-'+key+'">'+label+'</label><div class="input-wrap"><input id="f-'+key+'" data-field="'+key+'" type="'+type+'" '+(type==='number'?'step="'+step+'" inputmode="decimal"':'')+' value="'+safe(val)+'" '+(suffix?'aria-label="'+label+' ('+suffix+')"':'')+'>'+ (suffix?'<span class="suffix">'+suffix+'</span>':'')+'</div>'+range+'</div>';
+ return '<div class="field"><label for="f-'+key+'">'+label+'</label><div class="input-wrap"><input id="f-'+key+'" data-field="'+key+'" type="'+type+'" '+(type==='number'?'step="'+step+'" inputmode="decimal"':'')+' value="'+safe(val)+'" '+(range.includes(' disabled')?'disabled ':'')+(suffix?'aria-label="'+label+' ('+suffix+')"':'')+'>'+ (suffix?'<span class="suffix">'+suffix+'</span>':'')+'</div>'+range+'</div>';
 }
-const dimField=(key,label,val)=>field(key,label,M.inputValue(val,project.unit),M.unitName(project.unit),'number','any',val);
+const dimField=(key,label,val)=>field(key,label,M.inputValue(val,project.unit).toFixed(2),M.unitName(project.unit),'number','0.01',val);
 const row=(...fields)=>'<div class="field-row">'+fields.join('')+'</div>';
 const section=(title,body)=>'<div class="property-section"><h3 class="section-title">'+title+'</h3>'+body+'</div>';
 const button=(id,label,icon='plus',cls='subtle')=>'<button id="'+id+'" class="button full '+cls+'">'+I(icon)+safe(label)+'</button>';
@@ -146,13 +147,13 @@ const selectField=(key,label,val,opts)=>'<div class="field"><label for="f-'+key+
 // The same project controls in both inspectors, with unique input IDs.
 function generalProperties(prefix='',includeDefaults=true){
   const l=level(),dim=(key,label,value)=>dimField(key,label,value).replaceAll('f-'+key,prefix+'f-'+key);
-  return section('Drawing setup',dim('grid','Grid spacing',project.grid)+toggle('showGrid','Show grid',project.showGrid)+toggle('snap','Snap to grid & endpoints',project.snap)+toggle('showDimensions','Wall dimensions',project.showDimensions))+
+  return section('Drawing setup',dim('grid','Grid spacing',project.grid)+toggle('showGrid','Show grid',project.showGrid)+toggle('snap','Drawing grid & movement magnets',project.snap)+toggle('showDimensions','Wall dimensions',project.showDimensions))+
     (includeDefaults?section('Wall defaults',dim('defaultWallThickness','Wall thickness',project.defaultWallThickness)+dim('defaultHeight','Wall / column height',project.defaultHeight)):'')+
     section('Plan summary','<div class="stats">'+[['Walls',l.walls.length],['Doors',l.openings.filter(o=>o.kind==='door').length],['Windows',l.openings.filter(o=>o.kind==='window').length],['Columns',l.columns.length],['Cutouts',l.openings.filter(o=>o.kind==='cutout').length],['Furniture',l.furniture.length]].map(([k,v])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>');
 }
 function updateProjectField(key,raw,canonical){
   if(!['grid','defaultWallThickness','defaultHeight'].includes(key))return;
-  const val=canonical??M.fromDisplay(Number(raw),project.unit);
+  const val=canonical??M.fromDisplay(Number(Number(raw).toFixed(2)),project.unit);
   if(!String(raw).trim()||!Number.isFinite(val)||val<=0){toast('Dimension must be positive.');renderAll();return;}
   if(project[key]!==val)mutate(()=>project[key]=val);
 }
@@ -160,7 +161,7 @@ function updateProjectToggle(key){if(['showGrid','snap','showDimensions'].includ
 let inspectorKey='';
 function renderInspector(){const l=level(),obj=current(),u=project.unit,prop=$('#properties');const buttonLabel=obj?obj.kind[0].toUpperCase()+obj.kind.slice(1)+' properties':['wall','door','window','column'].includes(tool)?TOOL.find(t=>t.id===tool).title+' tool properties':'Project properties';$('#properties-label').textContent=buttonLabel;$('#inspector-toggle').setAttribute('aria-label',buttonLabel);$('#quick-delete').hidden=!obj;$('#quick-delete').setAttribute('aria-label',obj?'Delete '+obj.kind:'Delete selection');$('#quick-delete-label').textContent=obj?'Delete '+obj.kind:'Delete';let title='Project properties',html='';
 if(obj){title=obj.kind[0].toUpperCase()+obj.kind.slice(1)+' properties';html+=section('Selected element','<div class="selected-chip">'+I(obj.kind==='dimension'?'measure':obj.kind)+obj.kind[0].toUpperCase()+obj.kind.slice(1)+'</div>');
-if(obj.kind==='wall'){html+=section('Geometry',row(dimField('length','Centreline length',M.length(obj)),field('angle','Angle',Number((M.angle(obj)*180/Math.PI).toFixed(2)),'°'))+row(dimField('thickness','Thickness',obj.thickness),dimField('height','Height',obj.height))+'<div class="stat"><span>Joined wall span</span><strong>'+M.formatDistance(ownedWallRun(obj,wallFootprints(l.walls).get(obj.id)||[]),u)+'</strong></div><p class="property-description">Centreline length locates junctions; joined span includes only this wall’s non-overlapping footprint.</p>');html+=section('Start point',row(dimField('ax','X',obj.a.x),dimField('ay','Y',obj.a.y)));html+=section('End point',row(dimField('bx','X',obj.b.x),dimField('by','Y',obj.b.y)));}
+if(obj.kind==='wall'){html+=section('Geometry',row(dimField('length','Centreline length',M.length(obj)),field('angle','Angle',Number((M.angle(obj)*180/Math.PI).toFixed(2)),'°'))+row(dimField('thickness','Thickness',obj.thickness),dimField('height','Height',obj.height))+'<div class="stat"><span>Joined wall span</span><strong>'+M.formatDistance(ownedWallRun(obj,wallFootprints(l.walls).get(obj.id)||[]),u)+'</strong></div><p class="property-description">Centreline length locates junctions; joined span includes only this wall’s non-overlapping footprint. '+(wallConnections(l,obj).a&&wallConnections(l,obj).b?'Both ends connected — length and angle locked.':'Resizing preserves connected ends.')+'</p>');html+=section('Start point',row(dimField('ax','X',obj.a.x),dimField('ay','Y',obj.a.y)));html+=section('End point',row(dimField('bx','X',obj.b.x),dimField('by','Y',obj.b.y)));}
 else if(['door','window'].includes(obj.kind)){const w=l.walls.find(w=>w.id===obj.wallId);html+=section('Opening size',row(dimField('width','Width',obj.width),dimField('height','Height',obj.height))+(obj.kind==='window'?dimField('sill','Sill height',obj.sill):''));html+=section('Position',dimField('offset','Centre from wall start',obj.offset)+'<div class="property-description">Host wall: '+M.formatDistance(M.length(w),u)+'. Opening remains attached to the wall.</div>');if(obj.kind==='door')html+=section('Door swing',selectField('hinge','Hinge side',obj.hinge,[['start','Wall start'],['end','Wall end']])+selectField('swing','Swing direction',obj.swing,[[1,'Side A'],[-1,'Side B']]));}
 else if(obj.kind==='column'){html+=section('Dimensions',row(dimField('width','Width',obj.width),dimField('depth','Depth',obj.depth))+row(dimField('height','Height',obj.height),field('rotation','Rotation',obj.rotation,'°')));html+=section('Position',row(dimField('x','Centre X',obj.x),dimField('y','Centre Y',obj.y)));}
 else if(obj.kind==='label'){html+=section('Room label',field('name','Name',obj.name,'','text')+row(dimField('x','X position',obj.x),dimField('y','Y position',obj.y)));}
@@ -177,9 +178,10 @@ const key=obj?obj.id:tool;
 if(key===inspectorKey)patchProperties(prop,html);else{prop.innerHTML=html;inspectorKey=key;}
 
 }
-function updateField(key,raw,canonical){if(['grid','defaultWallThickness','defaultHeight'].includes(key)){updateProjectField(key,raw,canonical);return;}const obj=current(),unit=project.unit;let val=Number(raw);const rawNumber=val;const distances=['length','thickness','height','ax','ay','bx','by','width','depth','offset','sill','x','y','grid','defaultWallThickness','defaultHeight','drawX','drawY','drawLength','openingWidth','columnWidth','columnDepth'];if(distances.includes(key))val=canonical??M.fromDisplay(raw,unit);if(key!=='name'&&key!=='hinge'&&(!Number.isFinite(val)||String(raw).trim()==='')){toast('Enter a valid number.');renderInspector();return;}const positive=['length','thickness','height','width','depth','grid','defaultWallThickness','defaultHeight','drawLength','openingWidth','columnWidth','columnDepth'];if((positive.includes(key)&&val<=0)||(key==='sill'&&val<0)){if(!sliderGesture)toast('Dimension must be positive.');renderInspector();return;}if(key.startsWith('draw')){const k=key.slice(4).toLowerCase();wallDraw[k]=key==='drawAngle'?rawNumber:val;if(draft&&(k==='x'||k==='y'))draft={...draft,[k]:val};renderCanvas();renderInspector();return;}if(key==='openingWidth'){defaultOpening[tool]=val;renderInspector();return;}if(key==='columnWidth'||key==='columnDepth'){defaultColumn[key==='columnWidth'?'width':'depth']=val;renderInspector();return;}mutate(()=>{if(!obj||['grid','defaultWallThickness','defaultHeight'].includes(key)){project[key]=val;return;}
-if(obj.kind==='wall'){const next=M.clone(obj);if(['ax','ay','bx','by'].includes(key))next[key[0]][key[1]]=val;else if(key==='length'||key==='angle'){const distance=key==='length'?val:M.length(next),ang=key==='angle'?rawNumber*Math.PI/180:M.angle(next);next.b={x:next.a.x+Math.cos(ang)*distance,y:next.a.y+Math.sin(ang)*distance};}else next[key]=val;if(!M.canReplaceWall(level(),next))throw Error(wallPlacementError(level(),next)||'Wall too short or attached openings no longer fit.');Object.assign(obj,next);}
-else if(['door','window'].includes(obj.kind)){const next={...obj,[key]:key==='hinge'?raw:key==='swing'?rawNumber:val};if(!M.canPlaceOpening(level(),next))throw Error('Opening must fit without overlapping another opening or a wall junction.');Object.assign(obj,next);}
+function updateField(key,raw,canonical){if(['grid','defaultWallThickness','defaultHeight'].includes(key)){updateProjectField(key,raw,canonical);return;}const obj=current(),unit=project.unit;let val=Number(raw);const rawNumber=val;const distances=['length','thickness','height','ax','ay','bx','by','width','depth','offset','sill','x','y','grid','defaultWallThickness','defaultHeight','drawX','drawY','drawLength','openingWidth','columnWidth','columnDepth'];if(distances.includes(key))val=canonical??M.fromDisplay(Number(Number(raw).toFixed(2)),unit);if(key!=='name'&&key!=='hinge'&&(!Number.isFinite(val)||String(raw).trim()==='')){toast('Enter a valid number.');renderInspector();return;}const positive=['length','thickness','height','width','depth','grid','defaultWallThickness','defaultHeight','drawLength','openingWidth','columnWidth','columnDepth'];if((positive.includes(key)&&val<=0)||(key==='sill'&&val<0)){if(!sliderGesture)toast('Dimension must be positive.');renderInspector();return;}if(key.startsWith('draw')){const k=key.slice(4).toLowerCase();wallDraw[k]=key==='drawAngle'?rawNumber:val;if(draft&&(k==='x'||k==='y'))draft={...draft,[k]:val};renderCanvas();renderInspector();return;}if(key==='openingWidth'){defaultOpening[tool]=val;renderInspector();return;}if(key==='columnWidth'||key==='columnDepth'){defaultColumn[key==='columnWidth'?'width':'depth']=val;renderInspector();return;}mutate(()=>{if(!obj||['grid','defaultWallThickness','defaultHeight'].includes(key)){project[key]=val;return;}
+if(obj.kind==='wall'){const result=M.resizedWall(level(),obj,key,key==='angle'?Number(rawNumber.toFixed(2)):val);if(!result)throw Error('Wall cannot resize without breaking a connection or overlapping geometry.');Object.assign(obj,result.wall);level().openings=result.openings;}
+else if(['door','window','cutout'].includes(obj.kind)){const next=M.resizedOpening(level(),obj.id,{[key]:key==='hinge'?raw:key==='swing'?rawNumber:val});if(!next)throw Error('Opening cannot resize or move beyond its available space.');Object.assign(obj,next);}
+else if(obj.kind==='column'){const next=M.resizedColumn(obj,{[key]:val},level());if(!next)throw Error('Column cannot resize without breaking a connection or overlapping geometry.');Object.assign(obj,next);}
 else if(obj.kind==='dimension'){if(['ax','ay','bx','by'].includes(key))obj[key[0]][key[1]]=val;}
 else obj[key]=key==='name'?raw.slice(0,100):val;});}
 function deleteSelected(){const obj=current();if(!obj)return;const count=obj.kind==='wall'?level().openings.filter(o=>o.wallId===obj.id).length:0;mutate(()=>{M.removeElement(level(),selected);selected=null;panel2D(false);});toast('Deleted '+obj.kind+(count?' and '+count+' attached opening'+(count===1?'':'s'):'')+' · Undo to restore');}
@@ -204,16 +206,19 @@ function moveDrag(e){const p=world(e),sp=screen(e);if(pointers.has(e.pointerId))
 if(drag.mode==='pan'){camera.x-=(sp.x-drag.last.x)/camera.s;camera.y-=(sp.y-drag.last.y)/camera.s;svg.classList.add('panning');drag.last=sp;renderCanvas();return;}
 if(drag.mode==='draw'){drag.preview=previewEndpoints({draft,start:drag.start,end:p,snap,shift:e.shiftKey});renderCanvas();return;}
 if(drag.mode!=='element')return;const o=M.findElement(level(),drag.id),orig=drag.obj,delta={x:p.x-drag.start.x,y:p.y-drag.start.y};if(!o||!orig)return;
-if(o.kind==='wall'){if(drag.handle){const q=snap(p,null,e.shiftKey,o.id);o[drag.handle]=q;}else{const q=snap({x:orig.a.x+delta.x,y:orig.a.y+delta.y},null,false,o.id);o.a=q;o.b={x:orig.b.x+q.x-orig.a.x,y:orig.b.y+q.y-orig.a.y};}}
-else if(o.kind==='door'||o.kind==='window'){const w=level().walls.find(w=>w.id===o.wallId),hit=M.projectPoint(w,p);o.offset=M.clamp(project.snap?Math.round(hit.t/project.grid)*project.grid:hit.t,o.width/2,Math.max(o.width/2,M.length(w)-o.width/2));}
-else if(o.kind==='column'||o.kind==='label'){const q=snap({x:orig.x+delta.x,y:orig.y+delta.y});o.x=q.x;o.y=q.y;}
-else if(o.kind==='dimension'){o.a={x:orig.a.x+delta.x,y:orig.a.y+delta.y};o.b={x:orig.b.x+delta.x,y:orig.b.y+delta.y};}
+const options={step:M.moveStep(project.unit),magnet:project.snap&&!e.shiftKey};
+const d=precisionDelta(delta,options.step);
+if(o.kind==='wall'){const next=moveWall(level(),orig,delta,{...options,handle:drag.handle});o.a=next.a;o.b=next.b;}
+else if(['door','window','cutout'].includes(o.kind)){const w=level().walls.find(w=>w.id===o.wallId),hit=M.projectPoint(w,p),start=M.projectPoint(w,drag.start);o.offset=moveOpening(level(),orig,orig.offset+hit.t-start.t,options);}
+else if(o.kind==='column'){Object.assign(o,moveRect(level(),orig,orig.x+delta.x,orig.y+delta.y,options));}
+else if(o.kind==='label'){const q=movePoint(level(),{x:orig.x,y:orig.y},delta,options);o.x=q.x;o.y=q.y;}
+else if(o.kind==='dimension'){const q=movePoint(level(),orig.a,delta,options);o.a=q;o.b={x:orig.b.x+q.x-orig.a.x,y:orig.b.y+q.y-orig.a.y};}
 renderCanvas();}
 function finishDrag(e,cancel=false){
  const p=world(e);pointers.delete(e.pointerId);if(pinch){if(pointers.size===0)pinch=null;return;}
  if(!drag||drag.pid!==e.pointerId)return;const d=drag;drag=null;svg.classList.remove('panning');
  if(cancel){if(d.before)project=d.before;hover=null;renderAll();return;}
- if(d.moved&&d.mode==='element'&&d.before){const o=current();const valid=o?.kind==='wall'?M.canReplaceWall(level(),o):['door','window'].includes(o?.kind)?M.canPlaceOpening(level(),o):true;if(!valid){const message=o?.kind==='wall'?wallPlacementError(level(),o):null;project=d.before;toast(message||'That move would create invalid wall or opening geometry.');}else if(JSON.stringify(d.before)!==JSON.stringify(project))remember(d.before);renderAll();}
+ if(d.moved&&d.mode==='element'&&d.before){const o=current();const valid=o?.kind==='wall'?M.canReplaceWall(level(),o):['door','window','cutout'].includes(o?.kind)?M.canPlaceOpening(level(),o):true;if(!valid){const message=o?.kind==='wall'?wallPlacementError(level(),o):null;project=d.before;toast(message||'That move would create invalid wall or opening geometry.');}else if(JSON.stringify(d.before)!==JSON.stringify(project))remember(d.before);renderAll();}
  else if(!d.moved&&d.mode!=='pan')onTap(p,e,d.target);
  else if(d.moved&&d.mode==='draw'){const {a,b}=previewEndpoints({draft,start:d.start,end:p,snap,shift:e.shiftKey});hover=null;if(tool==='wall')addWall(a,b);else addMeasurement(a,b);}
  renderAll();

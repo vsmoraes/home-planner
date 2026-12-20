@@ -185,3 +185,10 @@ junction and draw the next segment separately). A red live preview indicates
 an invalid wall. Junctions also cannot obstruct attached openings; new cutouts
 seek clear space away from junctions. Existing saved plans remain readable;
 legacy overlap is rendered as one footprint without silently deleting walls.
+
+### Phase 4.5 — Precision editing
+
+- Object drags move in 0.01 m or 0.01 ft increments, independently of the drawing grid. Nearby physical edges and wall junctions magnetize within 75 mm; exact connection coordinates override rounding. Hold Shift while dragging an already-selected item to bypass magnets. Shift-drag empty space still pans.
+- Dimension fields display two decimal places. Sliders use the active unit's hundredth-step, while internal millimetres retain full geometry precision to keep saved projects and exact joints intact.
+- Wall length changes retain a connected endpoint, preserve attached openings and interior T junctions, and lock length/angle when both ends are connected. Opening dimensions maintain contacted edges. Column dimensions retain contacting faces and lock the relevant axis when both opposing faces are connected.
+- Furniture remains fixed-size; the floor plan remains editable only in 2D and furniture/opening elevation edits follow the existing 3D interaction rules.

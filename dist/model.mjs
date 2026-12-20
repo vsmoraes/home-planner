@@ -1,3 +1,5 @@
+import {resizeWallGeometry,openingResize,columnResize,moveStep} from './precision.mjs';
+export {moveStep};
 import {wallPlacementError,openingAtJunction,wallPolygon,endCaps,junctionIntervals} from './wall-junctions.mjs';
 import {validFurniture,footprint} from './furniture.mjs';
 import {validWallFinish,validFloorFinish} from "./interior.mjs";
@@ -18,7 +20,7 @@ export function projectPoint(w,p) {
 export const unitName = u => u==='imperial' ? 'ft' : 'm';
 export const toDisplay = (mm,u) => mm/(u==='imperial'?MM_PER_FT:1000);
 export const fromDisplay = (n,u) => Number(n)*(u==='imperial'?MM_PER_FT:1000);
-export const inputValue = (mm,u) => Number(toDisplay(mm,u).toFixed(4));
+export const inputValue = (mm,u) => Number(toDisplay(mm,u).toFixed(2));
 export function formatDistance(mm,u) {
   if(u==='imperial') {
     const sign=mm<0?'−':'', inches=Math.round(Math.abs(mm)/25.4*16)/16;
@@ -119,12 +121,19 @@ export function openingElevation(level,id,requested,snap=0){
 /** Geometry updates shared by contextual editors. Invalid changes do not mutate saved plans. */
 export function resizedOpening(level,id,patch){
   const o=level.openings.find(o=>o.id===id);if(!o)return null;
-  const next={...o,...patch};return canPlaceOpening(level,next)?next:null;
+  const next=openingResize(level,o,patch);return next&&canPlaceOpening(level,next)?next:null;
 }
-export function resizedColumn(c,patch){
-  const next={...c,...patch};return ['width','depth','height'].every(k=>Number.isFinite(next[k])&&next[k]>0)?next:null;
+export function resizedColumn(c,patch,level){
+  const next=columnResize(level,c,patch);return next&& ['width','depth','height'].every(k=>Number.isFinite(next[k])&&next[k]>0)?next:null;
 }
 /** Create a real cutout in the widest free horizontal segment of the selected wall. */
+export function resizedWall(level,w,key,value){
+ const next=resizeWallGeometry(level,w,key,value);if(!next)return null;
+ const direction=angle(next),L=length(w),oldDirection=angle(w);
+ const shifted=Math.abs(direction-oldDirection)<1e-6? (w.a.x-next.a.x)*Math.cos(direction)+(w.a.y-next.a.y)*Math.sin(direction):Math.abs(next.b.x-w.b.x)+Math.abs(next.b.y-w.b.y)<.001?length(next)-L:0;
+ const openings=level.openings.map(o=>o.wallId===w.id?{...o,offset:o.offset+shifted}:o);
+ return canReplaceWall({...level,openings},next)?{wall:next,openings}:null;
+}
 export function defaultCutout(level,w){
   const L=length(w),blocked=[...level.openings.filter(o=>o.wallId===w.id).map(o=>[Math.max(0,o.offset-o.width/2),Math.min(L,o.offset+o.width/2)]),...junctionIntervals(w,level.walls)].sort((a,b)=>a[0]-b[0]);
   let cursor=0,best=[0,0];for(const [a,b] of [...blocked,[L,L]]){if(a-cursor>best[1]-best[0])best=[cursor,a];cursor=Math.max(cursor,b);}

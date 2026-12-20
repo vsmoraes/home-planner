@@ -24,8 +24,9 @@ test('open and foreground interior walls hide without modifying plan',()=>{
  assert.deepEqual([...hiddenWalls(cutawayWalls(open,[],{x:2000,z:2000}),{x:0,y:1,z:1})],['front']);
  assert.equal(JSON.stringify(open),original);
 });
-test('Shift+drag pans in Select even over selected wall; wall drawing retains angle locking',()=>{
- assert.equal(planGesture({tool:'select',selected:'w',hit:{id:'w',kind:'wall'},shift:true}),'pan');
+test('Shift+drag bypasses magnets over selected wall and pans empty space; wall drawing retains angle locking',()=>{
+ assert.equal(planGesture({tool:'select',selected:'w',hit:{id:'w',kind:'wall'},shift:true}),'element');
+ assert.equal(planGesture({tool:'select',selected:'w',hit:null,shift:true}),'pan');
  assert.equal(planGesture({tool:'wall',shift:true}),'draw');
 });
 test('visible property labels, separate responsive catalog, and simplified 2D zoom',()=>{

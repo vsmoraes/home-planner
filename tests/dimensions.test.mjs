@@ -22,15 +22,15 @@ test('wall sliders respect thickness, opening head height and attached opening p
 test('slider snapping preserves exact boundaries and supports disabled snapping',()=>{
  const l=M.blank().levels[0];
  const r=dimensionRange('x',100,l,null,{grid:250,snap:true});
- assert.equal(normalizeSlider(386,r),500);
- const fine=dimensionRange('width',333,l,null,{snap:false});assert.equal(normalizeSlider(383.4,fine),383);
+ assert.equal(normalizeSlider(386,r),390);
+ const fine=dimensionRange('width',333,l,null,{snap:false});assert.equal(normalizeSlider(383.4,fine),380);
  assert.equal(normalizeSlider(523,{min:13,max:523,step:50}),523);
  assert.equal(normalizeSlider(13,{min:13,max:523,step:50}),13);
 });
 test('sliders keep canonical geometry in both unit systems and expose correct accessible value',()=>{
  const l=M.blank().levels[0],config={id:'f-width',label:'Width',key:'width',value:914.4,level:l,obj:null,grid:250,snap:true};
  const metric=sliderMarkup({...config,unit:'metric'}),imperial=sliderMarkup({...config,unit:'imperial'});
- assert.match(metric,/aria-valuetext="0.9144 m"/);assert.match(imperial,/aria-valuetext="3 ft"/);
+ assert.match(metric,/aria-valuetext="0.91 m"/);assert.match(imperial,/aria-valuetext="3.00 ft"/);
  for(const markup of [metric,imperial]){assert.match(markup,/id="f-width-slider"/);assert.match(markup,/data-range-for="f-width"/);assert.match(markup,/value="914.4"/);}
  assert.ok(Math.abs(M.fromDisplay(M.toDisplay(914.4,'imperial'),'imperial')-914.4)<1e-9);
 });

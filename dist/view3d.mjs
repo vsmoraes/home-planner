@@ -1,7 +1,8 @@
+import {moveRect,moveOpening} from './precision.mjs';
 import {cutawayWalls,hiddenWalls} from './cutaway.mjs';
 import {canDragSelection} from './interactions.mjs';
 import {furnitureLayer} from './furniture-view.mjs';
-import {snapFurniture,collisions} from './furniture.mjs';
+import {collisions} from './furniture.mjs';
 import {at,angle,openingElevation} from './model.mjs';
 import {sceneGeometry} from './geometry3d.mjs';
 import {exposedBoxFaces,sceneKey,clipRange} from './surfaces.mjs';
@@ -9,7 +10,7 @@ import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
-export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurnitureMove,getFurnitureSnap}={}) {
+export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,getMagnets}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const furniture=furnitureLayer(THREE,scene);
@@ -203,14 +204,14 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
     if(!active)return;
     if(openingDrag)stopDrag(true);if(furnitureDrag)stopFurniture(true);
     const hit=e.button===0?hitAt(e):null,kind=hit?.object.userData.kind,id=hit?.object.userData.id;
-    if(!pointers.size&&kind==='furniture'&&canDragSelection(selection,{kind,id})&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+    if(!pointers.size&&kind==='furniture'&&canDragSelection(selection,{kind,id})&&!e.ctrlKey&&!e.metaKey){
       const o=currentLevel.furniture.find(o=>o.id===id);
       if(o){const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hit.point.y),point=ray.ray.intersectPlane(plane,new THREE.Vector3());
         if(point){pointers.add(e.pointerId);tap=null;
           furnitureDrag={pid:e.pointerId,id,plane,startX:e.clientX,startY:e.clientY,point,original:{...o},next:{x:o.x,y:o.y},moved:false};return;}
       }
     }
-    if(!pointers.size&&canDragSelection(selection,{kind,id})&&['window','cutout'].includes(kind)&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
+    if(!pointers.size&&canDragSelection(selection,{kind,id})&&['window','cutout'].includes(kind)&&!e.ctrlKey&&!e.metaKey){
       const mesh=proxies.get(id),o=currentLevel.openings.find(o=>o.id===id);
       if(mesh&&o){
         const center=mesh.position.clone().add(new THREE.Vector3(0,o.height/2000,0)),a=center.clone().project(camera),b=center.clone().add(new THREE.Vector3(0,1,0)).project(camera),rect=canvas.getBoundingClientRect();
@@ -229,12 +230,12 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
       const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
       const point=ray.ray.intersectPlane(fd.plane,new THREE.Vector3());if(point){
         const x=fd.original.x+(point.x-fd.point.x)*1000,y=fd.original.y+(point.z-fd.point.z)*1000;
-        fd.next=snapFurniture(currentLevel,fd.original,x,y,getFurnitureSnap?.()??0);const preview={...fd.original,...fd.next};furniture.preview(preview,last.origin);const hits=collisions(currentLevel,preview);status?.(hits.length?'Possible overlap: '+hits.join(', '):'Moving furniture · release to save');render();
+        fd.next=moveRect(currentLevel,fd.original,x,y,{step:getMoveStep?.()??10,magnet:!!getMagnets?.()&&!e.shiftKey});const preview={...fd.original,...fd.next};furniture.preview(preview,last.origin);const hits=collisions(currentLevel,preview);status?.(hits.length?'Possible overlap: '+hits.join(', '):'Moving furniture · release to save');render();
       }return;
     }
     const d=openingDrag;
     if(d&&d.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.hypot(x,y)>5)d.moved=true;if(!d.moved)return;
-      const next=openingElevation(currentLevel,d.id,d.start+1000*(x*d.dx+y*d.dy)/d.den,getSnap?.()??0);
+      const next=openingElevation(currentLevel,d.id,moveOpening(currentLevel,currentLevel.openings.find(o=>o.id===d.id),d.start+1000*(x*d.dx+y*d.dy)/d.den,{step:getMoveStep?.()??10,magnet:!!getMagnets?.()&&!e.shiftKey,vertical:true}));
       if(next){d.next=next.sill;const mesh=proxies.get(d.id);mesh.position.y=d.next/1000;if(specialOutline)specialOutline.position.y=d.next/1000;mesh.material.opacity=.45;mesh.material.depthTest=false;render();}return;
     }
     if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;

@@ -1,35 +1,50 @@
+import {wallConnections,openingBounds,columnContacts} from './precision.mjs';
 import * as M from './model.mjs';
 const esc=v=>String(v).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 /** Slider limits in canonical millimetres (or degrees). Exact input remains unrestricted
  * except for the model's existing validation. Opening sliders cannot cross a neighbour. */
-export function dimensionRange(key,value,level,obj,{grid=250,snap=true,angle=false}={}){
+export function dimensionRange(key,value,level,obj,{grid=250,snap=true,angle=false,unit='metric'}={}){
   key=key.replace(/^(opening|column|furniture)-/,'');
-  let min=1,max=Math.max(5000,Math.ceil(value*1.5/1000)*1000),step=snap?Math.min(grid,50):1;
+  let min=1,max=Math.max(5000,Math.ceil(value*1.5/1000)*1000),step=M.moveStep(unit);
   if(angle){min=Math.min(-180,value);max=Math.max(360,value);step=1;}
   else if(['ax','ay','bx','by','x','y','drawX','drawY'].includes(key)){
     const b=M.bounds(level),horizontal=['ax','bx','x','drawX'].includes(key),start=horizontal?b.x:b.y,span=horizontal?b.width:b.height,padding=Math.max(1000,span/4);
-    min=Math.min(value,start-padding);max=Math.max(value,start+span+padding);step=snap?grid:1;
+    min=Math.min(value,start-padding);max=Math.max(value,start+span+padding);step=M.moveStep(unit);
   }else if(key==='elevation'){min=0;max=Math.max(3000,value*2);}
   else if(key==='floor-scale'){min=50;max=10000;}
-  else if(key==='grid'){min=1;max=Math.max(1000,value*2);step=10;}
+  else if(key==='grid'){min=1;max=Math.max(1000,value*2);step=M.moveStep(unit);}
   else if(['thickness','defaultWallThickness','columnWidth','columnDepth'].includes(key)){max=Math.max(1000,value*2);}
-  else if(['length','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=snap?grid:1;}
+  else if(['length','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=M.moveStep(unit);}
   if(obj?.kind==='wall'){
     const openings=level.openings.filter(o=>o.wallId===obj.id);
-    if(key==='length')min=Math.max(50,obj.thickness,...openings.map(o=>o.offset+o.width/2));
+    const c=wallConnections(level,obj);
+    if(key==='length'){
+      const L=M.length(obj);
+      if(c.a&&c.b)min=max=value;
+      else min=Math.max(50,obj.thickness,...openings.map(o=>c.b?L-o.offset+o.width/2:o.offset+o.width/2),...c.branches.map(p=>M.distance(c.b?obj.b:obj.a,p)));
+    }
+    if(key==='angle'&&(c.a&&c.b||c.branches.length))min=max=value;
+    if(/^[ab][xy]$/.test(key)&&c[key[0]])min=max=value;
     if(key==='height')min=Math.max(1,...openings.map(o=>o.sill+o.height));
     if(key==='thickness')max=M.length(obj);
+  }
+  if(obj?.kind==='column'&&['width','depth'].includes(key)){
+    const c=columnContacts(level,obj,key);if(c.negative&&c.positive)min=max=value;
   }
   if(['door','window','cutout'].includes(obj?.kind)){
     const w=level.walls.find(w=>w.id===obj.wallId);
     if(w){
-      let left=0,right=M.length(w);
-      for(const o of level.openings.filter(o=>o.wallId===w.id&&o.id!==obj.id)){
-        if(o.offset<obj.offset)left=Math.max(left,o.offset+o.width/2);
-        else right=Math.min(right,o.offset-o.width/2);
+      const {left,right}=openingBounds(level,obj);
+      if(key==='width'){
+        const freeL=obj.offset-obj.width/2-left,freeR=right-obj.offset-obj.width/2;
+        if(freeL<=.001&&freeR<=.001)min=max=value;
+        else max=Math.min(obj.width+Math.max(0,freeL)+Math.max(0,freeR),obj.kind==='cutout'&&obj.shape==='arch'?2*obj.height:Infinity);
       }
-      if(key==='width')max=Math.min(2*(obj.offset-left),2*(right-obj.offset),obj.kind==='cutout'&&obj.shape==='arch'?2*obj.height:Infinity);
-      if(key==='height'){min=obj.kind==='cutout'&&obj.shape==='arch'?obj.width/2:1;max=w.height-obj.sill;}
+      if(key==='height'){
+        min=obj.kind==='cutout'&&obj.shape==='arch'?obj.width/2:1;
+        max=obj.sill+obj.height>=w.height-.001&&obj.kind!=='door'?w.height:w.height-obj.sill;
+        if(obj.sill<=.001&&obj.height>=w.height-.001)min=max=value;
+      }
       if(key==='sill'){min=0;max=w.height-obj.height;}
       if(key==='offset'){min=left+obj.width/2;max=right-obj.width/2;}
     }
@@ -43,8 +58,8 @@ export function normalizeSlider(value,{min,max,step}){
   return M.clamp(Number((Math.round(value/step)*step).toFixed(8)),min,max);
 }
 export function sliderMarkup({id,label,key,value,unit,level,obj,grid,snap,angle=false}){
-  const {min,max,step}=dimensionRange(key,value,level,obj,{grid,snap,angle});
-  const display=angle?value:M.inputValue(value,unit),suffix=angle?'°':M.unitName(unit);
+  const {min,max,step}=dimensionRange(key,value,level,obj,{grid,snap,angle,unit});
+  const display=angle?value:M.inputValue(value,unit).toFixed(2),suffix=angle?'°':M.unitName(unit);
   return '<input class="dimension-slider" type="range" id="'+esc(id)+'-slider" data-range-for="'+esc(id)+'" data-quantum="'+step+'" data-angle="'+angle+'" aria-label="'+esc(label)+' slider" aria-valuetext="'+esc(display+' '+suffix)+'" min="'+min+'" max="'+max+'" step="any" value="'+value+'"'+(min===max?' disabled':'')+'>';
 }
 let activeRange=null;
