@@ -6,10 +6,10 @@ const dot=(a,b)=>a.x*b.x+a.y*b.y,cross=(a,b)=>a.x*b.y-a.y*b.x,len=p=>Math.hypot(
 export const polygonArea=p=>Math.abs(p.reduce((s,v,i)=>s+cross(v,p[(i+1)%p.length]),0))/2;
 function basis(w){const d=sub(w.b,w.a),L=len(d),u=L?mul(d,1/L):{x:1,y:0};return {L,u,n:{x:-u.y,y:u.x}};}
 export function projection(w,p){const {u,L}=basis(w),t=Math.max(0,Math.min(L,dot(sub(p,w.a),u))),point=add(w.a,mul(u,t));return {point,t,distance:len(sub(p,point))};}
-export function snapWallPoint(walls,p,tolerance,skip){let best=null;
+export function snapWallPoint(walls,p,tolerance,skip,gridPoint=p){let best=null;
  for(const w of walls){if(w.id===skip)continue;for(const q of [w.a,w.b]){const d=len(sub(p,q));if(d<=tolerance&&(!best||d<best.distance))best={point:q,distance:d};}}
  if(best)return {...best.point}; // prefer exact shared vertices to projections
- for(const w of walls){if(w.id===skip)continue;const hit=projection(w,p);if(hit.distance<=tolerance&&(!best||hit.distance<best.distance))best=hit;}
+ for(const w of walls){if(w.id===skip)continue;const hit=projection(w,p);if(hit.distance<=tolerance&&(!best||hit.distance<best.distance))best={...hit,point:projection(w,gridPoint).point};}
  return best?{...best.point}:null;
 }
 /** Only shared non-collinear end-to-end joints get a corner cap. Free and T

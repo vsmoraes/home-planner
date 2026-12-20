@@ -30,6 +30,7 @@ test('T junction owns through wall first and stops branch at wall face regardles
  const f=wallFootprints([b,a]);near(sumArea(f.get(a.id)),800000);near(sumArea(f.get(b.id)),380000);
  near(ownedWallRun(b,f.get(b.id)),1900);
  assert.deepEqual(snapWallPoint([a],{x:2100,y:40},100),{x:2100,y:0});
+ assert.deepEqual(snapWallPoint([a],{x:2100,y:40},100,null,{x:2000,y:0}),{x:2000,y:0});
  assert.deepEqual(snapWallPoint([a],{x:3970,y:30},100),{x:4000,y:0});
 });
 test('crossing or side-by-side overlap is rejected on placement and replacement',()=>{
