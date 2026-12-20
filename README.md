@@ -200,3 +200,11 @@ legacy overlap is rendered as one footprint without silently deleting walls.
 - The Measure tool snaps to physical faces. Exact wall creation and wall length properties use clear length between connected wall faces (or a free endpoint); structural centreline length and coordinates remain available for reference. Both-end connection locks are unchanged.
 - Example: 5.00 m internal width divided by a 0.15 m wall leaves 4.85 m total usable width, or 2.425 m per equal room. Two clear 2.50 m rooms require 5.15 m between the enclosing walls' inside faces.
 - Saved plans are not moved or rescaled; corrected measurements are derived from existing geometry.
+
+### Phase 4.7 — Junction-aware wall creation
+
+- Entered wall lengths are clear spans. When a new wall forms a corner with a free endpoint, extend the existing wall along its own axis by the junction allowance, then add the new wall's allowance. Openings retain their world positions. The transaction is committed as a single undo action.
+- Four 5.00 m walls drawn with exact placement create a 5.00 × 5.00 m inside square even with unequal wall thicknesses. Attached T junctions use the through wall's actual thickness without extending through walls.
+- Shift locks drawing to horizontal or vertical. Near-orthogonal drags automatically align; magnets only snap a locked run to intersections on the locked axis. If an incompatible connection cannot be made without consuming an existing clear span, placement is rejected rather than silently creating a skewed corner.
+- Wall Properties show structural centreline length separately and provide start/end junction allowances. When a single adjoining wall owns the allowance, editing it changes that wall's physical thickness, and room measurements update; ambiguous multi-wall junctions stay automatic.
+- Existing projects retain their original geometry. For intentionally oblique/concave rooms, actual interior face lengths are derived from room boundaries; the editable clear wall run is measured along the wall axis.
