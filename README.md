@@ -136,3 +136,17 @@ well as the pinned Three.js vendor files. No third-party image URLs are required
 Select a wall, door, window, column, label or measurement in the 2D plan to reveal
 the canvas Delete action. Deleting a wall also removes its attached openings;
 undo restores them in a single action. Furniture remains read-only in 2D.
+
+### Phase 4.2 – selection-first editing
+
+Tap or click an object to select it before moving it. Selection has a teal
+outline and contextual actions; Properties is opened manually and closing it
+retains the selection. The project settings remain reachable when nothing is
+selected. In 3D, architecture stays in its existing editing mode; only furniture
+and selected window/cutout elevation use object dragging. Drag elsewhere to orbit.
+
+Draw a wall by swiping or dragging from the start to the end; the live snapped
+preview displays length, angle and thickness and does not change the saved model
+until release. Tap-to-tap drawing remains available. Cancelled gestures do not
+commit. New 2D elements automatically select themselves and return to Select,
+with the inspector closed.

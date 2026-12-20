@@ -1,6 +1,6 @@
 {
   "name": "custom-home",
-  "version": "0.4.1",
+  "version": "0.4.2",
   "private": true,
   "type": "module",
   "description": "Mobile-first scale-accurate floor plan editor",

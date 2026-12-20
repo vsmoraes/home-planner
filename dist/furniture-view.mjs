@@ -6,6 +6,9 @@ const finishes={wood:'oak',fabric:'carpet',leather:'paint',metal:'satin',glass:'
 export function furnitureLayer(THREE,scene){
  const root=new THREE.Group(),items=new Map(),geos=createFurnitureGeometries(THREE);
  scene.add(root);
+ const outlineBox=new THREE.BoxGeometry(1.025,1.025,1.025),outlineGeo=new THREE.EdgesGeometry(outlineBox);outlineBox.dispose();
+ const outlineMat=new THREE.LineBasicMaterial({color:0x00b6a1,depthTest:false,transparent:true,opacity:.9});
+ let selectedId=null;
  function disposeItem(entry){root.remove(entry.group);for(const mat of entry.materials){mat.map?.dispose();mat.dispose();}}
  function make(o){
   const group=new THREE.Group(),materials=[],byRole=new Map(),meshes=[];
@@ -17,15 +20,16 @@ export function furnitureLayer(THREE,scene){
    materials.push(material);byRole.set(role,material);return material;
   }
   for(const p of furnitureParts(getProduct(o.product).shape)){const m=new THREE.Mesh(geos[p.type],mat(p.role));m.position.set(p.x,p.y,p.z);m.scale.set(p.w,p.h,p.d);m.userData={kind:'furniture',id:o.id};group.add(m);meshes.push(m);}
-  root.add(group);return {group,materials,meshes,key:[o.product,o.material,o.color].join('|')};
+  const outline=new THREE.LineSegments(outlineGeo,outlineMat);outline.position.y=.5;outline.visible=selectedId===o.id;outline.renderOrder=100;group.add(outline);
+  root.add(group);return {group,outline,materials,meshes,key:[o.product,o.material,o.color].join('|')};
  }
  function position(entry,o,origin){entry.group.position.set((o.x-origin.x)/1000,(o.elevation+3)/1000,(o.y-origin.z)/1000);entry.group.rotation.y=-o.rotation*Math.PI/180;entry.group.scale.set(o.width/1000,o.height/1000,o.depth/1000);}
  function sync(list,origin){const ids=new Set(list.map(o=>o.id));for(const [id,e] of items)if(!ids.has(id)){disposeItem(e);items.delete(id);}
   for(const o of list){let e=items.get(o.id),key=[o.product,o.material,o.color].join('|');if(e?.key!==key){if(e)disposeItem(e);e=make(o);items.set(o.id,e);}position(e,o,origin);}
  }
  return {sync,pickables:()=>[...items.values()].flatMap(e=>e.meshes),preview:(o,origin)=>{const entry=items.get(o.id);if(entry)position(entry,o,origin);},
- highlight:id=>{for(const [k,e] of items)for(const m of e.materials)m.emissive.setHex(k===id?0x124b41:0x000000);},
- dispose:()=>{for(const e of items.values())disposeItem(e);items.clear();Object.values(geos).forEach(g=>g.dispose());scene.remove(root);}};
+ highlight:id=>{selectedId=id;for(const [k,e] of items){e.outline.visible=k===id;for(const m of e.materials)m.emissive.setHex(k===id?0x124b41:0x000000);}},
+ dispose:()=>{for(const e of items.values())disposeItem(e);items.clear();Object.values(geos).forEach(g=>g.dispose());outlineGeo.dispose();outlineMat.dispose();scene.remove(root);}};
 }
 /** Local, build-generated product previews; no external image URLs or GPU needed. */
 export function furnitureThumbnail(product){return './catalog/'+product.id+'.png';}

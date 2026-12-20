@@ -28,10 +28,20 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   function colors(id,color){
     return '<div class="swatch-grid color-grid" role="group" aria-label="Color">'+COLORS.map(c=>'<button type="button" class="color-swatch" data-color="'+c+'" data-target="'+id+'" style="background:'+c+'" aria-label="Color '+c+'" title="'+c+'" aria-pressed="'+(c.toLowerCase()===color.toLowerCase())+'"></button>').join('')+'<label class="custom-swatch" title="Custom color" style="background:'+color+'"><input id="'+id+'" aria-label="Custom color" type="color" value="'+esc(color)+'"><span>+</span></label></div>';
   }
-  function open(){panel.classList.add('open');view.classList.add('design-open');}
-  function close(){catalogOpen=false;selection=null;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');viewer()?.highlight(null);}
-  function select(kind,id,side='left'){if(!id){close();return;}catalogOpen=false;selection={kind,id,side};open();render();}
-  function pick(hit){if(!hit){if(!catalogOpen){selection=null;render();}return;}select(hit.kind,hit.id,hit.side);}
+  function open(){panel.classList.add('open');view.classList.add('design-open');$('#three-properties').setAttribute('aria-expanded',String(!catalogOpen));}
+  function close(){catalogOpen=false;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');$('#three-properties').setAttribute('aria-expanded','false');}
+  function reset(){close();selection=null;render();}
+  function select(kind,id,side='left',keepPanel=false){
+    if(!id){reset();return;}
+    const changed=selection?.kind!==kind||selection?.id!==id||(kind==='wall'&&selection?.side!==side)||catalogOpen;
+    if(changed&&!keepPanel)close();
+    catalogOpen=false;selection={kind,id,side};render();
+  }
+  function pick(hit){if(!hit){reset();return;}select(hit.kind,hit.id,hit.side);}
+  function deleteSelection(){
+    if(!['furniture','cutout'].includes(selection?.kind))return;
+    const {id,kind}=selection;reset();mutate(()=>M.removeElement(level(),id));toast('Deleted '+kind+' · Undo to restore');
+  }
   function editElevation(id,sill,snap=0){
     const l=level(),next=M.openingElevation(l,id,sill,snap);if(!next){toast('Opening must fit within its wall.');return false;}
     const o=l.openings.find(o=>o.id===id);if(Math.abs(o.sill-next.sill)<.001)return false;
@@ -47,20 +57,20 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const items=F.searchCatalog(query,category);
     return '<div class="property-section catalog-tools"><label for="furniture-search">Search furniture</label><input id="furniture-search" type="search" placeholder="Bed, sofa, oven…" value="'+esc(query)+'">'+sel('furniture-category','Category',category,['All',...F.CATEGORIES].map(x=>[x,x]))+'<div class="catalog-count">'+items.length+' items</div></div><div class="furniture-grid">'+items.map(p=>'<button class="catalog-item" data-product="'+p.id+'" title="Add '+esc(p.name)+'"><img alt="" src="'+furnitureThumbnail(p)+'"><strong>'+esc(p.name)+'</strong><small>'+M.formatDistance(p.width,unit())+' × '+M.formatDistance(p.depth,unit())+'</small></button>').join('')+(items.length?'':'<p class="property-description">No matching items.</p>')+'</div>';
   }
-  function showCatalog(){catalogOpen=true;selection=null;open();render();}
+  function showCatalog(){catalogOpen=true;open();render();}
   function addFurniture(product){
     const l=level(),b=M.bounds(l),all=rooms(),preferred=({'Home office':'office','Living room':'living','Dining room':'dining','Bathroom':'bath','Bedroom':'bedroom','Kitchen':'kitchen','Laundry':'laundry'})[product.category]||'living';
     const matching=all.filter(r=>r.name.toLowerCase().includes(preferred));
     const pos=F.findPlacement(l,product,[...matching,...all.filter(r=>!matching.includes(r))],{x:b.x+b.width/2,y:b.y+b.height/2},snap()?grid():0);
-    const o={...F.createFurniture(product,pos.x,pos.y,M.uid()),...pos};catalogOpen=false;selection={kind:'furniture',id:o.id};
-    mutate(()=>l.furniture.push(o));open();render();
+    const o={...F.createFurniture(product,pos.x,pos.y,M.uid()),...pos};close();selection={kind:'furniture',id:o.id};
+    mutate(()=>l.furniture.push(o));render();
   }
   function moveFurniture(id,pos){
     const o=level().furniture.find(f=>f.id===id);if(!o)return;
     const next=F.furniturePatch(o,pos);if(!next)return;
-    catalogOpen=false;selection={kind:'furniture',id};
+    if(selection?.kind!=='furniture'||selection.id!==id)return;
     if(o.x!==next.x||o.y!==next.y)mutate(()=>Object.assign(o,next));
-    open();render();
+    render();
   }
   function furnitureProperties(o){
     const p=F.getProduct(o.product),warning=F.collisions(level(),o),maps={wood:'oak',fabric:'carpet',leather:'paint',metal:'satin',glass:'satin',stone:'marble',ceramic:'satin',plastic:'paint',paint:'paint'};
@@ -77,10 +87,17 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     if(Object.keys(patch).some(k=>o[k]!==next[k]))mutate(()=>Object.assign(o,next));
   }
   function render(){
+    const current=selection?.kind==='floor'?rooms().find(r=>r.id===selection.id):selection?M.findElement(level(),selection.id):null;
+    if(selection&&!current){selection=null;close();}
+    const cue=$('#three-selected'),del=$('#three-quick-delete'),prop=$('#three-properties');
+    cue.hidden=!selection;cue.textContent=selection?(selection.kind==='furniture'?current.name:selection.kind==='floor'?current.name+' floor':selection.kind[0].toUpperCase()+selection.kind.slice(1))+' selected':'';
+    del.hidden=!['furniture','cutout'].includes(selection?.kind);del.setAttribute('aria-label',selection?'Delete '+selection.kind:'Delete selection');
+    prop.setAttribute('aria-label',selection?'Properties for '+selection.kind:'Project properties');
+    viewer()?.highlight(selection);
     if(!panel.classList.contains('open'))return;
-    if(catalogOpen){panel.querySelector('.measurement-settings').hidden=true;$('#design-title').textContent='Furniture catalog';const html=catalogMarkup();if(lastKey==='catalog')patchProperties(props,html);else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey='catalog';}viewer()?.highlight(null);return;}
+    if(catalogOpen){panel.querySelector('.measurement-settings').hidden=true;$('#design-title').textContent='Furniture catalog';const html=catalogMarkup();if(lastKey==='catalog')patchProperties(props,html);else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey='catalog';}return;}
     const l=level(),f=selection?.kind==='furniture'?l.furniture.find(o=>o.id===selection.id):null,rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
-    if(selection&&!w&&!r&&!o&&!c&&!f){selection=null;render();return;}
+    if(selection&&!w&&!r&&!o&&!c&&!f){reset();return;}
     let html='',title='Project properties';
     if(f){title=f.name;html=furnitureProperties(f);}
     else if(r){
@@ -104,7 +121,6 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     panel.querySelector('.measurement-settings').hidden=!!selection;
     if(k===lastKey)patchProperties(props,html);
     else{props.innerHTML=html;props.parentElement.scrollTop=0;lastKey=k;}
-    viewer()?.highlight(selection);
   }
   function finish(patch){
     const l=level(),id=selection.id,kind=selection.kind;
@@ -142,18 +158,19 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
       if(b.dataset.product){const p=F.getProduct(b.dataset.product);if(p)addFurniture(p);return;}
       if(b.dataset.furnitureMaterial){editFurniture({material:b.dataset.furnitureMaterial});return;}
       if(id==='duplicate-furniture'){
-        const f=l.furniture.find(f=>f.id===selection?.id),copy={...f,id:M.uid(),x:f.x+f.width+100};selection={kind:'furniture',id:copy.id};mutate(()=>l.furniture.push(copy));return;
+        const f=l.furniture.find(f=>f.id===selection?.id),copy={...f,id:M.uid(),x:f.x+f.width+100};close();selection={kind:'furniture',id:copy.id};mutate(()=>l.furniture.push(copy));return;
       }
-      if(id==='delete-furniture'){const id=selection.id;selection=null;mutate(()=>M.removeElement(l,id));return;}
+      if(id==='delete-furniture'){deleteSelection();return;}
       if(b.dataset.material){const k=b.dataset.material;if(selection.kind==='floor'&&I.floorFinish(l,selection.id).material===k)return;finish(selection.kind==='floor'?{material:k,color:I.FLOOR_PRESETS[k].color,scale:I.FLOOR_PRESETS[k].scale}:{material:k});return;}
       if(b.dataset.color){finish({color:b.dataset.color});return;}
-      if(b.dataset.opening){const op=l.openings.find(o=>o.id===b.dataset.opening);select(op.kind,op.id);return;}
-      if(id==='new-cutout'){const next=M.defaultCutout(l,w);if(!next)throw Error('No free space for a cutout on this wall.');selection={kind:'cutout',id:next.id};mutate(()=>l.openings.push(next));return;}
-      if(id==='delete-cutout'){const deleted=o.id;close();mutate(()=>M.removeElement(l,deleted));}
+      if(b.dataset.opening){const op=l.openings.find(o=>o.id===b.dataset.opening);select(op.kind,op.id,undefined,true);return;}
+      if(id==='new-cutout'){const next=M.defaultCutout(l,w);if(!next)throw Error('No free space for a cutout on this wall.');close();selection={kind:'cutout',id:next.id};mutate(()=>l.openings.push(next));return;}
+      if(id==='delete-cutout')deleteSelection();
     }catch(error){toast(error.message);render();}
   });
-  $('#design-close').onclick=close;
+  $('#design-close').onclick=()=>{close();render();};
+  $('#three-quick-delete').onclick=deleteSelection;
   $('#furniture-catalog').onclick=showCatalog;
-  function showProperties(){catalogOpen=false;selection=null;open();render();}
-  return {render,pick,close,editElevation,showProperties,moveFurniture};
+  function showProperties(){if(panel.classList.contains('open')&&!catalogOpen){close();render();return;}catalogOpen=false;open();render();}
+  return {render,pick,close,reset,editElevation,showProperties,moveFurniture};
 }

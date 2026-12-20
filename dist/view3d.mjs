@@ -1,3 +1,4 @@
+import {canDragSelection} from './interactions.mjs';
 import {furnitureLayer} from './furniture-view.mjs';
 import {snapFurniture,collisions} from './furniture.mjs';
 import {at,angle,openingElevation} from './model.mjs';
@@ -11,6 +12,10 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const furniture=furnitureLayer(THREE,scene);
+  const selectMat=new THREE.LineBasicMaterial({color:0x00b6a1,depthTest:false,transparent:true,opacity:.9});
+  const selectionBox=new THREE.BoxGeometry(1,1,1),selectionEdges=new THREE.EdgesGeometry(selectionBox);selectionBox.dispose();
+  const outline=new THREE.LineSegments(selectionEdges,selectMat);outline.visible=false;outline.renderOrder=101;scene.add(outline);
+  let specialOutline=null,outlineKey='';
   scene.background=new THREE.Color('#e8eff1');
   const camera=new THREE.PerspectiveCamera(42,1,.05,100);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
@@ -18,7 +23,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.setClearColor(0xe8eff1);
   renderer.domElement.tabIndex=0;
-  renderer.domElement.setAttribute('aria-label','Interactive 3D interior editor. Tap a floor or wall to select. Drag to orbit; pinch or scroll to zoom.');
+  renderer.domElement.setAttribute('aria-label','Interactive 3D interior editor. Tap to select, then drag selected movable objects. Drag elsewhere to orbit; pinch or scroll to zoom.');
   host.replaceChildren(renderer.domElement);
   const controls=new OrbitControls(camera,renderer.domElement);
   controls.enableDamping=false;
@@ -56,7 +61,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   controls.addEventListener('change',render);
   function resize(){if(!active)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
   const ro=new ResizeObserver(resize);ro.observe(host);
-  function clear(){pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
+  function clear(){outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
     if(!last)return;
     const halfY=extent*.60,vertical=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),distance=halfY/(vertical*Math.min(1,aspect))*1.12;
@@ -132,16 +137,29 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
     // Reference grid, not a calculated floor polygon.
     const grid=new THREE.GridHelper(Math.max(4,Math.ceil(extent*1.6)),Math.min(40,Math.max(4,Math.ceil(extent*1.6))),0x80969c,0xb7c5c8);
     grid.position.y=-.14;modelGroup.add(grid);
-    syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap a surface or opening to edit':'Add furniture or return to 2D to draw walls');
+    syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap to select · drag elsewhere to orbit':'Add furniture or return to 2D to draw walls');
   }
   function syncFurniture(level){
     furniture.sync(level.furniture||[],last.origin);
     extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
     render();
   }
+  function clearSpecial(){if(specialOutline){specialOutline.geometry.dispose();scene.remove(specialOutline);specialOutline=null;}}
+  function selectionOutline(sel){
+    const key=lastKey+'|'+(sel?.kind??'')+'|'+(sel?.id??'');if(key===outlineKey)return;outlineKey=key;
+    clearSpecial();outline.visible=false;if(!sel||!last||sel.kind==='furniture')return;
+    const {origin}=last,l=currentLevel,obj=sel.kind==='floor'?detectRooms(l).find(r=>r.id===sel.id):[...l.walls,...l.columns,...l.openings].find(o=>o.id===sel.id);
+    if(!obj)return;
+    const box=(x,y,z,w,h,d,r)=>{outline.position.set((x-origin.x)/1000,y/1000,(z-origin.z)/1000);outline.scale.set((w+8)/1000,(h+8)/1000,(d+8)/1000);outline.rotation.set(0,r,0);outline.visible=true;};
+    if(sel.kind==='wall'){const p=at(obj,Math.hypot(obj.b.x-obj.a.x,obj.b.y-obj.a.y)/2);box(p.x,obj.height/2,p.y,Math.hypot(obj.b.x-obj.a.x,obj.b.y-obj.a.y),obj.height,obj.thickness,-angle(obj));}
+    else if(sel.kind==='column')box(obj.x,obj.height/2,obj.y,obj.width,obj.height,obj.depth,-obj.rotation*Math.PI/180);
+    else if(sel.kind==='floor'){const points=obj.points.map(p=>new THREE.Vector3((p.x-origin.x)/1000,.014,(p.y-origin.z)/1000));specialOutline=new THREE.LineLoop(new THREE.BufferGeometry().setFromPoints(points),selectMat);}
+    else if(proxies.has(obj.id)){const proxy=proxies.get(obj.id);specialOutline=new THREE.LineSegments(new THREE.EdgesGeometry(proxy.geometry),selectMat);specialOutline.position.copy(proxy.position);specialOutline.rotation.copy(proxy.rotation);}
+    if(specialOutline){specialOutline.renderOrder=101;scene.add(specialOutline);}
+  }
   function highlight(sel){
     furniture.highlight(sel?.kind==='furniture'?sel.id:null);
-    selection=sel;for(const mesh of pickables){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    selection=sel;selectionOutline(sel);for(const mesh of pickables){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
       if(mesh.userData.kind==='wall'){for(let i=4;i<6;i++)mats[i].emissive.set(sel?.kind==='wall'&&sel.id===mesh.userData.id&&sel.side===(i===4?'left':'right')?0x123b35:0x000000);}
       else if(mesh.userData.kind==='column')mats[0].emissive.set(sel?.kind==='column'&&sel.id===mesh.userData.id?0x173c30:0x000000);
       else if(mesh.userData.kind==='floor')mats[0].emissive.set(sel?.kind==='floor'&&sel.id===mesh.userData.id?0x173c30:0x000000);
@@ -156,37 +174,35 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   }
   function stopFurniture(cancel=false){
     if(!furnitureDrag)return;
-    const d=furnitureDrag;furnitureDrag=null;controls.enabled=active;
-    if(canvas.hasPointerCapture(d.pid))canvas.releasePointerCapture(d.pid);
+    const d=furnitureDrag;furnitureDrag=null;
     const o=currentLevel.furniture.find(o=>o.id===d.id);if(o)furniture.preview(o,last.origin);
     if(!cancel){if(d.moved)onFurnitureMove?.(d.id,d.next);else onPick?.({kind:'furniture',id:d.id});}
-    status?.('Tap furniture or a surface to edit');render();
+    status?.('Tap to select · drag elsewhere to orbit');render();
   }
   function stopDrag(cancel=false){
     if(!openingDrag)return;const d=openingDrag;openingDrag=null;
-    if(canvas.hasPointerCapture(d.pid))canvas.releasePointerCapture(d.pid);
-    controls.enabled=active;
-    const mesh=proxies.get(d.id);if(mesh){mesh.position.y=d.start/1000;mesh.material.opacity=.23;mesh.material.depthTest=true;}
+    
+    const mesh=proxies.get(d.id);if(mesh){mesh.position.y=d.start/1000;mesh.material.opacity=.23;mesh.material.depthTest=true;if(specialOutline)specialOutline.position.y=d.start/1000;}
     if(!cancel&&d.moved&&d.next!==d.start)onElevation?.(d.id,d.next);else render();
   }
   // Capture before OrbitControls only when the user drags an already selected opening.
   canvas.addEventListener('pointerdown',e=>{
     if(!active)return;
-    if(openingDrag){stopDrag(true);return;}if(furnitureDrag){stopFurniture(true);return;}
+    if(openingDrag)stopDrag(true);if(furnitureDrag)stopFurniture(true);
     const hit=e.button===0?hitAt(e):null,kind=hit?.object.userData.kind,id=hit?.object.userData.id;
-    if(!pointers.size&&kind==='furniture'&&id){
+    if(!pointers.size&&kind==='furniture'&&canDragSelection(selection,{kind,id})&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
       const o=currentLevel.furniture.find(o=>o.id===id);
       if(o){const plane=new THREE.Plane(new THREE.Vector3(0,1,0),-hit.point.y),point=ray.ray.intersectPlane(plane,new THREE.Vector3());
-        if(point){e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;canvas.setPointerCapture(e.pointerId);
+        if(point){pointers.add(e.pointerId);tap=null;
           furnitureDrag={pid:e.pointerId,id,plane,startX:e.clientX,startY:e.clientY,point,original:{...o},next:{x:o.x,y:o.y},moved:false};return;}
       }
     }
-    if(!pointers.size&&id&&selection?.id===id&&['window','cutout'].includes(kind)){
+    if(!pointers.size&&canDragSelection(selection,{kind,id})&&['window','cutout'].includes(kind)&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey){
       const mesh=proxies.get(id),o=currentLevel.openings.find(o=>o.id===id);
       if(mesh&&o){
         const center=mesh.position.clone().add(new THREE.Vector3(0,o.height/2000,0)),a=center.clone().project(camera),b=center.clone().add(new THREE.Vector3(0,1,0)).project(camera),rect=canvas.getBoundingClientRect();
         const dx=(b.x-a.x)*rect.width/2,dy=-(b.y-a.y)*rect.height/2,den=dx*dx+dy*dy;
-        if(den>16){e.preventDefault();e.stopImmediatePropagation();controls.enabled=false;canvas.setPointerCapture(e.pointerId);
+        if(den>16){pointers.add(e.pointerId);tap=null;
           openingDrag={pid:e.pointerId,id,start:o.sill,next:o.sill,x:e.clientX,y:e.clientY,dx,dy,den,moved:false};return;}
       }
     }
@@ -206,15 +222,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
     const d=openingDrag;
     if(d&&d.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();const x=e.clientX-d.x,y=e.clientY-d.y;if(Math.hypot(x,y)>5)d.moved=true;if(!d.moved)return;
       const next=openingElevation(currentLevel,d.id,d.start+1000*(x*d.dx+y*d.dy)/d.den,getSnap?.()??0);
-      if(next){d.next=next.sill;const mesh=proxies.get(d.id);mesh.position.y=d.next/1000;mesh.material.opacity=.45;mesh.material.depthTest=false;render();}return;
+      if(next){d.next=next.sill;const mesh=proxies.get(d.id);mesh.position.y=d.next/1000;if(specialOutline)specialOutline.position.y=d.next/1000;mesh.material.opacity=.45;mesh.material.depthTest=false;render();}return;
     }
     if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;
   },true);
   canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);tap=null;if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);},true);
   canvas.addEventListener('lostpointercapture',e=>{if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);});
   canvas.addEventListener('pointerup',e=>{
-    if(furnitureDrag?.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();stopFurniture();return;}
-    if(openingDrag?.pid===e.pointerId){e.preventDefault();e.stopImmediatePropagation();stopDrag();return;}
+    if(furnitureDrag?.pid===e.pointerId){pointers.delete(e.pointerId);stopFurniture();return;}
+    if(openingDrag?.pid===e.pointerId){pointers.delete(e.pointerId);stopDrag();return;}
     pointers.delete(e.pointerId);if(!active||!tap||tap.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8;tap=null;if(moved)return;
     const hit=hitAt(e),data=hit?.object.userData;if(!data||data.kind==='occluder'){onPick?.(null);return;}
     onPick?.({...data,side:data.kind==='wall'?(hit.face?.normal.z<0?'right':'left'):undefined});
@@ -224,6 +240,6 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
-  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
+  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
   return {model,reset,zoom,show,hide,dispose,highlight};
 }

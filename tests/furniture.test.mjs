@@ -70,3 +70,14 @@ test('mount-compatible countertop insertion and intentional fixture overlap',()=
  assert.ok(F.collisions(l,{...sink,id:'other'}).includes('furniture'));
  const tap=make('tap-kitchen',0,0,'tap');assert.deepEqual(F.collisions(l,tap),[]);
 });
+
+test('selection outline is non-pickable, follows preview transforms and survives mesh refresh',()=>{
+ const scene=new THREE.Scene(),layer=furnitureLayer(THREE,scene),o={...make('bed-double'),material:'paint'},origin={x:0,z:0};
+ layer.sync([o],origin);
+ const cue=()=>layer.pickables()[0].parent.children.find(n=>n.isLineSegments);
+ assert.equal(cue().visible,false);layer.highlight(o.id);assert.equal(cue().visible,true);
+ assert.ok(!layer.pickables().includes(cue()));
+ layer.preview({...o,x:500,y:200},origin);assert.equal(cue().parent.position.x,.5);
+ layer.sync([{...o,color:'#ff0000'}],origin);assert.equal(cue().visible,true);
+ layer.highlight(null);assert.equal(cue().visible,false);layer.dispose();
+});

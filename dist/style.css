@@ -172,3 +172,18 @@ dialog{border:1px solid var(--line);border-radius:14px;max-width:min(460px,calc(
 .quick-delete[hidden]{display:none!important}
 @media(max-width:900px){.quick-delete{font-size:12px;min-height:44px;padding:0 8px}.canvas-selection-actions .inspector-toggle{min-height:44px}.canvas-selection-actions{gap:5px}}
 @media(max-width:360px){.quick-delete #quick-delete-label{font-size:0}.quick-delete #quick-delete-label:after{content:'Delete';font-size:12px}}
+
+/* Phase 4.2: selection and inspector openness are independent in both views. */
+#inspector:not(.open){display:none}
+#inspector-toggle,.close-inspector{display:flex}
+#inspector-toggle[aria-expanded=true],#three-properties[aria-expanded=true]{background:var(--pale);color:var(--accent-dark)}
+@media(min-width:901px){
+  #app:not(.is-3d) .workspace:has(>#inspector:not(.open)){grid-template-columns:208px minmax(0,1fr)}
+}
+@media(min-width:901px) and (max-width:1050px){
+  #app:not(.is-3d) .workspace:has(>#inspector:not(.open)){grid-template-columns:175px minmax(0,1fr)}
+}
+#three-quick-delete{color:#a74036;background:#fff3f1;border:1px solid #efc4bf}
+#three-quick-delete[hidden]{display:none!important}
+#three-selected[hidden]{display:none!important}
+#three-selected{display:block;color:var(--accent-dark);font-weight:700;font-size:12px;margin-top:5px}
