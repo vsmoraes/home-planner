@@ -1,6 +1,6 @@
 {
   "name": "custom-home",
-  "version": "0.4.0",
+  "version": "0.4.1",
   "private": true,
   "type": "module",
   "description": "Mobile-first scale-accurate floor plan editor",
@@ -8,8 +8,9 @@
     "test": "node --test",
     "start": "python3 -m http.server 8080 --directory dist",
     "prepare:vendor": "node scripts/prepare-vendor.mjs",
-    "prestart": "npm run prepare:vendor",
-    "build": "npm test && npm run prepare:vendor"
+    "prestart": "npm run prepare:vendor && npm run prepare:catalog",
+    "build": "npm test && npm run prepare:vendor && npm run prepare:catalog",
+    "prepare:catalog": "node scripts/prepare-catalog.mjs"
   },
   "engines": {
     "node": ">=18"

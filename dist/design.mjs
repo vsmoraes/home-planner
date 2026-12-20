@@ -52,7 +52,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const l=level(),b=M.bounds(l),all=rooms(),preferred=({'Home office':'office','Living room':'living','Dining room':'dining','Bathroom':'bath','Bedroom':'bedroom','Kitchen':'kitchen','Laundry':'laundry'})[product.category]||'living';
     const matching=all.filter(r=>r.name.toLowerCase().includes(preferred));
     const pos=F.findPlacement(l,product,[...matching,...all.filter(r=>!matching.includes(r))],{x:b.x+b.width/2,y:b.y+b.height/2},snap()?grid():0);
-    const o=F.createFurniture(product,pos.x,pos.y,M.uid());catalogOpen=false;selection={kind:'furniture',id:o.id};
+    const o={...F.createFurniture(product,pos.x,pos.y,M.uid()),...pos};catalogOpen=false;selection={kind:'furniture',id:o.id};
     mutate(()=>l.furniture.push(o));open();render();
   }
   function moveFurniture(id,pos){
@@ -65,15 +65,15 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   function furnitureProperties(o){
     const p=F.getProduct(o.product),warning=F.collisions(level(),o),maps={wood:'oak',fabric:'carpet',leather:'paint',metal:'satin',glass:'satin',stone:'marble',ceramic:'satin',plastic:'paint',paint:'paint'};
     const swatches='<div class="swatch-grid" role="group" aria-label="Furniture material">'+Object.entries(F.FURNITURE_MATERIALS).map(([k,name])=>'<button class="material-swatch" data-furniture-material="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(o.material===k)+'"><img alt="" src="'+thumbnail(maps[k],o.color)+'"></button>').join('')+'</div>';
-    return '<div class="property-section furniture-summary"><img alt="" src="'+furnitureThumbnail(p)+'"><div><strong>'+esc(p.category)+'</strong><p class="property-description">Drag to move · use sliders for precise placement.</p></div></div>'+
+    return '<div class="property-section furniture-summary"><img alt="" src="'+furnitureThumbnail(p)+'"><div><strong>'+esc(F.mountingLabel(p))+'</strong><p class="property-description">Drag to move · use sliders for precise placement.</p></div></div>'+
       ('<p class="collision-warning" role="status" '+(warning.length?'':'hidden')+'>Possible overlap: '+warning.join(', ')+'. Check spacing.</p>')+
-      section('Dimensions',dim('furniture-width','Width',o.width)+dim('furniture-depth','Depth',o.depth)+dim('furniture-height','Height',o.height))+
-      section('Placement',dim('furniture-x','Centre X',o.x)+dim('furniture-y','Centre Y',o.y)+dim('furniture-elevation','Elevation',o.elevation)+field('furniture-rotation','Rotation (°)',o.rotation))+
+      section('Fixed dimensions',desc([o.width,o.depth,o.height].map(v=>M.formatDistance(v,unit())).join(' × ')+' (W × D × H)'))+
+      section('Placement',dim('furniture-x','Centre X',o.x)+dim('furniture-y','Centre Y',o.y)+(F.canElevate(o)?dim('furniture-elevation','Elevation',o.elevation):desc(o.elevation===0?'Floor-standing · elevation locked':'Existing elevation preserved · fixed mounting'))+field('furniture-rotation','Rotation (°)',o.rotation))+
       section('Color',colors('furniture-color',o.color))+section('Material',swatches)+section('Actions',btn('duplicate-furniture','Duplicate','subtle')+btn('delete-furniture','Delete furniture','danger'));
   }
   function editFurniture(patch){
     const o=level().furniture.find(f=>f.id===selection?.id),next=o&&F.furniturePatch(o,patch);
-    if(!next)throw Error('Use positive sizes, a nonnegative elevation and valid positions.');
+    if(!next)throw Error('Use a valid position or elevation for this mounting type.');
     if(Object.keys(patch).some(k=>o[k]!==next[k]))mutate(()=>Object.assign(o,next));
   }
   function render(){
@@ -120,7 +120,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
       if(e.target.dataset.field){updateProjectField(e.target.dataset.field,e.target.value,e.target.dataset.sliderCanonical===undefined?undefined:Number(e.target.dataset.sliderCanonical));return;}
       if(id==='furniture-category'){category=e.target.value;render();}
       else if(id==='furniture-rotation')editFurniture({rotation:number(id)});
-      else if(/^furniture-(width|depth|height|x|y|elevation)$/.test(id))editFurniture({[id.split('-')[1]]:getDim(id)});
+      else if(/^furniture-(x|y|elevation)$/.test(id))editFurniture({[id.split('-')[1]]:getDim(id)});
       else if(id==='wall-side'){selection.side=e.target.value;render();}
       else if(id==='finish-room'){const l=level(),r=rooms().find(r=>r.id===e.target.value),w=l.walls.find(w=>w.id===selection.id);if(r)mutate(()=>r.walls.forEach(({wallId,side})=>I.setWallFinish(l.walls.find(w=>w.id===wallId),side,I.wallFinish(w,selection.side))));}
       else if(id==='opening-sill')editOpening({sill:getDim(id)});

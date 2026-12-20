@@ -166,3 +166,9 @@ dialog{border:1px solid var(--line);border-radius:14px;max-width:min(460px,calc(
 .collision-warning{margin:12px 15px;padding:10px;background:#fff4db;color:#795314;border:1px solid #e8cf99;border-radius:8px;font-size:12px;line-height:1.5}
 @media(max-width:900px){.three-actions{gap:4px}.three-actions .button{min-height:44px}.catalog-item strong{font-size:13px}}
 .collision-warning[hidden]{display:none!important}
+/* Direct 2D selection action: always available without opening the inspector. */
+.canvas-selection-actions{display:flex;align-items:center;gap:7px;min-width:0}
+.quick-delete{color:#a74036;background:#fff3f1;border-color:#efc4bf;min-height:44px}
+.quick-delete[hidden]{display:none!important}
+@media(max-width:900px){.quick-delete{font-size:12px;min-height:44px;padding:0 8px}.canvas-selection-actions .inspector-toggle{min-height:44px}.canvas-selection-actions{gap:5px}}
+@media(max-width:360px){.quick-delete #quick-delete-label{font-size:0}.quick-delete #quick-delete-label:after{content:'Delete';font-size:12px}}

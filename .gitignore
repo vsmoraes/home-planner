@@ -5,3 +5,6 @@ node_modules/
 
 # Generated from the pinned npm dependency
 dist/vendor/
+
+# Generated from the shared catalog geometry
+dist/catalog/

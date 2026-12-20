@@ -116,3 +116,23 @@ Metric/Imperial is shown only in Project Properties, not when an object or drawi
 ## Phase 4 — Furniture and appliances
 
 Open **+ Furniture** in 3D. Search 57 original, dimensioned catalog items across bedroom, kitchen, living room, dining room, home office, bathroom, laundry, lighting and decoration. Thumbnails are generated locally from the same procedural model parts; these are generic furniture designs, not manufacturer-specific product files or official IKEA models. Select an item to add it at a suggested location, then drag it on the horizontal plane with mouse/touch or use the paired exact numeric and slider controls for size, X/Y position, rotation and elevation. Color and material swatches, duplicate and delete are contextual. The project snap preference controls grid and nearby-edge snapping. Conservative rotated-envelope collision notices include walls, columns and furniture, and respect elevation and rectangular opening gaps. Notices are advisory and do not prevent intentional overlap. Furniture is read-only in 2D and appears as rotated, correctly sized footprints in SVG exports too. Geometry is shared and scale transforms do not rebuild walls/floors; furniture appearance changes update only the affected item. Each placement, completed drag or slider gesture is one undoable change; JSON autosave retains furniture with backward compatibility for older empty plans.
+
+### Phase 4.1 – fixed-size furniture and improved fixtures
+
+The catalog now contains 83 items, with distinct standard-size variants, dedicated
+sanitaryware, sinks, mixers, showers and vanities. Product dimensions are fixed
+after placement; existing saved dimensions and any legacy elevations are retained
+rather than silently rescaled. Only non-floor mounting types expose elevation.
+New floor-standing items are anchored to zero elevation. New wall fixtures try
+a wall face, countertop/inset fixtures try compatible existing hosts, and warnings
+distinguish intentional fixture overlap from unrelated collisions. This is a
+visual planning aid, not plumbing or installation validation.
+
+Previews are local PNGs baked from shared Three.js geometry using a software depth
+buffer and studio lighting. They depict original generic real-world furniture
+forms, not retailer photographs. Run `npm run build` to bake these previews as
+well as the pinned Three.js vendor files. No third-party image URLs are required.
+
+Select a wall, door, window, column, label or measurement in the 2D plan to reveal
+the canvas Delete action. Deleting a wall also removes its attached openings;
+undo restores them in a single action. Furniture remains read-only in 2D.

@@ -8,8 +8,8 @@ import {sceneKey} from '../dist/surfaces.mjs';
 import {sceneGeometry} from '../dist/geometry3d.mjs';
 import {detectRooms} from '../dist/interior.mjs';
 const make=(id,x=0,y=0,key='f')=>F.createFurniture(F.getProduct(id),x,y,key);
-test('57 catalog items cover nine categories, searchable and distinct original models within editable bounds',()=>{
- assert.equal(F.CATALOG.length,57);assert.equal(F.CATEGORIES.length,9);assert.equal(new Set(F.CATALOG.map(p=>p.id)).size,57);
+test('83 catalog items cover nine categories, searchable and distinct original models within editable bounds',()=>{
+ assert.equal(F.CATALOG.length,83);assert.equal(F.CATEGORIES.length,9);assert.equal(new Set(F.CATALOG.map(p=>p.id)).size,83);
  assert.ok(F.searchCatalog('oven','Kitchen').length>0);assert.equal(F.searchCatalog('oven','Bedroom').length,0);
  assert.ok(new Set(F.CATALOG.map(p=>p.shape)).size>25);
  for(const p of F.CATALOG){assert.ok(F.validFurniture(make(p.id)));const parts=F.furnitureParts(p.shape);assert.ok(parts.length>0);
@@ -20,7 +20,7 @@ test('furniture serialization, validation, identifiers, removal and backwards co
  const p=M.sample(),l=p.levels[0];delete l.furniture;assert.deepEqual(M.validateProject(p).levels[0].furniture,[]);
  l.furniture=[make('bed-double',1000,1500,'a')];assert.deepEqual(M.validateProject(JSON.parse(JSON.stringify(p))),p);
  const f=l.furniture[0];assert.equal(M.findElement(l,f.id),f);
- assert.equal(F.furniturePatch(f,{width:-1}),null);assert.equal(F.furniturePatch(f,{elevation:-1}),null);assert.ok(F.furniturePatch(f,{rotation:45,elevation:900,width:1800}));
+ assert.equal(F.furniturePatch(f,{width:-1}),null);assert.equal(F.furniturePatch(f,{elevation:-1}),null);assert.ok(F.furniturePatch(f,{rotation:45}));assert.equal(F.furniturePatch(f,{elevation:900}),null);assert.equal(F.furniturePatch(f,{width:1800}),null);
  const invalid=M.clone(p);invalid.levels[0].furniture[0].color='bad';assert.throws(()=>M.validateProject(invalid));
  const duplicate=M.clone(p);duplicate.levels[0].furniture.push({...f});assert.throws(()=>M.validateProject(duplicate));
  M.removeElement(l,f.id);assert.equal(l.furniture.length,0);
@@ -50,4 +50,23 @@ test('Three.js furniture layer reuses meshes for transforms and recreates only c
  layer.sync([{...o,x:1000,rotation:90,width:2000}],{x:0,z:0});assert.equal(layer.pickables()[0],first);assert.equal(first.parent.position.x,1);assert.equal(first.parent.scale.x,2);
  layer.sync([{...o,color:'#ff0000'}],{x:0,z:0});assert.notEqual(layer.pickables()[0],first);
  layer.sync([],{x:0,z:0});assert.equal(layer.pickables().length,0);layer.dispose();
+});
+
+test('fixed size variants, mounting rules and backward-compatible legacy sizes',()=>{
+ const floor=make('toilet'),wall=make('toilet-wall'),sink=make('sink-single');
+ assert.equal(F.canElevate(floor),false);assert.equal(F.canElevate(wall),true);assert.equal(F.canElevate(sink),true);
+ assert.equal(F.furniturePatch(floor,{elevation:100}),null);
+ assert.equal(F.furniturePatch(wall,{elevation:350}).elevation,350);
+ assert.equal(F.furniturePatch(sink,{width:600}),null);
+ const legacy={...floor,width:420,elevation:200};assert.ok(F.validFurniture(legacy));assert.equal(F.furniturePatch(legacy,{x:200}).width,420);
+ for(const id of ['sink-single','sink-double','tap-kitchen','tap-basin','basin-wall','bidet','shower-system','shower-tray','bath-freestanding','vanity-floating'])assert.ok(F.getProduct(id),id);
+ assert.ok(F.searchCatalog('faucet').length>=3);assert.ok(F.searchCatalog('sink').length>=5);
+});
+test('mount-compatible countertop insertion and intentional fixture overlap',()=>{
+ const l=M.blank().levels[0],host=make('cabinet-base',0,0,'host');l.furniture=[host];
+ const p=F.getProduct('sink-single'),pos=F.findPlacement(l,p,[],{x:1000,y:1000},0),sink={...make(p.id,0,0,'sink'),...pos};
+ assert.equal(sink.elevation,700);assert.deepEqual(F.collisions(l,sink),[]);
+ l.furniture.push(sink);
+ assert.ok(F.collisions(l,{...sink,id:'other'}).includes('furniture'));
+ const tap=make('tap-kitchen',0,0,'tap');assert.deepEqual(F.collisions(l,tap),[]);
 });

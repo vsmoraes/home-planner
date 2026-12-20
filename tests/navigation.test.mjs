@@ -44,3 +44,11 @@ test('measurement choices are restricted to project inspector context and elevat
  assert.doesNotMatch(design,/raise-opening|lower-opening/);
  assert.match(app,/sliderMarkup\(/);assert.match(design,/sliderMarkup\(/);
 });
+
+test('2D selected-element deletion is visible directly on the canvas and undoable',()=>{
+ const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
+ assert.match(html,/id="quick-delete"[^>]*hidden/);
+ assert.match(app,/\$\('#quick-delete'\).hidden=!obj/);
+ assert.match(app,/\$\('#quick-delete'\).onclick=deleteSelected/);
+ assert.match(app,/function deleteSelected\(\).*mutate\(\(\)=>\{M\.removeElement/);
+});
