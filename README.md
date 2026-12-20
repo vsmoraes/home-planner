@@ -150,3 +150,21 @@ preview displays length, angle and thickness and does not change the saved model
 until release. Tap-to-tap drawing remains available. Cancelled gestures do not
 commit. New 2D elements automatically select themselves and return to Select,
 with the inspector closed.
+
+### Phase 4.3 – navigation and cutaway view
+
+The Home Planner header and browser title use the product name. Properties
+buttons display the active context (project, tool, or selected element type).
+In 2D, Shift + drag in Select pans the view without changing the model; Shift
+while drawing still locks the wall angle. Zoom uses - and +, with fit retained.
+
+The 3D Object catalog is always available on the left on desktop. On mobile,
+choose a category in the bottom tool strip or tap Add objects to expand the
+searchable horizontal catalog. Placement closes the mobile tray and selects the
+new object without opening its properties. All 83 catalog items remain available.
+
+Automatic cutaway hides foreground walls and their attached openings in angled
+views, restores walls as the camera orbits, and keeps the selected host visible
+for editing. Near-vertical views show the complete plan. Use the wall icon next
+to the 3D navigation controls to disable cutaway. This affects rendering and
+picking only, not saved geometry, finishes, or history.

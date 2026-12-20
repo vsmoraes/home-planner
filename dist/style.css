@@ -187,3 +187,60 @@ dialog{border:1px solid var(--line);border-radius:14px;max-width:min(460px,calc(
 #three-quick-delete[hidden]{display:none!important}
 #three-selected[hidden]{display:none!important}
 #three-selected{display:block;color:var(--accent-dark);font-weight:700;font-size:12px;margin-top:5px}
+
+/* Phase 4.3: catalog lives in the same workspace position as drawing tools. */
+.object-panel[hidden]{display:none!important}
+.object-panel{min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border-right:1px solid var(--line);overflow:hidden;z-index:3}
+.object-panel-heading{display:flex;align-items:center;justify-content:space-between;padding:15px 12px 8px;gap:8px}
+.object-panel-heading .button{min-height:40px}
+.object-categories{display:flex;flex-wrap:wrap;gap:4px;padding:4px 10px 10px}
+.object-categories .tool{min-height:38px;font-size:12px;padding:6px 9px;border:1px solid var(--line);white-space:nowrap;justify-content:center}
+.object-catalog{min-height:0;overflow:auto;overscroll-behavior:contain}
+.object-catalog .catalog-tools{padding:10px 12px;gap:6px}
+.object-catalog .catalog-tools>input{min-height:40px}
+.object-catalog .furniture-grid{padding:8px 10px}
+#three-properties,#inspector-toggle{white-space:normal;text-align:center;line-height:1.2}
+@media(min-width:901px){
+  #app.is-3d .workspace{display:grid;grid-template-columns:258px minmax(0,1fr)}
+  .object-panel-heading #furniture-catalog{display:none}
+  .object-catalog{flex:1}
+}
+@media(max-width:900px){
+  #app.is-3d .workspace{flex-direction:column-reverse}
+  .object-panel{flex:none;border:0;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+  .object-panel-heading{padding:4px 8px;order:1}
+  .object-panel-heading .eyebrow{display:none}
+  .object-panel-heading .button{width:100%;min-height:40px}
+  .object-categories{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding:4px 8px 6px;order:2}
+  .object-categories .tool{flex:0 0 auto;min-height:44px;font-size:12px}
+  .object-catalog{display:none;order:0}
+  .catalog-open .object-catalog{display:block;max-height:34dvh}
+  .object-catalog .catalog-tools{display:flex;flex-direction:row;align-items:center;padding:6px 8px}
+  .object-catalog .catalog-tools>label{display:none}
+  .object-catalog .catalog-tools>input{min-width:0;flex:1}
+  .object-catalog .catalog-count{white-space:nowrap}
+  .object-catalog .furniture-grid{display:flex;overflow-x:auto;gap:8px;padding:6px 8px 9px}
+  .object-catalog .catalog-item{flex:0 0 106px;min-height:100px}
+  .three-bottom{bottom:8px}
+  .view3d.design-open .three-bottom{bottom:8px}
+  .three-controls .icon-square{width:36px}
+  .three-card{max-width:48%}
+  .three-top{gap:4px;left:8px;right:8px}
+  .three-actions{max-width:52%}
+  #three-properties{font-size:12px}
+}
+@media(max-width:600px){
+  #quick-delete #quick-delete-label{display:none}
+  #quick-delete{width:44px;padding:0;justify-content:center}
+  #inspector-toggle{font-size:12px;padding:0 7px;max-width:145px}
+  .canvas-top{gap:4px}
+  .canvas-selection-actions{flex-shrink:0}
+  .three-controls .icon-square{width:33px;min-height:44px}
+  .three-controls .zoom-separator{margin:0}
+  .three-bottom .navigation-controls{gap:4px}
+  .three-bottom .navigation-controls .view-switch button{min-width:40px}
+}
+@media(max-height:500px) and (max-width:900px){
+  .catalog-open .object-catalog{max-height:24dvh}
+}
+@media print{.object-panel{display:none!important}}

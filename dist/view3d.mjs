@@ -1,3 +1,4 @@
+import {cutawayWalls,hiddenWalls} from './cutaway.mjs';
 import {canDragSelection} from './interactions.mjs';
 import {furnitureLayer} from './furniture-view.mjs';
 import {snapFurniture,collisions} from './furniture.mjs';
@@ -35,6 +36,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   controls.touches.TWO=THREE.TOUCH.DOLLY_PAN;
   controls.screenSpacePanning=true;
   controls.rotateSpeed=.75;
+  let cutaway=true,cutawayData=[],hidden=new Set();
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
   scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x82919a,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
@@ -55,13 +57,13 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
       const depth=camera.getWorldDirection(new THREE.Vector3()).dot(camera.position.clone().negate());
       const {near,far}=clipRange(extent,depth);
       if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
-      renderer.render(scene,camera);
+      updateCutaway();renderer.render(scene,camera);
     });
   }
   controls.addEventListener('change',render);
   function resize(){if(!active)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
   const ro=new ResizeObserver(resize);ro.observe(host);
-  function clear(){outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
+  function clear(){cutawayData=[];hidden=new Set();outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
     if(!last)return;
     const halfY=extent*.60,vertical=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),distance=halfY/(vertical*Math.min(1,aspect))*1.12;
@@ -82,7 +84,9 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
     if(key===lastKey){syncFurniture(level);if(!preserveCamera)reset();highlight(selection);return;}
     clear();lastKey=key;last=sceneGeometry(level);const {geometry,bounds:b,origin,height}=last;
     extent=Math.max(2,Math.hypot(b.width,b.height,height)/1000);
-    const surfaces=exposedBoxFaces(geometry);
+    const rooms=detectRooms(level),surfaces=exposedBoxFaces(geometry);
+    cutawayData=cutawayWalls(level.walls,rooms,origin);
+    const hosts=new Map(level.openings.map(o=>[o.id,o.wallId]));
     function surfaceGeometry(faces){
       const geo=new THREE.BufferGeometry(),positions=[],normals=[],uvs=[];
       for(const f of faces){
@@ -107,13 +111,13 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
       }
       if(o.kind==='column'){const c=level.columns.find(c=>c.id===o.id),f=columnFinish(c);mat=finishMaterial(f,true,Math.max(o.width,o.depth)/1000,o.height/1000);}
       const mesh=new THREE.Mesh(geo,mat);
-      if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['column','door'].includes(o.kind))mesh.userData={kind:o.kind,id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};pickables.push(mesh);
+      if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['column','door'].includes(o.kind))mesh.userData={kind:o.kind,id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};mesh.userData.wallId=o.kind==='wall'?o.id:hosts.get(o.id);pickables.push(mesh);
       mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;
       modelGroup.add(mesh);
     };
     if(geometry.length){
       addBox({kind:'base',x:origin.x,z:origin.z,y:-85,width:b.width+300,height:130,depth:b.height+300,rotation:0});
-      for(const room of detectRooms(level)){
+      for(const room of rooms){
         const finish=floorFinish(level,room.id);
         const shape=new THREE.Shape(room.points.map(p=>new THREE.Vector2((p.x-origin.x)/1000,-(p.y-origin.z)/1000)));
         const geo=new THREE.ShapeGeometry(shape),pos=geo.attributes.position,uv=geo.attributes.uv,rad=finish.rotation*Math.PI/180,scale=finish.scale/1000;
@@ -131,7 +135,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
         const geo=new THREE.ShapeGeometry(shape),mat=new THREE.MeshBasicMaterial({color:0x13b4a1,transparent:true,opacity:0,depthWrite:false,side:THREE.DoubleSide});
         dynamic.push(mat);
         const mesh=new THREE.Mesh(geo,mat);mesh.visible=false;mesh.position.set((p.x-origin.x)/1000,o.sill/1000,(p.y-origin.z)/1000);mesh.rotation.y=-angle(w);
-        mesh.userData={kind:o.kind,id:o.id,proxy:true};modelGroup.add(mesh);pickables.push(mesh);proxies.set(o.id,mesh);
+        mesh.userData={kind:o.kind,id:o.id,proxy:true,wallId:o.wallId};modelGroup.add(mesh);pickables.push(mesh);proxies.set(o.id,mesh);
       }
     }
     // Reference grid, not a calculated floor polygon.
@@ -139,6 +143,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
     grid.position.y=-.14;modelGroup.add(grid);
     syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap to select · drag elsewhere to orbit':'Add furniture or return to 2D to draw walls');
   }
+  function updateCutaway(){
+    const keep=selection?.kind==='wall'?selection.id:currentLevel?.openings.find(o=>o.id===selection?.id)?.wallId;
+    hidden=hiddenWalls(cutawayData,camera.position.clone().sub(controls.target),{enabled:cutaway,keep});
+    for(const mesh of pickables){
+      const data=mesh.userData;
+      if(data.wallId)mesh.visible=!hidden.has(data.wallId)&&(!data.proxy||(selection?.id===data.id&&selection?.kind===data.kind));
+    }
+  }
+  function setCutaway(enabled){cutaway=!!enabled;render();}
   function syncFurniture(level){
     furniture.sync(level.furniture||[],last.origin);
     extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
@@ -170,7 +183,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   const canvas=renderer.domElement;
   function hitAt(e){
     const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();scene.updateMatrixWorld(true);ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
-    return ray.intersectObjects([...pickables,...furniture.pickables()],false)[0];
+    updateCutaway();return ray.intersectObjects([...pickables.filter(m=>!hidden.has(m.userData.wallId)),...furniture.pickables()],false)[0];
   }
   function stopFurniture(cancel=false){
     if(!furnitureDrag)return;
@@ -206,7 +219,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
           openingDrag={pid:e.pointerId,id,start:o.sill,next:o.sill,x:e.clientX,y:e.clientY,dx,dy,den,moved:false};return;}
       }
     }
-    pointers.add(e.pointerId);if(pointers.size===1&&e.button===0)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null;
+    pointers.add(e.pointerId);if(pointers.size===1&&e.button===0&&!e.shiftKey&&!e.ctrlKey&&!e.metaKey)tap={id:e.pointerId,x:e.clientX,y:e.clientY};else tap=null;
   },true);
   canvas.addEventListener('pointermove',e=>{
     const fd=furnitureDrag;
@@ -241,5 +254,5 @@ export async function makeViewer(host, {status,onPick,onElevation,getSnap,onFurn
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
   function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  return {model,reset,zoom,show,hide,dispose,highlight};
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway};
 }
