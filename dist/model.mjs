@@ -1,3 +1,4 @@
+import {wallPlacementError,openingAtJunction,wallPolygon,endCaps,junctionIntervals} from './wall-junctions.mjs';
 import {validFurniture,footprint} from './furniture.mjs';
 import {validWallFinish,validFloorFinish} from "./interior.mjs";
 /** Canonical project model. World coordinates and dimensions are millimetres. */
@@ -67,14 +68,16 @@ export function removeElement(l,id) {
 export function findElement(l,id) {
   return [...l.walls,...l.openings,...l.columns,...l.labels,...l.dimensions,...(l.furniture||[])].find(x=>x.id===id);
 }
-export function canReplaceWall(l,w) {
-  if(length(w)<50||!Number.isFinite(w.height)||w.height<=0||!Number.isFinite(w.thickness)||w.thickness<=0||w.thickness>length(w))return false;
-  const temp={...l,walls:l.walls.map(x=>x.id===w.id?w:x)};
-  return l.openings.filter(x=>x.wallId===w.id).every(o=>validOpening(temp,o));
+export function canPlaceWall(l,w) {
+  if(!Number.isFinite(length(w))||length(w)<50||!Number.isFinite(w.height)||w.height<=0||!Number.isFinite(w.thickness)||w.thickness<=0||w.thickness>length(w))return false;
+  const temp={...l,walls:[...l.walls.filter(x=>x.id!==w.id),w]};
+  return !wallPlacementError(l,w)&&l.openings.filter(x=>x.wallId===w.id).every(o=>validOpening(temp,o));
 }
+export const canReplaceWall=canPlaceWall;
+export function canPlaceOpening(l,o){const w=l.walls.find(x=>x.id===o.wallId);return validOpening(l,o)&&!openingAtJunction(w,o,l.walls);}
 export function bounds(l,{includeFurniture=true}={}) {
   const pts=[];
-  l.walls.forEach(w=>{const r=w.thickness/2;pts.push({x:Math.min(w.a.x,w.b.x)-r,y:Math.min(w.a.y,w.b.y)-r},{x:Math.max(w.a.x,w.b.x)+r,y:Math.max(w.a.y,w.b.y)+r});});
+  for(const w of l.walls){const [a,b]=endCaps(w,l.walls);pts.push(...wallPolygon(w,-a,length(w)+b));}
   l.columns.forEach(c=>{const r=Math.hypot(c.width,c.depth)/2;pts.push({x:c.x-r,y:c.y-r},{x:c.x+r,y:c.y+r});});
   if(includeFurniture)(l.furniture||[]).forEach(o=>pts.push(...footprint(o)));
   l.labels.forEach(c=>pts.push(c));
@@ -116,17 +119,17 @@ export function openingElevation(level,id,requested,snap=0){
 /** Geometry updates shared by contextual editors. Invalid changes do not mutate saved plans. */
 export function resizedOpening(level,id,patch){
   const o=level.openings.find(o=>o.id===id);if(!o)return null;
-  const next={...o,...patch};return validOpening(level,next)?next:null;
+  const next={...o,...patch};return canPlaceOpening(level,next)?next:null;
 }
 export function resizedColumn(c,patch){
   const next={...c,...patch};return ['width','depth','height'].every(k=>Number.isFinite(next[k])&&next[k]>0)?next:null;
 }
 /** Create a real cutout in the widest free horizontal segment of the selected wall. */
 export function defaultCutout(level,w){
-  const L=length(w),blocked=level.openings.filter(o=>o.wallId===w.id).map(o=>[Math.max(0,o.offset-o.width/2),Math.min(L,o.offset+o.width/2)]).sort((a,b)=>a[0]-b[0]);
+  const L=length(w),blocked=[...level.openings.filter(o=>o.wallId===w.id).map(o=>[Math.max(0,o.offset-o.width/2),Math.min(L,o.offset+o.width/2)]),...junctionIntervals(w,level.walls)].sort((a,b)=>a[0]-b[0]);
   let cursor=0,best=[0,0];for(const [a,b] of [...blocked,[L,L]]){if(a-cursor>best[1]-best[0])best=[cursor,a];cursor=Math.max(cursor,b);}
   const gap=best[1]-best[0];if(gap<50||w.height<50)return null;
   const width=Math.min(1200,gap*.8),height=Math.min(1000,w.height*.45);
   const o={id:uid(),kind:'cutout',wallId:w.id,offset:(best[0]+best[1])/2,width,height,sill:Math.min(900,w.height-height),shape:'rectangle'};
-  return validOpening(level,o)?o:null;
+  return canPlaceOpening(level,o)?o:null;
 }

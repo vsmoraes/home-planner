@@ -37,8 +37,8 @@ test('render face clipping preserves full opening geometry and original material
  const l=M.blank().levels[0],w=M.wall({x:0,y:0},{x:6000,y:0},200,2700);
  l.walls.push(w);l.openings.push({...M.createOpening(w,'cutout',2500,1000),sill:500,height:1200});
  const before=JSON.stringify(l),{geometry}=sceneGeometry(l),faces=exposedBoxFaces(geometry);
- near(areaOf(faces,4),6200*2700-1000*1200);
- near(areaOf(faces,5),6200*2700-1000*1200);
+ near(areaOf(faces,4),6000*2700-1000*1200);
+ near(areaOf(faces,5),6000*2700-1000*1200);
  assert.equal(JSON.stringify(l),before);
  for(const face of faces.flat())for(const {position,uv} of face.vertices){assert.ok(position.every(Number.isFinite));assert.ok(uv.every(x=>x>=-1e-6&&x<=1+1e-6));}
 });

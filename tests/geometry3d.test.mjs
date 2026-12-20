@@ -3,11 +3,11 @@ import assert from 'node:assert/strict';
 import * as M from '../dist/model.mjs';
 import {wallGeometry,sceneGeometry} from '../dist/geometry3d.mjs';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
-test('wall solid uses exact millimetre height, thickness and centreline caps',()=>{
+test('wall solid uses exact millimetre height, thickness and flush centreline ends',()=>{
  const w=M.wall({x:100,y:200},{x:4100,y:200},150,3100);
  const parts=wallGeometry(w,[]);const body=parts[0];
  close(body.x,2100);close(body.z,200);close(body.y,1550);close(body.width,4000);close(body.height,3100);close(body.depth,150);
- close(parts.reduce((v,p)=>v+p.width,0),4150);
+ close(parts.reduce((v,p)=>v+p.width,0),4000);
 });
 test('door and window apertures remove real wall volume at correct sill and head heights',()=>{
  const w=M.wall({x:0,y:0},{x:6000,y:0},200,2700);
@@ -16,7 +16,7 @@ test('door and window apertures remove real wall volume at correct sill and head
  const parts=wallGeometry(w,[door,win]);
  const solid=parts.filter(p=>p.kind==='wall');
  const volume=solid.reduce((sum,p)=>sum+p.width*p.height*p.depth,0);
- close(volume,(6200*2700-900*2100-1200*1200)*200);
+ close(volume,(6000*2700-900*2100-1200*1200)*200);
  assert.ok(solid.some(p=>p.x===4200&&p.y===450&&p.height===900));
  assert.ok(solid.some(p=>p.x===1500&&p.y===2400&&p.height===600));
  assert.equal(parts.filter(p=>p.kind==='glass').length,1);

@@ -33,7 +33,7 @@ test('cutout removes solid without window/door mesh, rejects overlaps, prevents 
  const o={kind:'cutout',id:M.uid(),wallId:w.id,offset:3000,width:1600,height:1000,sill:900,shape:'rectangle'};
  assert.ok(M.validOpening(l,o));l.openings.push(o);
  const parts=wallGeometry(w,l.openings);assert.ok(parts.every(p=>p.kind==='wall'));
- assert.ok(Math.abs(parts.reduce((v,p)=>v+p.width*p.height*p.depth,0)-((6000+150)*2700-1600*1000)*150)<1e-6);
+ assert.ok(Math.abs(parts.reduce((v,p)=>v+p.width*p.height*p.depth,0)-(6000*2700-1600*1000)*150)<1e-6);
  assert.equal(M.validOpening(l,M.createOpening(w,'window',3100,1200)),false);
  assert.equal(M.canReplaceWall(l,{...w,height:1800}),false);
  assert.deepEqual(M.validateProject(p),p);

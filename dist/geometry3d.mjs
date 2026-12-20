@@ -1,3 +1,4 @@
+import {endCaps} from './wall-junctions.mjs';
 /** Pure 3D geometry derived from the canonical millimetre model. Never mutates the plan. */
 import { at, angle, length, bounds } from './model.mjs';
 const EPS = 0.00001;
@@ -9,7 +10,7 @@ function wallBox(w,start,end,bottom,top,kind='wall',id=w.id,depth=w.thickness) {
   const p=at(w,(start+end)/2);
   return rectangle(kind,id,p.x,(bottom+top)/2,p.y,end-start,top-bottom,depth,-angle(w));
 }
-export function wallGeometry(w,openings) {
+export function wallGeometry(w,openings,walls=[w]) {
   const H=w.height,L=length(w),out=[],add=b=>{if(b)out.push(b);};
   const items=openings.filter(o=>o.wallId===w.id)
     .map(o=>({...o,start:Math.max(0,o.offset-o.width/2),end:Math.min(L,o.offset+o.width/2)}))
@@ -44,13 +45,14 @@ export function wallGeometry(w,openings) {
     cursor=end;
   }
   add(wallBox(w,cursor,L,0,H));
-  // Match the square endpoint caps drawn in the 2D editor.
-  add(wallBox(w,-w.thickness/2,0,0,H));
-  add(wallBox(w,L,L+w.thickness/2,0,H));
+  // Only connected corners need caps. Standalone walls have exact flush ends.
+  const [a,b]=endCaps(w,walls);
+  add(wallBox(w,-a,0,0,H));
+  add(wallBox(w,L,L+b,0,H));
   return out;
 }
 export function sceneGeometry(level) {
-  const geometry=level.walls.flatMap(w=>wallGeometry(w,level.openings));
+  const geometry=level.walls.flatMap(w=>wallGeometry(w,level.openings,level.walls));
   for(const c of level.columns)geometry.push(rectangle('column',c.id,c.x,c.height/2,c.y,c.width,c.height,c.depth,-c.rotation*Math.PI/180));
   const b=bounds(level,{includeFurniture:false}),height=Math.max(0,...geometry.map(o=>o.y+o.height/2));
   return {geometry,bounds:b,height,origin:{x:b.x+b.width/2,z:b.y+b.height/2}};

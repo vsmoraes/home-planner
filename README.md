@@ -168,3 +168,20 @@ views, restores walls as the camera orbits, and keeps the selected host visible
 for editing. Near-vertical views show the complete plan. Use the wall icon next
 to the 3D navigation controls to disable cutaway. This affects rendering and
 picking only, not saved geometry, finishes, or history.
+
+### Phase 4.4 – connected wall geometry
+
+Wall centreline endpoints snap to existing endpoints and to the middle of
+existing walls, forming L and T junctions. Free wall ends are flush at their
+specified coordinates. At connected corners the wall outlines form a continuous
+union, and the 2D drawing partitions the union into non-overlapping selectable
+footprints. The 3D renderer uses the same corner cap rules and removes shared
+internal and coincident surfaces. Properties distinguishes the editable
+centreline length from the actual joined wall span.
+
+Adding, moving and resizing walls rejects duplicate/overlapping spans,
+unconnected thickness overlaps, and through-crossings (end the wall at the
+junction and draw the next segment separately). A red live preview indicates
+an invalid wall. Junctions also cannot obstruct attached openings; new cutouts
+seek clear space away from junctions. Existing saved plans remain readable;
+legacy overlap is rendered as one footprint without silently deleting walls.
