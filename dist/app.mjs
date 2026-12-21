@@ -5,10 +5,11 @@ import {clearWallSpan,snapMeasurement} from './room-measurements.mjs';
 import {moveWall,moveRect,moveOpening,precisionDelta,wallConnections,movePoint} from './precision.mjs';
 import {snapWallPoint,wallPlacementError,wallFootprints,wallPolygon} from './wall-junctions.mjs';
 import {planGesture,previewEndpoints} from './interactions.mjs';
-import {getProduct,footprint} from './furniture.mjs';
+import {footprint} from './furniture.mjs';
 import {sliderMarkup,patchProperties,bindSliders} from './dimensions.mjs';
 import * as M from './model.mjs';
 import {createDesign} from './design.mjs';
+import {planLayerKeys,geometryMemo,frameScheduler} from './plan-render.mjs';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], svg=$('#plan'), storageKey='custom-home.project.v1', catalogKey='custom-home.catalog.v1';
 const icons={
  vertical:'<path d="M12 3v18M8 7l4-4 4 4m-8 10 4 4 4-4"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -103,7 +104,7 @@ function undo(){if(!undoStack.length)return;const entry=undoStack.pop();redoStac
 function redo(){if(!redoStack.length)return;const entry=redoStack.pop();undoStack.push(historyNow(entry));restoreHistory(entry);if(selected)panel2D(false);selected=null;save();renderAll();}
 function toast(msg){const t=$('#toast');t.textContent=msg;t.classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>t.classList.remove('show'),2600);}
 function fit(){const b=M.bounds(level()),{w,h}=size(),padX=w<550?45:85,padY=h<450?90:108;const sx=Math.max(80,w-2*padX)/b.width,sy=Math.max(80,h-2*padY)/b.height;camera.s=M.clamp(Math.min(sx,sy),.006,.6);camera.x=b.x+b.width/2-w/(2*camera.s);camera.y=b.y+b.height/2-h/(2*camera.s);renderCanvas();}
-function zoom(f,cx,cy){const {w,h}=size();cx=cx??w/2;cy=cy??h/2;const ns=M.clamp(camera.s*f,.004,1.4);camera.x+=cx/camera.s-cx/ns;camera.y+=cy/camera.s-cy/ns;camera.s=ns;renderCanvas();}
+function zoom(f,cx,cy,defer=false){const {w,h}=size();cx=cx??w/2;cy=cy??h/2;const ns=M.clamp(camera.s*f,.004,1.4);camera.x+=cx/camera.s-cx/ns;camera.y+=cy/camera.s-cy/ns;camera.s=ns;if(defer)canvasFrames.schedule();else renderCanvas();}
 function world(e){const r=svg.getBoundingClientRect();return {x:camera.x+(e.clientX-r.left)/camera.s,y:camera.y+(e.clientY-r.top)/camera.s};}
 function screen(e){const r=svg.getBoundingClientRect();return {x:e.clientX-r.left,y:e.clientY-r.top};}
 function snap(p,origin=null,shift=false,skip=null){let q={...p};
@@ -111,7 +112,7 @@ if(tool==='wall'&&origin)return snapDrawingEnd(level().walls,p,origin,{grid:proj
 
 if(tool==='measure'){
  if(!project.snap)return q;
- const l=level(),rooms=detectRooms(l),inside=rooms.flatMap(r=>r.segments),covered=new Set(inside.map(s=>s.wallId));
+ const l=level(),rooms=cachedRooms(l),inside=rooms.flatMap(r=>r.segments),covered=new Set(inside.map(s=>s.wallId));
  const outside=l.walls.filter(w=>!covered.has(w.id)).flatMap(w=>{const poly=wallPolygon(w);return poly.map((a,i)=>({a,b:poly[(i+1)%poly.length]}));});
  q=M.snapPoint(p,project.grid);
  const hit=snapMeasurement(p,[...inside,...outside],15/camera.s,q);if(hit)return hit;
@@ -141,20 +142,27 @@ function openingMarkup(o,w,sel=false,ghost=false){const len=M.length(w), ang=M.a
 if(o.kind==='window'){s+='<rect x="'+(-half)+'" y="'+(-t)+'" width="'+o.width+'" height="'+(t*2)+'" fill="#d9eff1" '+common+'/>'+line(-half,0,half,0,color,st)+line(-half,-t*.58,half,-t*.58,color,st*.7)+line(-half,t*.58,half,t*.58,color,st*.7);}
 else {const h=o.hinge==='end'?half:-half,other=-h,dy=o.swing*o.width,swp=((o.hinge==='end')===(o.swing===1))?0:1;s+=line(-half,-t,-half,t,color,st*1.35)+line(half,-t,half,t,color,st*1.35)+line(h,0,h,dy,color,st*1.6)+'<path d="M '+other+' 0 A '+o.width+' '+o.width+' 0 0 '+swp+' '+h+' '+dy+'" '+common+' opacity=".65"/>';}
 if(sel)s+='<rect x="'+(-half-15)+'" y="'+(-t-15)+'" width="'+(o.width+30)+'" height="'+(2*t+30)+'" fill="none" stroke="#00a698" stroke-width="'+(2/camera.s)+'" stroke-dasharray="'+(5/camera.s)+' '+(3/camera.s)+'"/>';s+='<rect x="'+(-half)+'" y="'+(-Math.max(t,10/camera.s))+'" width="'+o.width+'" height="'+(Math.max(t,10/camera.s)*2)+'" fill="transparent"/></g>';return s;}
-function planMarkup({exporting=false}={}){const l=level(),sz=M.clamp(11/camera.s,100,310),center=M.bounds(l);let s='';
-const footprints=wallFootprints(l.walls);
+const cachedRooms=geometryMemo(detectRooms,l=>JSON.stringify([l.walls,l.labels]));
+const cachedFootprints=geometryMemo(wallFootprints,walls=>JSON.stringify(walls));
+function planMarkup({exporting=false,part='all',previewResult}={}){const l=level(),sz=M.clamp(11/camera.s,100,310);let s='';
+const has=name=>part==='all'||part===name;
+if(has('architecture')){const footprints=cachedFootprints(l.walls);
 for(const w of l.walls){const sel=!exporting&&selected===w.id,col=sel?'#087f77':'#40545d',pieces=footprints.get(w.id)||[];s+='<g data-id="'+safe(w.id)+'"'+(sel?' data-selected="true"':'')+'>'+pieces.map(poly=>'<polygon points="'+poly.map(p=>p.x+','+p.y).join(' ')+'" fill="'+col+'"'+(sel?' stroke="#32c6b3" stroke-width="'+(2/camera.s)+'" stroke-linejoin="round"':'')+'/>').join('')+line(w.a.x,w.a.y,w.b.x,w.b.y,'transparent',Math.max(1,Math.min(w.thickness,20/camera.s)),'stroke-linecap="butt"')+'</g>';}
 for(const o of l.openings){const w=l.walls.find(x=>x.id===o.wallId);if(w&&o.kind==='cutout'){const a=M.at(w,o.offset-o.width/2),b=M.at(w,o.offset+o.width/2);s+='<g pointer-events="none">'+line(a.x,a.y,b.x,b.y,'#f8fafb',w.thickness*.76,'stroke-dasharray="'+Math.max(30,5/camera.s)+' '+Math.max(20,3/camera.s)+'"')+line(a.x,a.y,b.x,b.y,'#008d82',Math.max(12,1/camera.s),'stroke-dasharray="'+Math.max(30,5/camera.s)+' '+Math.max(20,3/camera.s)+'"')+'</g>';}else if(w)s+=openingMarkup(o,w,!exporting&&selected===o.id);}
 for(const c of l.columns){const sel=!exporting&&selected===c.id;s+='<g data-id="'+safe(c.id)+'"'+(sel?' data-selected="true"':'')+' transform="translate('+c.x+' '+c.y+') rotate('+c.rotation+')"><rect x="'+(-c.width/2)+'" y="'+(-c.depth/2)+'" width="'+c.width+'" height="'+c.depth+'" fill="'+(sel?'#219e91':'#283e48')+'" stroke="'+(sel?'#00c7ac':'#172f3a')+'" stroke-width="'+Math.max(12,(sel?3:1)/camera.s)+'"/>'+line(-c.width/2,-c.depth/2,c.width/2,c.depth/2,'#bbd7da',Math.max(9,.7/camera.s))+line(c.width/2,-c.depth/2,-c.width/2,c.depth/2,'#bbd7da',Math.max(9,.7/camera.s))+'</g>';}
-for(const f of l.furniture||[]){
- const pts=footprint(f),shape=getProduct(f.product)?.shape,stroke=Math.max(9,1/camera.s);
- const caption=f.name,small=M.clamp(Math.min(f.width,f.depth)/5,50,sz*.8);
- s+='<g pointer-events="none" data-furniture-id="'+safe(f.id)+'"><polygon points="'+pts.map(p=>p.x+','+p.y).join(' ')+'" style="fill:'+safe(f.color)+'" fill-opacity=".41" stroke="#69837e" stroke-width="'+stroke+'"'+(f.elevation>0?' stroke-dasharray="'+(5/camera.s)+' '+(3/camera.s)+'"':'')+'/>'+text(f.x,f.y,caption,small,'#45605b','paint-order="stroke" stroke="#f8fafb" stroke-width="'+(2/camera.s)+'"')+'</g>';
 }
-for(const a of l.labels){const sel=!exporting&&selected===a.id;s+='<g data-id="'+safe(a.id)+'"'+(sel?' data-selected="true"':'')+' style="cursor:'+(sel?'move':'pointer')+'">'+(sel?'<rect x="'+(a.x-Math.max(sz,a.name.length*sz*.32))+'" y="'+(a.y-sz*.85)+'" width="'+(2*Math.max(sz,a.name.length*sz*.32))+'" height="'+(sz*1.7)+'" rx="'+(5/camera.s)+'" fill="#d5f7f1" stroke="#079a8a" stroke-width="'+(2/camera.s)+'" pointer-events="none"/>':'')+text(a.x,a.y,a.name,sz*1.15,sel?'#087f77':'#56717d','font-weight="600" paint-order="stroke" stroke="#f8fafb" stroke-width="'+(4/camera.s)+'"')+'</g>';}
-for(const d of l.dimensions){s+='<g data-id="'+safe(d.id)+'"'+(!exporting&&selected===d.id?' data-selected="true"':'')+'>'+(!exporting&&selected===d.id?line(d.a.x,d.a.y,d.b.x,d.b.y,'#32c6b3',5/camera.s,'stroke-linecap="round" opacity=".55" pointer-events="none"'):'')+dimension(d.a,d.b,0,!exporting&&selected===d.id?'#087f77':'#607e89',sz)+line(d.a.x,d.a.y,d.b.x,d.b.y,'transparent',Math.max(150,16/camera.s))+'</g>';}
-if(project.showDimensions){
- const rooms=detectRooms(l),covered=new Set();
+if(has('furniture'))for(const f of l.furniture||[]){
+ const pts=footprint(f),stroke=Math.max(9,1/camera.s);
+ const caption=f.name,small=M.clamp(Math.min(f.width,f.depth)/5,50,sz*.8),live=part==='furniture'&&!exporting;
+ const strokeWidth=live?'var(--furniture-stroke)':stroke;
+ const dash=live?'var(--furniture-dash)':(5/camera.s)+' '+(3/camera.s);
+ const labelStyle=live?' style="font-size:min(var(--furniture-font-cap),'+Math.max(50,Math.min(f.width,f.depth)/5)+'px);stroke-width:var(--furniture-label-stroke)"':'';
+ s+='<g pointer-events="none" data-furniture-id="'+safe(f.id)+'"><polygon points="'+pts.map(p=>p.x+','+p.y).join(' ')+'" style="fill:'+safe(f.color)+(live?';stroke-width:'+strokeWidth+(f.elevation>0?';stroke-dasharray:'+dash:''):'')+'" fill-opacity=".41" stroke="#69837e" stroke-width="'+stroke+'"'+(f.elevation>0&&!live?' stroke-dasharray="'+dash+'"':'')+'/>'+text(f.x,f.y,caption,small,'#45605b','paint-order="stroke" stroke="#f8fafb" stroke-width="'+(2/camera.s)+'"'+labelStyle)+'</g>';
+}
+if(has('labels'))for(const a of l.labels){const sel=!exporting&&selected===a.id;s+='<g data-id="'+safe(a.id)+'"'+(sel?' data-selected="true"':'')+' style="cursor:'+(sel?'move':'pointer')+'">'+(sel?'<rect x="'+(a.x-Math.max(sz,a.name.length*sz*.32))+'" y="'+(a.y-sz*.85)+'" width="'+(2*Math.max(sz,a.name.length*sz*.32))+'" height="'+(sz*1.7)+'" rx="'+(5/camera.s)+'" fill="#d5f7f1" stroke="#079a8a" stroke-width="'+(2/camera.s)+'" pointer-events="none"/>':'')+text(a.x,a.y,a.name,sz*1.15,sel?'#087f77':'#56717d','font-weight="600" paint-order="stroke" stroke="#f8fafb" stroke-width="'+(4/camera.s)+'"')+'</g>';}
+if(has('dimensions'))for(const d of l.dimensions){s+='<g data-id="'+safe(d.id)+'"'+(!exporting&&selected===d.id?' data-selected="true"':'')+'>'+(!exporting&&selected===d.id?line(d.a.x,d.a.y,d.b.x,d.b.y,'#32c6b3',5/camera.s,'stroke-linecap="round" opacity=".55" pointer-events="none"'):'')+dimension(d.a,d.b,0,!exporting&&selected===d.id?'#087f77':'#607e89',sz)+line(d.a.x,d.a.y,d.b.x,d.b.y,'transparent',Math.max(150,16/camera.s))+'</g>';}
+if(has('dimensions')&&project.showDimensions){
+ const rooms=cachedRooms(l),covered=new Set();
  for(const room of rooms){
   for(const seg of room.segments){
    covered.add(seg.wallId);
@@ -166,16 +174,16 @@ if(project.showDimensions){
  for(const w of l.walls){
   if(covered.has(w.id))continue;
   const span=clearWallSpan(w,l.walls);if(span.length<50||span.length*camera.s<38)continue;
-  const a=M.angle(w),mid=M.at(w,M.length(w)/2),nx=-Math.sin(a),ny=Math.cos(a),bc={x:center.x+center.width/2,y:center.y+center.height/2},dot=(bc.x-mid.x)*nx+(bc.y-mid.y)*ny;
+  const center=M.bounds(l,{includeFurniture:false}),a=M.angle(w),mid=M.at(w,M.length(w)/2),nx=-Math.sin(a),ny=Math.cos(a),bc={x:center.x+center.width/2,y:center.y+center.height/2},dot=(bc.x-mid.x)*nx+(bc.y-mid.y)*ny;
   const off=(dot>0?-1:1)*(w.thickness/2+Math.max(180,18/camera.s));
   s+=dimension(span.a,span.b,off,selected===w.id&&!exporting?'#087f77':'#80929d',sz*.88);
  }
 }
 
-if(!exporting){const w=current();if(w?.kind==='wall'){for(const k of ['a','b']){const p=w[k];s+='<circle data-id="'+safe(w.id)+'" data-handle="'+k+'" cx="'+p.x+'" cy="'+p.y+'" r="'+(8/camera.s)+'" fill="#fff" stroke="#08988d" stroke-width="'+(2/camera.s)+'"/>';}}
+if(has('preview')&&!exporting){const w=current();if(w?.kind==='wall'){for(const k of ['a','b']){const p=w[k];s+='<circle data-id="'+safe(w.id)+'" data-handle="'+k+'" cx="'+p.x+'" cy="'+p.y+'" r="'+(8/camera.s)+'" fill="#fff" stroke="#08988d" stroke-width="'+(2/camera.s)+'"/>';}}
 const preview=drag?.mode==='draw'&&drag.moved?drag.preview:null;const previewA=preview?.a??draft,previewB=preview?.b??hover;
 if(previewA&&previewB&&M.distance(previewA,previewB)>2){
- const result=tool==='wall'?wallPlan(previewA,previewB):null,conflict=result?.error;
+ const result=tool==='wall'?(previewResult??wallPlan(previewA,previewB)):null,conflict=result?.error;
  const a=result?.wall?.a??previewA,b=result?.wall?.b??previewB;
  s+='<g data-draw-preview="true" pointer-events="none">'+line(a.x,a.y,b.x,b.y,conflict?'#bf4036':'#079a8a',tool==='wall'?project.defaultWallThickness:2/camera.s,'stroke-linecap="butt" opacity=".65" stroke-dasharray="'+(tool==='wall'?'none':(7/camera.s)+' '+(4/camera.s))+'"');
  if(result?.wall)for(const next of result.walls){const old=l.walls.find(w=>w.id===next.id);if(!old)continue;for(const k of ['a','b'])if(M.distance(old[k],next[k])>.001)s+=line(old[k].x,old[k].y,next[k].x,next[k].y,'#079a8a',next.thickness,'stroke-linecap="butt" opacity=".65"');}
@@ -186,14 +194,49 @@ if(previewA){s+='<circle cx="'+previewA.x+'" cy="'+previewA.y+'" r="'+(5/camera.
 if(hover&&['door','window'].includes(tool)){const hit=nearestWall(hover);if(hit){const o=M.createOpening(hit.w,tool,hit.t,defaultOpening[tool]);if(M.canPlaceOpening(l,o))s+=openingMarkup(o,hit.w,false,true);}}
 if(hover&&tool==='column'){const d=defaultColumn;s+='<rect x="'+(hover.x-d.width/2)+'" y="'+(hover.y-d.depth/2)+'" width="'+d.width+'" height="'+d.depth+'" rx="10" fill="#087f7740" stroke="#087f77" stroke-width="'+2/camera.s+'" pointer-events="none"/>';}}
 return s;}
-function renderCanvas(){if(viewMode==='3d')return;$('#status-right').textContent='Internal dimensions · wall thickness excluded';const {w,h}=size();const vw=w/camera.s,vh=h/camera.s;svg.setAttribute('viewBox',[camera.x,camera.y,vw,vh].join(' '));const sx=1/camera.s;let gridStep=project.grid;while(gridStep*camera.s<8)gridStep*=2;const big=gridStep*4;
-let bg='<rect x="'+camera.x+'" y="'+camera.y+'" width="'+vw+'" height="'+vh+'" fill="#f8fafb"/>';
-if(project.showGrid){bg+='<defs><pattern id="grid-minor" width="'+gridStep+'" height="'+gridStep+'" patternUnits="userSpaceOnUse"><path d="M '+gridStep+' 0 H 0 V '+gridStep+'" fill="none" stroke="#e5ebee" stroke-width="'+sx+'"/></pattern><pattern id="grid-major" width="'+big+'" height="'+big+'" patternUnits="userSpaceOnUse"><rect width="'+big+'" height="'+big+'" fill="url(#grid-minor)"/><path d="M '+big+' 0 H 0 V '+big+'" fill="none" stroke="#d3dfe4" stroke-width="'+sx+'"/></pattern></defs><rect x="'+camera.x+'" y="'+camera.y+'" width="'+vw+'" height="'+vh+'" fill="url(#grid-major)"/>';}
-svg.innerHTML=themeDrawing(bg+planMarkup(),resolvedAppearance);const l=level();let n=l.walls.length+l.openings.length+l.columns.length;$('#element-count').textContent=n+(n===1?' element':' elements');const scaleLength=project.unit==='metric'?1000:3*M.MM_PER_FT;let visible=scaleLength;while(visible*camera.s>120)visible/=2;while(visible*camera.s<38)visible*=2;$('.scale-line').style.width=visible*camera.s+'px';$('#scale small').textContent=M.formatDistance(visible,project.unit);$('#grid-toggle').classList.toggle('active',project.showGrid);$('#snap-toggle').classList.toggle('active',project.snap);$('#dim-toggle').classList.toggle('active',project.showDimensions);['grid-toggle','snap-toggle','dim-toggle'].forEach(id=>$('#'+id).setAttribute('aria-pressed',String($('#'+id).classList.contains('active'))));
-const live=drag?.mode==='draw'&&drag.moved?drag.preview:null,liveWall=live&&tool==='wall'?wallPlan(live.a,live.b):null;
-$('#instruction').textContent=live&&tool==='wall'?M.formatDistance(liveWall?.span?.length??M.distance(live.a,live.b),project.unit)+' · '+Math.round(Math.atan2(live.b.y-live.a.y,live.b.x-live.a.x)*180/Math.PI)+'° · '+M.formatDistance(project.defaultWallThickness,project.unit)+' thick':tool==='wall'?(draft?'Tap endpoint • Shift locks horizontal / vertical':'Drag a wall or tap its start'):tool==='measure'?(draft?'Tap second point':'Tap first measurement point'):tool==='door'||tool==='window'?'Tap a wall to place '+tool:tool==='column'?'Tap to place a column':tool==='label'?'Tap to place a room label':!n?'Choose Wall to begin your floor plan':'';
-$('#status-left').textContent=drag?.mode==='draw'&&drag.moved?'Drawing '+tool:drag?.mode==='element'&&drag.moved?'Moving element':selected?(current()?.kind||'Element')+' selected':tool==='select'?'Ready':TOOL.find(t=>t.id===tool).title+' tool active';
+const planParts=['architecture','furniture','labels','dimensions','preview'];
+let layerKeys={},gridKey='',lastLiveKey='',lastLiveResult=null;
+function ensurePlanLayers(){
+ if(svg.querySelector('[data-plan-layer="preview"]'))return;
+ svg.innerHTML='<g data-plan-layer="grid"></g>'+planParts.map(p=>'<g data-plan-layer="'+p+'"></g>').join('');
+ layerKeys={};gridKey='';lastLiveKey='';lastLiveResult=null;
 }
+const setText=(el,value)=>{if(el.textContent!==value)el.textContent=value;};
+function paintCanvas(){if(viewMode==='3d')return;
+ ensurePlanLayers();setText($('#status-right'),'Internal dimensions · wall thickness excluded');
+ const {w,h}=size(),vw=w/camera.s,vh=h/camera.s,l=level();
+ svg.setAttribute('viewBox',[camera.x,camera.y,vw,vh].join(' '));
+ const sx=1/camera.s;let gridStep=project.grid;while(gridStep*camera.s<8)gridStep*=2;const big=gridStep*4;
+ const nextGrid=JSON.stringify([gridStep,camera.s,project.showGrid,resolvedAppearance]);
+ const gridLayer=svg.querySelector('[data-plan-layer="grid"]');
+ if(nextGrid!==gridKey){
+  // The background is the SVG's CSS paper color. The repeating grid needs
+  // only one viewport-sized rectangle, not regenerated plan geometry.
+  gridLayer.innerHTML=project.showGrid?themeDrawing('<defs><pattern id="grid-minor" width="'+gridStep+'" height="'+gridStep+'" patternUnits="userSpaceOnUse"><path d="M '+gridStep+' 0 H 0 V '+gridStep+'" fill="none" stroke="#e5ebee" stroke-width="'+sx+'"/></pattern><pattern id="grid-major" width="'+big+'" height="'+big+'" patternUnits="userSpaceOnUse"><rect width="'+big+'" height="'+big+'" fill="url(#grid-minor)"/><path d="M '+big+' 0 H 0 V '+big+'" fill="none" stroke="#d3dfe4" stroke-width="'+sx+'"/></pattern></defs><rect data-grid-viewport="" fill="url(#grid-major)"/>',resolvedAppearance):'';
+  gridKey=nextGrid;
+ }
+ const furnitureLayer=svg.querySelector('[data-plan-layer="furniture"]');
+ // Screen-scaled furniture strokes/text change through inherited variables,
+ // avoiding the replacement of 80+ footprint nodes during pinch or wheel zoom.
+ const fStyle=furnitureLayer.style,cap=M.clamp(11/camera.s,100,310)*.8;
+ const fVars={'--furniture-stroke':Math.max(9,sx)+'px','--furniture-dash':5*sx+'px '+3*sx+'px','--furniture-font-cap':cap+'px','--furniture-label-stroke':2*sx+'px'};
+ for(const [k,v] of Object.entries(fVars))if(fStyle.getPropertyValue(k)!==v)fStyle.setProperty(k,v);
+ const rect=gridLayer.querySelector('[data-grid-viewport]');if(rect)for(const [k,v] of Object.entries({x:camera.x,y:camera.y,width:vw,height:vh}))rect.setAttribute(k,v);
+ const live=drag?.mode==='draw'&&drag.moved?drag.preview:null;
+ const keys=planLayerKeys(l,{scale:camera.s,appearance:resolvedAppearance,selected,unit:project.unit,showDimensions:project.showDimensions,tool,draft,hover,preview:live,wallThickness:project.defaultWallThickness,wallHeight:project.defaultHeight,grid:project.grid,snap:project.snap,openingWidth:defaultOpening[tool],column:defaultColumn});
+ const liveKey=tool==='wall'&&live?keys.preview:'';
+ if(liveKey!==lastLiveKey){lastLiveKey=liveKey;lastLiveResult=liveKey?wallPlan(live.a,live.b):null;}
+ for(const part of planParts)if(layerKeys[part]!==keys[part]){
+  svg.querySelector('[data-plan-layer="'+part+'"]').innerHTML=themeDrawing(planMarkup({part,previewResult:lastLiveResult}),resolvedAppearance);
+  layerKeys[part]=keys[part];
+ }
+let n=l.walls.length+l.openings.length+l.columns.length;setText($('#element-count'),n+(n===1?' element':' elements'));const scaleLength=project.unit==='metric'?1000:3*M.MM_PER_FT;let visible=scaleLength;while(visible*camera.s>120)visible/=2;while(visible*camera.s<38)visible*=2;$('.scale-line').style.width=visible*camera.s+'px';setText($('#scale small'),M.formatDistance(visible,project.unit));$('#grid-toggle').classList.toggle('active',project.showGrid);$('#snap-toggle').classList.toggle('active',project.snap);$('#dim-toggle').classList.toggle('active',project.showDimensions);['grid-toggle','snap-toggle','dim-toggle'].forEach(id=>$('#'+id).setAttribute('aria-pressed',String($('#'+id).classList.contains('active'))));
+const liveWall=lastLiveResult;
+setText($('#instruction'),live&&tool==='wall'?M.formatDistance(liveWall?.span?.length??M.distance(live.a,live.b),project.unit)+' · '+Math.round(Math.atan2(live.b.y-live.a.y,live.b.x-live.a.x)*180/Math.PI)+'° · '+M.formatDistance(project.defaultWallThickness,project.unit)+' thick':tool==='wall'?(draft?'Tap endpoint • Shift locks horizontal / vertical':'Drag a wall or tap its start'):tool==='measure'?(draft?'Tap second point':'Tap first measurement point'):tool==='door'||tool==='window'?'Tap a wall to place '+tool:tool==='column'?'Tap to place a column':tool==='label'?'Tap to place a room label':!n?'Choose Wall to begin your floor plan':'');
+setText($('#status-left'),drag?.mode==='draw'&&drag.moved?'Drawing '+tool:drag?.mode==='element'&&drag.moved?'Moving element':selected?(current()?.kind||'Element')+' selected':tool==='select'?'Ready':TOOL.find(t=>t.id===tool).title+' tool active');
+}
+const canvasFrames=frameScheduler(paintCanvas,cb=>requestAnimationFrame(cb),id=>cancelAnimationFrame(id));
+function renderCanvas(){canvasFrames.flush();}
 function field(key,label,val,suffix=M.unitName(project.unit),type='number',step='any',canonical=null) {
  const range=type==='number'?sliderMarkup({id:'f-'+key,label,key,value:canonical??Number(val),unit:project.unit,level:level(),obj:current(),grid:project.grid,snap:project.snap,angle:suffix==='°'}):'';
  return '<div class="field"><label for="f-'+key+'">'+label+'</label><div class="input-wrap"><input id="f-'+key+'" data-field="'+key+'" type="'+type+'" '+(type==='number'?'step="'+step+'" inputmode="decimal"':'')+' value="'+safe(val)+'" '+(range.includes(' disabled')?'disabled ':'')+(suffix?'aria-label="'+label+' ('+suffix+')"':'')+'>'+ (suffix?'<span class="suffix">'+suffix+'</span>':'')+'</div>'+range+'</div>';
@@ -209,7 +252,7 @@ function generalProperties(prefix='',includeDefaults=true){
   const l=level(),dim=(key,label,value)=>dimField(key,label,value).replaceAll('f-'+key,prefix+'f-'+key);
   return section('Drawing setup',dim('grid','Grid spacing',project.grid)+toggle('showGrid','Show grid',project.showGrid)+toggle('snap','Drawing grid & movement magnets',project.snap)+toggle('showDimensions','Wall dimensions',project.showDimensions))+
     (includeDefaults?section('Wall defaults',dim('defaultWallThickness','Wall thickness',project.defaultWallThickness)+dim('defaultHeight','Wall / column height',project.defaultHeight)):'')+
-    section('Plan summary','<div class="stats">'+[['Walls',l.walls.length],['Doors',l.openings.filter(o=>o.kind==='door').length],['Windows',l.openings.filter(o=>o.kind==='window').length],['Columns',l.columns.length],['Cutouts',l.openings.filter(o=>o.kind==='cutout').length],['Furniture',l.furniture.length]].map(([k,v])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>')+ (detectRooms(l).length?section('Internal room areas',detectRooms(l).map(r=>'<div class="stat"><span>'+safe(r.name)+'</span><strong>'+M.formatArea(r.area,project.unit)+'</strong></div>').join('')):'');
+    section('Plan summary','<div class="stats">'+[['Walls',l.walls.length],['Doors',l.openings.filter(o=>o.kind==='door').length],['Windows',l.openings.filter(o=>o.kind==='window').length],['Columns',l.columns.length],['Cutouts',l.openings.filter(o=>o.kind==='cutout').length],['Furniture',l.furniture.length]].map(([k,v])=>'<div class="stat"><span>'+k+'</span><strong>'+v+'</strong></div>').join('')+'</div>')+ (cachedRooms(l).length?section('Internal room areas',cachedRooms(l).map(r=>'<div class="stat"><span>'+safe(r.name)+'</span><strong>'+M.formatArea(r.area,project.unit)+'</strong></div>').join('')):'');
 }
 function updateProjectField(key,raw,canonical){
   if(!['grid','defaultWallThickness','defaultHeight'].includes(key))return;
@@ -229,7 +272,7 @@ if(obj.kind==='wall'){
   return j.editable?dimField(k==='a'?'startJunction':'endJunction',label,j.allowance):'<div class="stat"><span>'+label+'</span><strong>'+M.formatDistance(j.allowance,u)+'</strong></div>';
  };
  html+=section('Junctions',row(junctionField('a','Start allowance'),junctionField('b','End allowance'))+'<p class="property-description">Added outside the clear length. Editing a single connected junction changes the adjoining wall thickness; shared junctions are calculated automatically.</p>');
- const rooms=detectRooms(l).filter(r=>r.segments.some(seg=>seg.wallId===obj.id));
+ const rooms=cachedRooms(l).filter(r=>r.segments.some(seg=>seg.wallId===obj.id));
  if(rooms.length)html+=section('Internal room measurements',rooms.map(r=>'<div class="stat"><span>'+safe(r.name)+'</span><strong>'+M.formatArea(r.area,u)+'</strong></div>'+r.segments.filter(seg=>seg.wallId===obj.id).map(seg=>'<div class="stat"><span>Inner wall face</span><strong>'+M.formatDistance(seg.length,u)+'</strong></div>').join('')).join('')+'<p class="property-description">Room spans end at the inside face of each partition.</p>');
  html+=section('Start point (centreline)',row(dimField('ax','X',obj.a.x),dimField('ay','Y',obj.a.y)));html+=section('End point (centreline)',row(dimField('bx','X',obj.b.x),dimField('by','Y',obj.b.y)));
 }
@@ -276,9 +319,9 @@ function startDrag(e){
  const mode=planGesture({tool,selected,hit:obj,pan:space||e.button===1,shift:e.shiftKey});
  drag={pid:e.pointerId,start:p,screen:sp,last:sp,target,id,handle:target?.dataset.handle,mode,before:mode==='element'?snapshot():null,obj:mode==='element'?M.clone(obj):null,moved:false,preview:null};
 }
-function moveDrag(e){const p=world(e),sp=screen(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,sp);if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()],mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},ns=M.clamp(pinch.cam.s*M.distance(a,b)/Math.max(1,pinch.d),.004,1.4);camera.s=ns;camera.x=pinch.cam.x+pinch.mid.x/pinch.cam.s-mid.x/ns;camera.y=pinch.cam.y+pinch.mid.y/pinch.cam.s-mid.y/ns;renderCanvas();return;}if(!drag){hover=snap(p,draft,e.shiftKey);if(['wall','measure','door','window','column'].includes(tool))renderCanvas();return;}if(drag.pid!==e.pointerId)return;if(M.distance(sp,drag.screen)>4)drag.moved=true;if(!drag.moved)return;
-if(drag.mode==='pan'){camera.x-=(sp.x-drag.last.x)/camera.s;camera.y-=(sp.y-drag.last.y)/camera.s;svg.classList.add('panning');drag.last=sp;renderCanvas();return;}
-if(drag.mode==='draw'){drag.preview=previewEndpoints({draft,start:drag.start,end:p,snap,shift:e.shiftKey});renderCanvas();return;}
+function moveDrag(e){const p=world(e),sp=screen(e);if(pointers.has(e.pointerId))pointers.set(e.pointerId,sp);if(pinch&&pointers.size>=2){const [a,b]=[...pointers.values()],mid={x:(a.x+b.x)/2,y:(a.y+b.y)/2},ns=M.clamp(pinch.cam.s*M.distance(a,b)/Math.max(1,pinch.d),.004,1.4);camera.s=ns;camera.x=pinch.cam.x+pinch.mid.x/pinch.cam.s-mid.x/ns;camera.y=pinch.cam.y+pinch.mid.y/pinch.cam.s-mid.y/ns;canvasFrames.schedule();return;}if(!drag){if(['wall','measure','door','window','column'].includes(tool)){hover=snap(p,draft,e.shiftKey);canvasFrames.schedule();}return;}if(drag.pid!==e.pointerId)return;if(M.distance(sp,drag.screen)>4)drag.moved=true;if(!drag.moved)return;
+if(drag.mode==='pan'){camera.x-=(sp.x-drag.last.x)/camera.s;camera.y-=(sp.y-drag.last.y)/camera.s;svg.classList.add('panning');drag.last=sp;canvasFrames.schedule();return;}
+if(drag.mode==='draw'){drag.preview=previewEndpoints({draft,start:drag.start,end:p,snap,shift:e.shiftKey});canvasFrames.schedule();return;}
 if(drag.mode!=='element')return;const o=M.findElement(level(),drag.id),orig=drag.obj,delta={x:p.x-drag.start.x,y:p.y-drag.start.y};if(!o||!orig)return;
 const options={step:M.moveStep(project.unit),magnet:project.snap&&!e.shiftKey};
 const d=precisionDelta(delta,options.step);
@@ -287,7 +330,7 @@ else if(['door','window','cutout'].includes(o.kind)){const w=level().walls.find(
 else if(o.kind==='column'){Object.assign(o,moveRect(level(),orig,orig.x+delta.x,orig.y+delta.y,options));}
 else if(o.kind==='label'){const q=movePoint(level(),{x:orig.x,y:orig.y},delta,options);o.x=q.x;o.y=q.y;}
 else if(o.kind==='dimension'){const q=movePoint(level(),orig.a,delta,options);o.a=q;o.b={x:orig.b.x+q.x-orig.a.x,y:orig.b.y+q.y-orig.a.y};}
-renderCanvas();}
+canvasFrames.schedule();}
 function finishDrag(e,cancel=false){
  const p=world(e);pointers.delete(e.pointerId);if(pinch){if(pointers.size===0)pinch=null;return;}
  if(!drag||drag.pid!==e.pointerId)return;const d=drag;drag=null;svg.classList.remove('panning');
@@ -297,7 +340,7 @@ function finishDrag(e,cancel=false){
  else if(d.moved&&d.mode==='draw'){const {a,b}=previewEndpoints({draft,start:d.start,end:p,snap,shift:e.shiftKey});hover=null;if(tool==='wall')addWall(a,b);else addMeasurement(a,b);}
  renderAll();
 }
-svg.addEventListener('pointerdown',startDrag);svg.addEventListener('pointermove',moveDrag);svg.addEventListener('pointerup',e=>finishDrag(e));svg.addEventListener('pointercancel',e=>finishDrag(e,true));svg.addEventListener('lostpointercapture',e=>{if(drag?.pid===e.pointerId||pointers.has(e.pointerId))finishDrag(e,true);});svg.addEventListener('pointerleave',()=>{if(!drag){hover=null;renderCanvas();}});svg.addEventListener('wheel',e=>{e.preventDefault();const p=screen(e);zoom(Math.exp(-e.deltaY*.0015),p.x,p.y);},{passive:false});
+svg.addEventListener('pointerdown',startDrag);svg.addEventListener('pointermove',moveDrag);svg.addEventListener('pointerup',e=>finishDrag(e));svg.addEventListener('pointercancel',e=>finishDrag(e,true));svg.addEventListener('lostpointercapture',e=>{if(drag?.pid===e.pointerId||pointers.has(e.pointerId))finishDrag(e,true);});svg.addEventListener('pointerleave',()=>{if(!drag){hover=null;renderCanvas();}});svg.addEventListener('wheel',e=>{e.preventDefault();const p=screen(e);zoom(Math.exp(-e.deltaY*.0015),p.x,p.y,true);},{passive:false});
 new ResizeObserver(()=>{if(viewMode==='3d')return;const s=size();if(!initialized){initialized=true;fit();}else if(oldSize.w&&oldSize.h){camera.x+=(oldSize.w-s.w)/(2*camera.s);camera.y+=(oldSize.h-s.h)/(2*camera.s);renderCanvas();}oldSize=s;}).observe(svg);
 
 $('#tool-list').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool);});

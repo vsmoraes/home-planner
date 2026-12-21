@@ -232,3 +232,8 @@ On mobile, Properties opens at a compact height; More details expands it, and cl
 
 ## Furnished example home (0.5.3)
 Project → Load example creates a new, editable 100.0 m² net-area plan (excluding wall thickness), with 80 independently selectable catalog objects. Eight named spaces include an open living/dining/kitchen, two bedrooms, entrance hall, home office, two bathrooms and laundry. Room floors, wall finishes, doors, windows and a wide passage are preconfigured. The furnished example is also the starting plan for new visitors; previously saved plans are not replaced. Every explicit load has a new project ID and can be undone.
+
+## Flush placement and faster 2D rendering (0.5.4)
+- The 100 m² example now places wall-backed items on the actual inner wall face, not near it. Wall-facing catalog models have full-depth backs or mounting plates, and common wall-backed items prefer exact wall placement when added. Drag magnets prioritize wall-face contact; Shift still bypasses magnets.
+- The 2D editor retains separate grid, architecture, furniture, labels, measurements and preview SVG layers. Panning updates the viewport without recreating model DOM; zoom adjusts furniture strokes and labels through inherited CSS variables; wall/room geometry is memoized and pointer events are coalesced per animation frame.
+- Existing saved plans remain unchanged. Reload the example to see the revised layout.

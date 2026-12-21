@@ -60,7 +60,7 @@ const range=(poly,u)=>{const a=poly.map(p=>dot(p,u));return [Math.min(...a),Math
 const axes=poly=>poly.map((p,i)=>{const d=sub(poly[(i+1)%poly.length],p),n=norm(d);return n?{x:-d.y/n,y:d.x/n}:null;}).filter(Boolean);
 const overlap=(a,b)=>Math.min(a[1],b[1])-Math.max(a[0],b[0]);
 const solids=(l,o)=>[
- ...l.walls.filter(w=>w.id!==o.id).map(w=>({poly:wallPolygon(w),elevation:0,height:w.height})),
+ ...l.walls.filter(w=>w.id!==o.id).map(w=>({poly:wallPolygon(w),elevation:0,height:w.height,wall:true})),
  ...[...l.columns,...(l.furniture||[])].filter(v=>v.id!==o.id).map(v=>({poly:footprint(v),elevation:v.elevation||0,height:v.height}))
 ].filter(v=>Math.min((o.elevation||0)+o.height,v.elevation+v.height)-Math.max(o.elevation||0,v.elevation)>EPS);
 function faceGaps(poly,target,u){
@@ -72,16 +72,16 @@ export function moveRect(l,o,x,y,{step=10,magnet=true,tolerance=MAGNET_DISTANCE}
  const d=precisionDelta({x:x-o.x,y:y-o.y},step),base={x:o.x+d.x,y:o.y+d.y};
  if(!magnet)return base;
  const poly=footprint({...o,...base}),targets=solids(l,o),candidates=[];
- for(const {poly:target} of targets)for(const u of [...axes(poly),...axes(target)]){
+ for(const {poly:target,wall} of targets)for(const u of [...axes(poly),...axes(target)]){
   for(const gap of faceGaps(poly,target,u))if(Math.abs(gap)<=tolerance){
    const v=mul(u,gap),moved=poly.map(p=>add(p,v));
    // Contact must be real and not an overlap on every separating axis.
-   if([...axes(moved),...axes(target)].some(a=>overlap(range(moved,a),range(target,a))<=EPS))candidates.push(v);
+   if([...axes(moved),...axes(target)].some(a=>overlap(range(moved,a),range(target,a))<=EPS))candidates.push({v,priority:o.kind==='furniture'&&wall?0:1});
   }
  }
- candidates.sort((a,b)=>norm(a)-norm(b));
+ candidates.sort((a,b)=>a.priority-b.priority||norm(a.v)-norm(b.v));
  if(candidates.length){
-  const first=candidates[0],moved=poly.map(p=>add(p,first));
+  const first=candidates[0].v,moved=poly.map(p=>add(p,first));
   // A second perpendicular contact enables corner placement without breaking the first.
   const second=[];
   for(const {poly:target} of targets)for(const u of axes(target)){

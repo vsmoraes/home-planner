@@ -42,7 +42,7 @@ test('rotated and vertically separated collisions respect exact wall gaps and no
 test('grid snapping, edge snapping and collision-free initial placement',()=>{
  const l=M.blank().levels[0],o=make('desk');assert.deepEqual(F.snapFurniture(l,o,740,260,500),{x:500,y:500});assert.deepEqual(F.snapFurniture(l,o,740,260,0),{x:740,y:260});
  const p=M.sample(),level=p.levels[0],r=detectRooms(level),product=F.getProduct('bed-double'),pos=F.findPlacement(level,product,r,{x:4900,y:3500},250);
- const item=F.createFurniture(product,pos.x,pos.y,'placed');assert.deepEqual(F.collisions(level,item),[]);
+ const item={...F.createFurniture(product,pos.x,pos.y,'placed'),...pos};assert.deepEqual(F.collisions(level,item),[]);
 });
 test('Three.js furniture layer reuses meshes for transforms and recreates only changed finishes',()=>{
  const scene=new THREE.Scene(),layer=furnitureLayer(THREE,scene),o={...make('bed-double'),material:'paint'};
@@ -80,4 +80,20 @@ test('selection outline is non-pickable, follows preview transforms and survives
  layer.preview({...o,x:500,y:200},origin);assert.equal(cue().parent.position.x,.5);
  layer.sync([{...o,color:'#ff0000'}],origin);assert.equal(cue().visible,true);
  layer.highlight(null);assert.equal(cue().visible,false);layer.dispose();
+});
+
+test('automatic wall placement aligns wall-mounted and floor-standing items with the inner face',()=>{
+ const l=M.sample().levels[0],rs=detectRooms(l);
+ for(const id of ['mirror','wardrobe','fridge','bed-double','toilet']){
+  const p=F.getProduct(id),pos=F.findPlacement(l,p,rs,{x:4900,y:3500},250),item={...make(id),...pos};
+  assert.ok(l.walls.some(w=>F.footprint(item).slice(0,2).every(pt=>Math.abs(M.projectPoint(w,pt).distance-w.thickness/2)<.001)),id);
+  assert.deepEqual(F.collisions(l,item),[]);
+ }
+});
+
+test('wall-backed 3D models reach their advertised rear face',()=>{
+ for(const id of ['sofa-3','bed-double','wardrobe','fridge','washer','dishwasher','range','mirror','shower-system','toilet','bidet','vanity-double']){
+  const parts=F.furnitureParts(F.getProduct(id).shape);
+  assert.ok(Math.abs(Math.min(...parts.map(p=>p.z-p.d/2))+.5)<1e-8,id+' has a recessed rear surface');
+ }
 });

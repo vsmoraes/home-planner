@@ -37,7 +37,7 @@ test('all showcase objects fit inside rooms and have no unintended collisions',(
  const l=M.furnishedSample().levels[0],rs=I.detectRooms(l);
  for(const f of l.furniture){
   assert.ok(F.validFurniture(f),f.product);
-  assert.ok(rs.some(r=>F.footprint(f).every(pt=>I.containsPoint(r.points,pt))),f.product+' outside room');
+  assert.ok(rs.some(r=>F.footprint(f).every(pt=>F.insideRoom(pt,r.points))),f.product+' outside room');
   assert.deepEqual(F.collisions(l,f),[],f.product+' overlaps another object or wall');
   assert.ok(f.elevation+f.height<=2700,f.product+' above ceiling');
  }
@@ -64,4 +64,13 @@ test('new sample projects have independent identities and are used by Load examp
  const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
  assert.match(app,/project=useExample\?M\.furnishedSample\(\):M\.blank\(\)/);
  assert.match(app,/stored\?M\.validateProject\(JSON\.parse\(stored\)\):M\.furnishedSample\(\)/);
+});
+
+test('wall-backed furnishings in the example make exact rear contact with an inner wall face',()=>{
+ const l=M.furnishedSample().levels[0];
+ const backed=new Set(['sofa-3','tv-console','art','range','hood','dishwasher','sink','fridge','cabinet-wall','cabinet-base','curtain','bed-double','bed-single','nightstand','wardrobe','wardrobe-wide','dresser','desk-small','bookcase','desk','filing-cabinet','bath','toilet','vanity','mirror','washer','dryer','utility-sink','laundry-shelf','shower-walkin','shower-system','bidet','vanity-floating']);
+ for(const f of l.furniture.filter(f=>backed.has(f.product))){
+  const back=F.footprint(f).slice(0,2);
+  assert.ok(l.walls.some(w=>back.every(pt=>Math.abs(M.projectPoint(w,pt).distance-w.thickness/2)<.001)), f.product+' has a rear gap');
+ }
 });

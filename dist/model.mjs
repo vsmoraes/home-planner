@@ -82,52 +82,52 @@ export function furnishedSample() {
   ];
   const add=(product,x,y,rotation=0,patch={})=>l.furniture.push({...createFurniture(getProduct(product),x,y,uid()),rotation,...patch});
   // Living, dining and kitchen — distinct zones within the same open room.
-  add('sofa-3',1800,1150,0,{color:'#b8a48f'});
+  add('sofa-3',1800,575,0,{color:'#b8a48f'});
   add('floor-lamp',440,1150);add('rug',1800,2440,0,{color:'#cfbd9f'});
   add('coffee-table',1800,2350);add('armchair',620,3150,270,{color:'#8c9b80'});
-  add('tv-console',1800,4350,180);add('television',1800,4350,180);
-  add('plant',3200,4150);add('art',145,3400,270);add('pendant',1800,2350);
-  add('range',3700,415);add('hood',3700,415);
-  add('dishwasher',4300,415);add('sink',5000,415,0,{color:'#d8d1c1'});
-  add('fridge',5750,465);add('cabinet-wall',4450,285);add('cabinet-wall',5050,285);
-  add('cabinet-base',5775,1200,90);add('microwave',5775,1200,90);
+  add('tv-console',1800,4415,180);add('television',1800,4415,180);
+  add('plant',3200,4150);add('art',120,3400,270);add('pendant',1800,2350);
+  add('range',3700,400);add('hood',3700,350);
+  add('dishwasher',4300,400);add('sink',5000,400,0,{color:'#d8d1c1'});
+  add('fridge',5750,450);add('cabinet-wall',4450,275);add('cabinet-wall',5050,275);
+  add('cabinet-base',5825,1200,90);add('microwave',5825,1200,90);
   add('table-small',4600,2950);
   add('dining-chair',4600,2210);add('dining-chair',4600,3690,180);
   add('dining-chair',3700,2950,270);add('dining-chair',5500,2950,90);
   add('pendant',4600,2950,0,{color:'#a78457'});add('vase',4600,2950);
-  for(const x of [900,2600,7100,8400,9900,11050])add('curtain',x,165,0,{width:380,elevation:100});
+  for(const x of [900,2600,7100,8400,9900,11050])add('curtain',x,150,0,{width:380,height:1100,elevation:1150});
   // Primary bedroom.
-  add('bed-double',7750,1300);add('nightstand',6700,480);add('nightstand',8800,480);
-  add('table-lamp',6700,480,0,{elevation:520});add('table-lamp',8800,480,0,{elevation:520});
-  add('wardrobe-wide',8420,4270,180);add('dresser',6750,3000,270);
+  add('bed-double',7750,1125);add('nightstand',6700,300);add('nightstand',8800,300);
+  add('table-lamp',6700,300,0,{elevation:520});add('table-lamp',8800,300,0,{elevation:520});
+  add('wardrobe-wide',8420,4325,180);add('dresser',6515,3000,270);
   add('rug',7750,2000,0,{color:'#d6c6b3'});add('pendant',7750,2900);
-  add('art',9185,2660,90);
+  add('art',9205,2660,90);
   // Second bedroom, with a study corner.
-  add('bed-single',10900,1250,0,{color:'#c7b698'});
-  add('nightstand',10050,480);add('table-lamp',10050,480,0,{elevation:520});
-  add('wardrobe',9900,4270,180);add('desk-small',9700,2950,270);
-  add('office-chair',10400,2950,90);add('monitor',9700,2950,270);
-  add('pendant',10550,2550);add('art',11465,3100,90);
+  add('bed-single',10900,1125,0,{color:'#c7b698'});
+  add('nightstand',10050,300);add('table-lamp',10050,300,0,{elevation:520});
+  add('wardrobe',9900,4325,180);add('desk-small',9675,2950,270);
+  add('office-chair',10400,2950,90);add('monitor',9675,2950,270);
+  add('pendant',10550,2550);add('art',11480,3100,90);
   // Entry hall: shallow end storage and lighting, no obstruction of doors.
-  add('bookcase',11310,5450,90);add('pendant',3000,5450);add('pendant',8500,5450);
+  add('bookcase',11350,5450,90);add('pendant',3000,5450);add('pendant',8500,5450);
   // Dedicated home office.
-  add('desk',1750,9000,180);add('monitor',1750,9140,180);
-  add('office-chair',1750,8240);add('bookcase',340,7800,270);
+  add('desk',1750,9065,180);add('monitor',1750,9205,180);
+  add('office-chair',1750,8240);add('bookcase',250,7800,270);
   add('armchair',2900,8750,180);add('floor-lamp',3250,7950);
-  add('filing-cabinet',750,9130,180);add('pendant',1800,7820);
+  add('filing-cabinet',750,9140,180);add('pendant',1800,7820);
   // Main bathroom — full bath, WC, basin and mirror.
-  add('bath',4900,8900,180);add('toilet',4150,7500,270);
-  add('vanity',5700,7650,90);add('mirror',6125-25,7650,90);
+  add('bath',4900,9040,180);add('toilet',4075,7500,270);
+  add('vanity',5925,7650,90);add('mirror',6155,7650,90);
   add('pendant',4900,7650);
   // Utility and laundry, with separate appliances, sink and shelving.
-  add('washer',6800,9020,180);add('dryer',7450,9020,180);
-  add('utility-sink',8050,9000,180);add('laundry-shelf',6650,7700,270);
+  add('washer',6800,9105,180);add('dryer',7450,9105,180);
+  add('utility-sink',8050,9165,180);add('laundry-shelf',6550,7700,270);
   add('laundry-basket',8050,7700);add('pendant',7400,8000);
   // Second bathroom — walk-in shower, WC, bidet and basin.
-  add('shower-walkin',10800,8850,180);
-  add('shower-system',10800,9080,180);
-  add('toilet',9050,8850,180);add('bidet',9050,8000,270);
-  add('vanity-floating',11000,7650,90);add('mirror',11465,7650,90);
+  add('shower-walkin',10800,8965,180);
+  add('shower-system',10800,9205,180);
+  add('toilet',9050,9065,180);add('bidet',8860,8000,270);
+  add('vanity-floating',11250,7650,90);add('mirror',11480,7650,90);
   add('pendant',10050,7950);
   // Materials and individual wall faces are ordinary saved project data.
   l.roomFinishes={};

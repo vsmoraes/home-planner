@@ -150,16 +150,36 @@ export function snapFurniture(l,o,x,y,grid=0){if(!grid)return {x,y};const n=grid
  }
  return {x:p.x,y:p.y};
 }
-const inside=(p,poly)=>{let hit=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const a=poly[i],b=poly[j];if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;}return hit;};
+/** A corner on a room's inner wall face is inside, not outside. */
+export function insideRoom(p,poly){
+ let hit=false;
+ for(let i=0,j=poly.length-1;i<poly.length;j=i++){
+  const a=poly[i],b=poly[j],dx=b.x-a.x,dy=b.y-a.y,len=Math.hypot(dx,dy),t=len?((p.x-a.x)*dx+(p.y-a.y)*dy)/(len*len):0;
+  if(len&&t>=-1e-8&&t<=1+1e-8&&Math.abs((p.x-a.x)*dy-(p.y-a.y)*dx)/len<.001)return true;
+  if((a.y>p.y)!==(b.y>p.y)&&p.x<(b.x-a.x)*(p.y-a.y)/(b.y-a.y)+a.x)hit=!hit;
+ }
+ return hit;
+}
+const wallPreferred=new Set(['bed','bunk','wardrobe','drawers','cabinet','fridge','range','appliance','washer','sink','utility-sink','toilet','toilet-wall','bidet','shelf','cubes','desk','sofa','sectional','shower','shower-walkin','bath','pedestal','vanity-double']);
 export function findPlacement(l,product,rooms,center,grid=0){
- if(product.mount==='wall'){
+ if(product.mount==='wall'||(product.mount==='floor'&&wallPreferred.has(product.shape))){
   for(const room of (rooms.length?rooms:[null]))for(const wall of l.walls){
-   const dx=wall.b.x-wall.a.x,dy=wall.b.y-wall.a.y,len=Math.hypot(dx,dy);if(len<product.width+20)continue;
-   for(const t of [.5,.25,.75])for(const side of [1,-1]){
-    const clearance=wall.thickness/2+product.depth/2+2;
+   const dx=wall.b.x-wall.a.x,dy=wall.b.y-wall.a.y,len=Math.hypot(dx,dy);if(len<product.width)continue;
+   const fractions=[.5,.25,.75,.1,.9];
+   // A through-wall can bound several rooms. Include candidate centres within
+   // each actual room segment, not just the midpoint of the entire wall.
+   for(const seg of room?.segments||[])if(seg.wallId===wall.id){
+    for(const f of [.5,.2,.8]){
+     const px=seg.a.x+(seg.b.x-seg.a.x)*f,py=seg.a.y+(seg.b.y-seg.a.y)*f;
+     fractions.unshift(((px-wall.a.x)*dx+(py-wall.a.y)*dy)/(len*len));
+    }
+   }
+   for(const t of fractions)for(const side of [1,-1]){
+    if(t*len<product.width/2||(1-t)*len<product.width/2)continue;
+    const clearance=wall.thickness/2+product.depth/2;
     const x=wall.a.x+dx*t-dy/len*clearance*side,y=wall.a.y+dy*t+dx/len*clearance*side;
     const rotation=Math.atan2(dy,dx)*180/Math.PI+(side===1?0:180),item={...createFurniture(product,x,y,'preview'),rotation};
-    if(!collisions(l,item).length&&(!room||footprint(item).every(v=>inside(v,room.points))))return {x,y,rotation};
+    if(!collisions(l,item).length&&(!room||footprint(item).every(v=>insideRoom(v,room.points))))return {x,y,rotation};
    }
   }
  }
@@ -176,7 +196,7 @@ export function findPlacement(l,product,rooms,center,grid=0){
  }
  const candidates=[...rooms.map(r=>({x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length})),center];
  for(const p of candidates.slice()){for(let ring=1;ring<=4;ring++)for(let i=0;i<8;i++){const a=i*Math.PI/4;candidates.push({x:p.x+ring*500*Math.cos(a),y:p.y+ring*500*Math.sin(a)});}}
- for(const p of candidates){const o=createFurniture(product,p.x,p.y,'preview'),q=snapFurniture(l,o,p.x,p.y,grid);const item={...o,...q};if(!collisions(l,item).length&&(!rooms.length||rooms.some(r=>footprint(item).every(v=>inside(v,r.points)))))return q;}
+ for(const p of candidates){const o=createFurniture(product,p.x,p.y,'preview'),q=snapFurniture(l,o,p.x,p.y,grid);const item={...o,...q};if(!collisions(l,item).length&&(!rooms.length||rooms.some(r=>footprint(item).every(v=>insideRoom(v,r.points)))))return q;}
  return center;
 }
 /** Normalized procedural parts; all dimensions stay within the editable envelope. */
@@ -189,7 +209,7 @@ export function furnitureParts(shape){
  case 'bunk':bed();box(0,.62,0,.95,.10,.95);box(0,.72,0,.94,.10,.94,'light');for(const x of [-.46,.46])for(const z of [-.46,.46])box(x,.5,z,.08,1,.08);for(let y=.12;y<.8;y+=.15)box(.42,y,.39,.12,.035,.28,'dark');break;
  case 'sofa':case 'armchair':case 'sectional':{
  const sectional=shape==='sectional',z=sectional?-.18:0,d=sectional?.64:1;
- rounded(0,.23,z,.96,.30,d);for(const x of (shape==='armchair'?[0]:[-.20,.20]))rounded(x,.43,z+.035,.38+(shape==='armchair'?.35:0),.18,d*.71);for(const x of (shape==='armchair'?[0]:[-.22,.22]))rounded(x,.71,z-d*.36,shape==='armchair'?.73:.45,.56,d*.23);
+ rounded(0,.23,z,.96,.30,d);for(const x of (shape==='armchair'?[0]:[-.20,.20]))rounded(x,.43,z+.035,.38+(shape==='armchair'?.35:0),.18,d*.71);for(const x of (shape==='armchair'?[0]:[-.22,.22]))rounded(x,.71,z-d*.385,shape==='armchair'?.73:.45,.56,d*.23);
  for(const x of [-.43,.43])rounded(x,.52,z,.14,.42,d);
  if(sectional){rounded(-.28,.25,.30,.42,.36,.4);rounded(-.28,.45,.30,.42,.12,.4);}
  for(const x of [-.39,.39])for(const k of [-.34,.34])box(x,.05,z+k*d,.08,.10,.08,'dark');break;}
@@ -203,9 +223,9 @@ export function furnitureParts(shape){
  else legs(h-.05);
  box(0,h,0,.88,.12,.86);
  if(shape!=='stool'){box(0,(h+1)/2,-.38,.83,1-h,.15);if(shape==='officechair')for(const x of [-.42,.42]){box(x,.70,0,.12,.07,.70,'dark');box(x,.58,0,.07,.25,.12,'dark');}}break;}
- case 'appliance':box(0,.5,0,.98,1,.94);box(0,.45,.48,.95,.86,.04);box(0,.91,.48,.95,.15,.04,'dark');box(0,.81,.48,.70,.04,.05,'metal');break;
+ case 'appliance':box(0,.5,-.015,.98,1,.97);box(0,.45,.48,.95,.86,.04);box(0,.91,.48,.95,.15,.04,'dark');box(0,.81,.48,.70,.04,.05,'metal');break;
  case 'wardrobe':case 'cabinet':case 'drawers':case 'island':case 'sink':case 'fridge':{
- box(0,.46,0,.98,.90,.88);
+ box(0,.46,-.03,.98,.90,.94);
  const count=shape==='drawers'?4:shape==='fridge'?2:2;
  for(let i=0;i<count;i++){const horizontal=['drawers','fridge'].includes(shape),w=horizontal?.94:.47,h=horizontal?.90/count:.9,x=horizontal?0:(i-.5)*.49,y=horizontal?.045+(i+.5)*.90/count:.5;
  box(x,y,.465,w,h-.012,.065,'body');box(horizontal?.28:x+.13,y,.505,.13,.045,.02,'dark');}
@@ -218,7 +238,7 @@ export function furnitureParts(shape){
  for(let i=0;i<=n;i++)box(0,.02+i*.96/n,0,.92,.04,1);
  if(shape==='cubes')for(let i=1;i<4;i++)box(-.5+i*.25,.5,0,.04,.94,1);break;}
  case 'oven':case 'range':case 'washer':{
- box(0,.5,0,1,1,.92);box(0,.84,.47,.94,.20,.06,'metal');
+ box(0,.5,-.02,1,1,.96);box(0,.84,.47,.94,.20,.06,'metal');
  if(shape==='washer'){box(0,.44,.468,.78,.62,.065,'metal','disc');box(0,.44,.482,.63,.48,.045,'dark','disc');box(0,.44,.493,.54,.39,.014,'screen','disc');for(const x of [-.25,.25])box(x,.84,.49,.11,.09,.02,'dark','disc');}
  else {box(0,.41,.47,.88,.60,.06,'dark');box(0,.66,.505,.74,.04,.02,'metal');}
  if(shape==='range')for(const x of [-.25,.25])for(const z of [-.23,.23])cylinder(x,.99,z,.35,.02,.35,'dark');break;}
@@ -226,12 +246,12 @@ export function furnitureParts(shape){
  case 'tv':box(0,.58,0,1,.82,.22,'dark');box(0,.58,.119,.92,.73,.02,'screen');box(0,.14,0,.09,.28,.16,'metal');box(0,.035,0,.48,.07,.80,'dark');break;
  case 'toilet':case 'toilet-wall':{
  const wall=shape==='toilet-wall';
- if(!wall){rounded(0,.69,-.34,.90,.62,.31);rounded(0,.22,-.02,.58,.44,.86);rounded(0,.32,-.32,.72,.24,.31);}
- else rounded(0,.30,-.24,.70,.60,.48);
+ if(!wall){rounded(0,.69,-.3425,.90,.62,.315);rounded(0,.22,-.02,.58,.44,.86);rounded(0,.32,-.32,.72,.24,.31);}
+ else rounded(0,.30,-.25,.70,.60,.50);
  bowl(0,wall?.65:.47,.115,.96,wall?.60:.33,.73,'body','toiletbowl');
  bowl(0,wall?.95:.64,.115,.99,.065,.75,'white','ring');
  if(!wall)box(0,.985,-.34,.22,.025,.13,'metal');break;}
- case 'bidet':rounded(0,.30,0,.62,.60,.78);bowl(0,.72,.03,1,.56,.94,'body');box(0,.88,-.36,.10,.24,.21,'metal','tap');break;
+ case 'bidet':rounded(0,.30,-.055,.62,.60,.89);bowl(0,.72,.03,1,.56,.94,'body');box(0,.88,-.36,.10,.24,.21,'metal','tap');break;
  case 'bath':case 'bath-oval':{
  if(shape==='bath')bowl(0,.5,0,1,1,1,'body','rectbowl');
  else bowl(0,.5,0,1,1,1,'body','ovalbath');
@@ -241,8 +261,9 @@ export function furnitureParts(shape){
  case 'basin':bowl(0,.5,0,1,1,1,'body','rectbowl');cylinder(0,.19,0,.09,.018,.12,'metal');break;
  case 'pedestal':cylinder(0,.34,-.07,.35,.68,.36,'body');bowl(0,.8,.025,1,.40,.95,'body','rectbowl');break;
  case 'utility-sink':for(const x of [-.42,.42])for(const z of [-.4,.4])box(x,.35,z,.07,.70,.07,'metal');bowl(0,.85,0,1,.30,1,'body','rectbowl');break;
- case 'vanity-double':box(0,.4,0,.98,.8,.94);for(const x of [-.25,.25]){box(x,.48,.47,.47,.60,.06);box(x,.73,.495,.16,.035,.02,'metal');bowl(x,.88,.03,.46,.24,.88,'white','rectbowl');}break;
- case 'tap-tall':case 'tap-short':case 'tap-wall':box(0,.50,0,1,1,1,'body','tap');cylinder(0,.035,-.31,.92,.07,.18);box(0,.22,-.20,.80,.06,.22,'body','roundbox');break;
+ case 'vanity-double':box(0,.4,-.015,.98,.8,.97);for(const x of [-.25,.25]){box(x,.48,.47,.47,.60,.06);box(x,.73,.495,.16,.035,.02,'metal');bowl(x,.88,.03,.46,.24,.88,'white','rectbowl');}break;
+ case 'tap-wall':box(0,.44,-.45,.82,.62,.10,'metal');
+ case 'tap-tall':case 'tap-short':box(0,.50,0,1,1,1,'body','tap');cylinder(0,.035,-.31,.92,.07,.18);box(0,.22,-.20,.80,.06,.22,'body','roundbox');break;
  case 'shower':case 'shower-walkin':case 'shower-tray':{
  const tray=shape==='shower-tray';bowl(0,tray?.5:.022,0,1,tray?1:.044,1,'white','rectbowl');
  if(tray)break;
@@ -251,12 +272,12 @@ export function furnitureParts(shape){
  if(!walk){box(.48,.53,0,.018,.93,1,'glass');box(.20,.53,.48,.56,.93,.018,'glass');box(.05,.48,.49,.025,.15,.02,'metal');}
  for(const x of [-.49,.49])for(const z of (walk?[-.49]:[-.49,.49]))box(x,.53,z,.026,.94,.026,'metal');
  box(-.49,.99,0,.025,.02,1,'metal');box(0,.99,-.49,1,.02,.025,'metal');break;}
- case 'shower-system':cylinder(0,.50,-.34,.10,.96,.10,'metal');box(0,.96,-.02,.08,.035,.72,'metal');cylinder(0,.94,.30,.82,.055,.40,'metal');box(0,.17,-.30,.88,.075,.26,'metal');box(.34,.48,-.10,.10,.16,.10,'metal','roundbox');break;
+ case 'shower-system':box(0,.17,-.43,.88,.075,.14,'metal');cylinder(0,.50,-.34,.10,.96,.10,'metal');box(0,.96,-.02,.08,.035,.72,'metal');cylinder(0,.94,.30,.82,.055,.40,'metal');box(0,.17,-.30,.88,.075,.26,'metal');box(.34,.48,-.10,.10,.16,.10,'metal','roundbox');break;
  case 'lamp':cylinder(0,.035,0,.80,.07,.80,'dark');cylinder(0,.44,0,.09,.81,.09,'metal');box(0,.81,0,1,.38,1,'body','shade');break;
  case 'pendant':cylinder(0,.91,0,.15,.18,.15,'metal');cylinder(0,.49,0,.09,.7,.09,'metal');box(0,.19,0,1,.38,1,'body','shade');break;
  case 'plant':cylinder(0,.18,0,.58,.36,.58);for(let i=0;i<7;i++){const a=i*2.4;box(Math.sin(a)*.23,.55+(i%3)*.10,Math.cos(a)*.23,.30,.45,.30,'green','sphere');}break;
  case 'basket':bowl(0,.5,0,1,1,1,'body','basket');break;case 'vase':bowl(0,.5,0,1,1,1,'body','vase');break;
- case 'mirror':case 'art':box(0,.5,0,1,1,.8);box(0,.5,.44,.88,.88,.12,shape==='mirror'?'glass':'accent');break;
+ case 'mirror':case 'art':box(0,.5,-.05,1,1,.9);box(0,.5,.44,.88,.88,.12,shape==='mirror'?'glass':'accent');break;
  case 'curtain':for(let i=0;i<8;i++)cylinder(-.44+i*.125,.48,0,.12,.96,.8);box(0,.98,0,1,.04,1,'metal');break;
  case 'hood':box(0,.14,0,1,.28,1);box(0,.63,-.19,.43,.74,.45);break;
  default:box(0,.5,0,1,1,1);

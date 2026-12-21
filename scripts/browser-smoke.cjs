@@ -26,6 +26,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#redo').click();assert.equal((await savedExample()).id,loaded.id);
    await page.reload();await page.locator('#plan [data-id]').first().waitFor();
    assert.deepEqual(await savedExample(),loaded);
+   // Ensure the large SVG keeps the same model DOM nodes while panning and
+   // while zooming; only camera transform, grid and scale-dependent details change.
+   await page.evaluate(()=>{window.__planNodes={wall:document.querySelector('#plan [data-id]'),furniture:document.querySelector('#plan [data-furniture-id]'),dimension:document.querySelector('#plan [data-room-dimension]')};});
+   const beforeView=await page.locator('#plan').getAttribute('viewBox'),rect=await page.locator('#plan').boundingBox();
+   await page.keyboard.down('Shift');await page.mouse.move(rect.x+rect.width*.5,rect.y+rect.height*.5);await page.mouse.down();await page.mouse.move(rect.x+rect.width*.5+25,rect.y+rect.height*.5+18,{steps:10});await page.mouse.up();await page.keyboard.up('Shift');
+   assert.notEqual(await page.locator('#plan').getAttribute('viewBox'),beforeView);
+   assert.ok(await page.evaluate(()=>window.__planNodes.wall===document.querySelector('#plan [data-id]')&&window.__planNodes.furniture===document.querySelector('#plan [data-furniture-id]')&&window.__planNodes.dimension===document.querySelector('#plan [data-room-dimension]')));
+   await page.locator('#zoom-in').click();
+   assert.ok(await page.evaluate(()=>window.__planNodes.furniture===document.querySelector('#plan [data-furniture-id]')));
+   assert.deepEqual(await savedExample(),loaded);
    const launcher=page.locator('#furniture-catalog'),drawer=page.locator('#object-panel'),stage=page.locator('#canvas-stage');
    assert.equal(await launcher.isVisible(),false);
    await page.locator('[data-view="3d"]:visible').click();

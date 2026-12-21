@@ -54,3 +54,12 @@ test('opening width preserves contacted side, height preserves ceiling if only t
  l.openings.push(M.createOpening(w,'window',1500,1000));
  assert.equal(M.resizedOpening(l,o.id,{width:800}),null);
 });
+test('furniture magnets favor an actual wall face over a closer neighboring object',()=>{
+ const l=level();l.walls.push(M.wall(p(0,0),p(6000,0),200));
+ const o={id:'f',kind:'furniture',x:2000,y:1000,width:600,depth:600,height:900,elevation:0,rotation:0};
+ const other={...o,id:'other',x:2620,y:450};l.furniture=[o,other];
+ const result=moveRect(l,o,2000,450);
+ assert.equal(result.y,400); // exact inner wall face + half depth
+ assert.equal(result.x,2020); // perpendicular contact may also snap
+ assert.deepEqual(moveRect(l,o,2000,450,{magnet:false}),p(2000,450));
+});
