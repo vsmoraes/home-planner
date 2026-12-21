@@ -224,3 +224,8 @@ legacy overlap is rendered as one footprint without silently deleting walls.
 Select a furnishing in 3D to reveal the compact contextual action bar. Move by dragging the selected object, choose Rotate or Resize for projected editing handles, and use Height for eligible mounted items. Drag handles or use their arrow keys; resize is in the object's local axes, optional Lock preserves proportions, and rotation snaps near 15-degree increments (Shift bypasses angle snapping). A completed drag saves one history entry. Selected furniture retains the original catalog size initially but can be resized, with its footprints and collisions reflecting the actual dimensions. Structural objects do not receive these transform handles.
 
 On mobile, Properties opens at a compact height; More details expands it, and closing preserves selection. 2D/3D and zoom controls remain available. No change to the saved-project schema.
+
+## Canvas-first 3D catalog (0.5.2)
+- Direct selection remains active in 3D: no Select tool or permanent two-button dock is required.
+- The Objects launcher sits in the existing context bar. The closed catalog reserves no space; on desktop and compact landscape screens it opens at the left, while portrait phones retain the bottom catalog.
+- Close the catalog or choose an item to immediately return to the unobstructed canvas; search and category state are kept.

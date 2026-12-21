@@ -12,6 +12,39 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  try{
   for(let i=0;i<30;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(100);}
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  // Catalog layout is independent of WebGL. Check the real canvas rectangle,
+  // the single launcher, and orientation changes at common mobile sizes.
+  for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:844,height:390}]){
+   const page=await browser.newPage({viewport,hasTouch:viewport.width<900});
+   await page.goto(url);await page.locator('#plan [data-id]').first().waitFor();
+   const launcher=page.locator('#furniture-catalog'),drawer=page.locator('#object-panel'),stage=page.locator('#canvas-stage');
+   assert.equal(await launcher.isVisible(),false);
+   await page.locator('[data-view="3d"]:visible').click();
+   await launcher.waitFor();assert.equal(await drawer.isVisible(),false);
+   const full=await stage.boundingBox(),workspace=await page.locator('.workspace').boundingBox();
+   assert.ok(Math.abs(full.width-workspace.width)<2,'closed 3D catalog reserves no width');
+   await launcher.click();await drawer.waitFor();assert.equal(await launcher.getAttribute('aria-expanded'),'true');
+   const open=await stage.boundingBox();
+   if(viewport.width===390){assert.ok(open.height<full.height&&Math.abs(open.width-full.width)<2,'portrait catalog opens below');}
+   else{assert.ok(open.width<full.width&&Math.abs(open.height-full.height)<2,'landscape/desktop catalog opens beside canvas');}
+   await page.locator('#furniture-search').fill('double bed');
+   assert.equal(await page.locator('.catalog-item').count(),1);
+   if(viewport.width===390){
+    await page.setViewportSize({width:844,height:390});
+    const side=await drawer.boundingBox(),canvas=await stage.boundingBox();
+    assert.ok(side.x+side.width<=canvas.x+2,'catalog moves to the left when rotated');
+    assert.equal(await page.locator('#furniture-search').inputValue(),'double bed');
+    await page.setViewportSize(viewport);
+   }
+   await page.locator('#catalog-close').click();assert.equal(await drawer.isVisible(),false);
+   assert.equal(await launcher.getAttribute('aria-expanded'),'false');
+   const again=await stage.boundingBox(); assert.ok(Math.abs(again.width-full.width)<2&&Math.abs(again.height-full.height)<2,'closing reclaims canvas');
+   await launcher.click();assert.equal(await page.locator('#furniture-search').inputValue(),'double bed');
+   await page.locator('[data-product="bed-double"]').click(); assert.equal(await drawer.isVisible(),false);
+   assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);
+   await page.locator('[data-view="2d"]:visible').click();assert.equal(await launcher.isVisible(),false);
+   await page.close();
+  }
   for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
    const mobile=viewport.width<600;
    const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});

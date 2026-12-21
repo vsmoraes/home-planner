@@ -20,11 +20,11 @@
     <button id="export-btn" class="button primary"><span data-icon="download"></span><span class="desktop-label">Export</span></button>
   </div>
 </header>
-<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong id="view-label">2D plan</strong></div><div class="context-actions"><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
+<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong id="view-label">2D plan</strong></div><div class="context-actions"><button id="furniture-catalog" class="button subtle" aria-label="Objects" title="Add furniture, appliances and fixtures" aria-expanded="false" aria-controls="object-panel"><span data-icon="box"></span><span>Objects</span></button><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
 <main class="workspace">
   <aside class="tools-panel" aria-label="Drawing tools"><div class="panel-top"><span class="eyebrow">Tools</span><span data-icon="mouse"></span></div><div id="tool-list" class="tool-list"></div><button id="more-tools" class="tool more-tools" aria-label="More drawing tools" aria-expanded="false"><span data-icon="more"></span><span>More</span></button><div class="tool-guide"><div class="hint-icon" data-icon="info"></div><div><b id="hint-title">Select an element</b><p id="hint-text">Tap a wall, door, window or column to edit its dimensions.</p></div></div><div class="sidebar-bottom"><span data-icon="shield"></span><span>Plans are stored on this device.</span></div></aside>
-  <aside class="object-panel" aria-label="Object catalog" hidden>
-    <div class="object-panel-heading"><button id="three-select-tool" class="tool" aria-label="Select objects"><span data-icon="select"></span><span>Select</span></button><button id="furniture-catalog" class="tool" aria-expanded="false" aria-controls="object-catalog"><span data-icon="box"></span><span id="catalog-button-label">Objects</span></button></div><div class="catalog-heading"><h2>Add objects</h2><button id="catalog-close" class="icon-btn" aria-label="Close object catalog" data-icon="x"></button></div>
+  <aside id="object-panel" class="object-panel" aria-label="Object catalog" hidden>
+    <div class="catalog-heading"><h2>Add objects</h2><button id="catalog-close" class="icon-btn" aria-label="Close object catalog" data-icon="x"></button></div>
     <div id="object-categories" class="object-categories" aria-label="Object categories"></div>
     <div id="object-catalog" class="object-catalog"></div>
   </aside>

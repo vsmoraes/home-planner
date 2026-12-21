@@ -52,3 +52,18 @@ test('2D selected-element deletion is visible directly on the canvas and undoabl
  assert.match(app,/\$\('#quick-delete'\).onclick=deleteSelected/);
  assert.match(app,/function deleteSelected\(\).*mutate\(\(\)=>\{M\.removeElement/);
 });
+
+test('3D has a single catalog launcher in the context bar and no permanent selection dock',()=>{
+ const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
+ const design=readFileSync(new URL('../dist/design.mjs',import.meta.url),'utf8');
+ const context=html.slice(html.indexOf('<div class="contextbar">'),html.indexOf('<main'));
+ assert.match(context,/id="furniture-catalog"[^>]*aria-expanded="false"[^>]*aria-controls="object-panel"/);
+ assert.equal([...html.matchAll(/id="furniture-catalog"/g)].length,1);
+ assert.doesNotMatch(html+design,/three-select-tool|object-panel-heading/);
+ assert.match(html,/id="object-panel" class="object-panel"/);
+ assert.match(css,/\.object-panel:not\(\.catalog-open\)\{display:none\}/);
+ assert.match(css,/#furniture-catalog\{display:none\}/);
+ assert.match(css,/@media\(orientation:landscape\)[^{]+\{[\s\S]*?grid-template-columns:clamp\(200px,29vw,250px\) minmax\(0,1fr\)/);
+ assert.match(design,/catalogPanel\.classList\.toggle\('catalog-open',catalogOpen\)/);
+ assert.match(design,/\$\('#catalog-close'\)\.onclick=\(\)=>\{catalogOpen=false;renderCatalog\(\)/);
+});

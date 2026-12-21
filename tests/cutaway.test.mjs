@@ -36,7 +36,7 @@ test('visible property labels, separate responsive catalog, and simplified 2D zo
  assert.match(html,/id="properties-label">Project properties/);
  assert.match(html,/id="three-properties-label">Project properties/);
  assert.doesNotMatch(html,/id="fit"|\+ Furniture/);
- assert.match(html,/<aside class="object-panel"[\s\S]*?id="object-catalog"[\s\S]*?<\/aside>/);
- assert.match(css,/#app\.is-3d \.workspace\{display:grid;grid-template-columns:258px/);
+ assert.match(html,/<aside id="object-panel" class="object-panel"[\s\S]*?id="object-catalog"[\s\S]*?<\/aside>/);
+ assert.match(css,/#app\.is-3d \.workspace:has\(\.object-panel\.catalog-open\)\{grid-template-columns:250px/);
  assert.match(css,/#app\.is-3d \.workspace\{flex-direction:column-reverse\}/);
 });
