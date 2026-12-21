@@ -1,5 +1,3 @@
-import {createCompatibilityRenderer,editorGraphics} from './compatibility3d.mjs';
-import {capabilityReport} from './render-capabilities.mjs';
 import {resizeObject,rotateObject,verticalObject} from './object-transform.mjs';
 import {canElevate,furniturePatch} from './furniture.mjs';
 import {formatDistance} from './model.mjs';
@@ -16,23 +14,18 @@ import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
-export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets,onGraphicsState,forceCompatibility=false}={}) {
+export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
+  const furniture=furnitureLayer(THREE,scene);
   const selectMat=new THREE.LineBasicMaterial({color:0x648574,depthTest:false,transparent:true,opacity:.9});
   const selectionBox=new THREE.BoxGeometry(1,1,1),selectionEdges=new THREE.EdgesGeometry(selectionBox);selectionBox.dispose();
   const outline=new THREE.LineSegments(selectionEdges,selectMat);outline.visible=false;outline.renderOrder=101;scene.add(outline);
   let specialOutline=null,outlineKey='';
   let appearance='light';scene.background=new THREE.Color(palettes.light.scene);
   const camera=new THREE.PerspectiveCamera(42,1,.05,100);
-  const mobile=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
-  let renderer;
-  const profile=editorGraphics({mobile,ratio:window.devicePixelRatio||1,width:host.clientWidth,height:host.clientHeight});
-  if(!forceCompatibility)try{renderer=new THREE.WebGLRenderer({antialias:profile.antialias,alpha:false,powerPreference:profile.powerPreference});}catch(error){console.warn('Using compatibility graphics',error);}
-  renderer??=createCompatibilityRenderer(THREE);
-  const compatibility=!!renderer.compatibility;
-  const furniture=furnitureLayer(THREE,scene,{compatible:compatibility});
-  renderer.setPixelRatio(profile.ratio);
+  const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.setClearColor(palettes.light.scene);
   renderer.domElement.tabIndex=0;
@@ -49,7 +42,6 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   controls.screenSpacePanning=true;
   controls.rotateSpeed=.75;
   let cutaway=true,cutawayData=[],hidden=new Set();
-  let graphicsLost=false,exporting=false,disposed=false;
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
   scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x9b9183,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
@@ -64,22 +56,21 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   };
   // One render per animation frame regardless of how many pointer/resize events arrive.
   function render(){
-    if(!active||frame||exporting||graphicsLost||disposed)return;
+    if(!active||frame)return;
     frame=requestAnimationFrame(()=>{
-      frame=0;if(!active||exporting||graphicsLost||disposed)return;
+      frame=0;if(!active)return;
       const depth=camera.getWorldDirection(new THREE.Vector3()).dot(camera.position.clone().negate());
       const {near,far}=clipRange(extent,depth);
       if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
-      try{updateCutaway();renderer.render(scene,camera);if(!compatibility&&renderer.getContext().isContextLost())throw Error('Graphics context lost');updateHandles();}catch(e){console.error('3D render failed',e);graphicsLost=true;onGraphicsState?.(false);status?.('3D graphics stopped. Tap Retry 3D.');}
+      updateCutaway();renderer.render(scene,camera);updateHandles();
     });
   }
   controls.addEventListener('change',render);
-  function resize(){if(!active||exporting||graphicsLost||disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setPixelRatio(editorGraphics({mobile,ratio:window.devicePixelRatio||1,width:w,height:h}).ratio);renderer.setSize(w,h,false);render();}
+  function resize(){if(!active)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
   const ro=new ResizeObserver(resize);ro.observe(host);
   function clear(){cutawayData=[];hidden=new Set();outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
     if(!last)return;
-    camera.fov=42;
     const halfY=extent*.60,vertical=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),distance=halfY/(vertical*Math.min(1,aspect))*1.12;
     controls.target.set(0,last.height/2000,0);
     const v=top?new THREE.Vector3(0,1,.015):new THREE.Vector3(.92,.9,1.05).normalize();
@@ -88,9 +79,9 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     camera.updateProjectionMatrix();controls.update();render();
   }
   function finishMaterial(f,wall=false,repeatX=1,repeatY=1){
-    const map=compatibility?null:materialTexture(THREE,f,wall);if(map)map.repeat.set(repeatX,repeatY);
+    const map=materialTexture(THREE,f,wall);if(map)map.repeat.set(repeatX,repeatY);
     const m=new THREE.MeshStandardMaterial({color:map?'#ffffff':f.color,map,roughness:f.material==='satin'?.35:f.material==='marble'?.42:.88,side:wall?THREE.FrontSide:THREE.DoubleSide});
-    m.userData.renderFinish={...f,wall,repeatX,repeatY};dynamic.push(m);return m;
+    dynamic.push(m);return m;
   }
   function model(level,{preserveCamera=false}={}){
     currentLevel=level;
@@ -156,7 +147,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     // Reference grid, not a calculated floor polygon.
     const grid=new THREE.GridHelper(Math.max(4,Math.ceil(extent*1.6)),Math.min(40,Math.max(4,Math.ceil(extent*1.6))),palettes[appearance].sceneAxis,palettes[appearance].sceneGrid);
     grid.position.y=-.14;modelGroup.add(grid);
-    syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(compatibility?'Compatibility 3D · simplified materials':geometry.length?'Tap to select · drag elsewhere to orbit':'Add furniture or return to 2D to draw walls');
+    syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap to select · drag elsewhere to orbit':'Add furniture or return to 2D to draw walls');
   }
   function updateCutaway(){
     const keep=selection?.kind==='wall'?selection.id:currentLevel?.openings.find(o=>o.id===selection?.id)?.wallId;
@@ -288,8 +279,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
    h.el.addEventListener('lostpointercapture',e=>{if(handleDrag?.pid===e.pointerId)stopHandle(true);});
    h.el.addEventListener('keydown',e=>{if(e.key==='Escape'){stopHandle(true);return;}if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;const o=selectedObject();if(!o)return;e.preventDefault();const step=getMoveStep?.()??10,n=['ArrowUp','ArrowRight'].includes(e.key)?1:-1;let patch;if(h.kind==='rotate')patch={rotation:((Math.round(o.rotation)+n+360)%360)};else if(h.kind==='height'||h.kind==='elevation')patch=verticalObject(o,n*step,{kind:h.kind,step,proportional});else{const r=o.rotation*Math.PI/180,a=h.a,b=h.b;patch=resizeObject(o,n*step*(a*Math.cos(r)-b*Math.sin(r)),n*step*(a*Math.sin(r)+b*Math.cos(r)),{a,b,step,proportional});}onFurnitureTransform?.(o.id,patch);});
   }
-  const hostPointerDown=e=>{if(handleDrag&&e.pointerId!==handleDrag.pid)stopHandle(true);};
-  host.addEventListener('pointerdown',hostPointerDown,true);
+  host.addEventListener('pointerdown',e=>{if(handleDrag&&e.pointerId!==handleDrag.pid)stopHandle(true);},true);
 
   const canvas=renderer.domElement;
   function hitAt(e){
@@ -362,36 +352,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function zoom(factor){const offset=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(offset.setLength(d));controls.update();render();}
   function key(e){if(!active)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.82);}else if(e.key==='-'){e.preventDefault();zoom(1.22);}else if(e.key==='Home'){e.preventDefault();reset();}}
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
-  function show(){active=true;controls.enabled=!exporting&&!graphicsLost;resize();render();}
+  function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
-  function contextLost(e){e.preventDefault();graphicsLost=true;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;onGraphicsState?.(false);status?.('Graphics context lost. Tap Retry 3D; your plan is saved.');}
-  function contextRestored(){if(disposed)return;graphicsLost=false;lastWidth=lastHeight=0;controls.enabled=active&&!exporting;onGraphicsState?.(true);status?.('3D graphics restored');resize();render();}
-  canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
-  function isAvailable(){return !disposed&&!graphicsLost&&(compatibility||!renderer.getContext().isContextLost());}
-  function dispose(){if(disposed)return;disposed=true;hide();ro.disconnect();controls.dispose();host.removeEventListener('pointerdown',hostPointerDown,true);canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  function getRenderContext(){
-    if(!last)return null;
-    const world=v=>[v.x*1000+last.origin.x,v.y*1000,v.z*1000+last.origin.z];
-    return {position:world(camera.position),target:world(controls.target),fov:camera.fov,cutaway,roomId:selection?.kind==='floor'?selection.id:null};
-  }
-  function getRenderCapabilities(){return {...capabilityReport(isAvailable()&&!compatibility?renderer.getContext():null,{mobile,memory:navigator.deviceMemory}),compatibility};}
-  function restoreRenderCamera(view){
-    if(!last||!view)return;const local=p=>new THREE.Vector3((p[0]-last.origin.x)/1000,p[1]/1000,(p[2]-last.origin.z)/1000);
-    camera.position.copy(local(view.position));controls.target.copy(local(view.target));camera.fov=view.fov;camera.updateProjectionMatrix();setCutaway(view.cutaway);const b=document.getElementById('three-cutaway');if(b){b.setAttribute('aria-pressed',String(!!view.cutaway));b.classList.toggle('active',!!view.cutaway);}controls.update();render();
-  }
-  async function createRenderSession(options){
-    if(compatibility)throw Error('Image rendering requires standard 3D.');
-    if(!last||!isAvailable())throw Error('3D graphics are unavailable. Tap Retry 3D before rendering.');
-    if(exporting)throw Error('An image export is already in progress.');
-    exporting=true;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;
-    const visibility=canvas.style.visibility;canvas.style.visibility='hidden';
-    let released=false;
-    function release(){if(released)return;released=true;exporting=false;canvas.style.visibility=visibility;controls.enabled=active&&isAvailable();lastWidth=lastHeight=0;if(!isAvailable())onGraphicsState?.(false);resize();render();}
-    try{
-      const {createRenderSession}=await import('./render-engine.mjs');
-      const session=createRenderSession(THREE,{...options,renderer,architecture:modelGroup,origin:last.origin});
-      return {render:session.render,get policy(){return session.policy;},dispose(){try{session.dispose();}finally{release();}}};
-    }catch(error){release();throw error;}
-  }
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,getRenderContext,getRenderCapabilities,restoreRenderCamera,createRenderSession,isAvailable,compatibility};
+  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection};
 }
