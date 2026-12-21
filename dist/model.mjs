@@ -1,3 +1,4 @@
+import {normalizeCameras} from './photo-camera.mjs';
 import {resizeWallGeometry,openingResize,columnResize,moveStep} from './precision.mjs';
 export {moveStep};
 import {wallPlacementError,openingAtJunction,wallPolygon,endCaps,junctionIntervals} from './wall-junctions.mjs';
@@ -199,6 +200,7 @@ export function validateProject(raw) {
   if(l.roomFinishes!==undefined&&(!l.roomFinishes||Array.isArray(l.roomFinishes)||typeof l.roomFinishes!=='object'||Object.entries(l.roomFinishes).some(([id,f])=>!id.startsWith('room:')||!validFloorFinish(f))))throw Error('Invalid floor finish');
   l.furniture=Array.isArray(l.furniture)?l.furniture:[];
   for(const o of l.furniture){if(!validFurniture(o)||ids.has(o.id))throw Error('Invalid furniture');ids.add(o.id);}
+  if(p.renderCameras!==undefined)p.renderCameras=normalizeCameras(p.renderCameras);
   return p;
 }
 

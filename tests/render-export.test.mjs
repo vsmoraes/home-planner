@@ -20,7 +20,7 @@ test('current camera retains world coordinates; overview finite even for empty p
  assert.deepEqual(renderViews(level,{scope:'current',current}),[{...current,name:'Current camera',kind:'current'}]);
  assert.ok(overviewView(level).position.every(Number.isFinite));
  assert.deepEqual(renderViews(level,{scope:'room',roomId:'missing'}),[]);
- assert.deepEqual(Object.values(RENDER_QUALITIES).map(q=>[q.width,q.height]),[[1280,720],[1920,1080],[3840,2160]]);
+ assert.deepEqual(Object.values(RENDER_QUALITIES).map(q=>[q.width,q.height]),[[1280,720],[1920,1080],[2560,1440],[3840,2160]]);
  assert.deepEqual(Object.keys(LIGHT_SCENARIOS),['day','evening','night']);
 });
 test('ZIP exports valid local records, CRCs, and central directory',async()=>{

@@ -4,6 +4,7 @@ import {bounds} from './model.mjs';
 export const RENDER_QUALITIES=Object.freeze({
  draft:{label:'Draft',width:1280,height:720,shadowSize:1024,detail:false},
  high:{label:'High',width:1920,height:1080,shadowSize:2048,detail:true},
+ qhd:{label:'QHD',width:2560,height:1440,shadowSize:2048,detail:true},
  ultra:{label:'Ultra',width:3840,height:2160,shadowSize:2048,detail:true}
 });
 export const LIGHT_SCENARIOS=Object.freeze({

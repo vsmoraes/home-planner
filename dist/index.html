@@ -56,16 +56,37 @@
  <div class="render-heading"><div><h2 id="render-title">Render images</h2><p>Export your home from the 3D model.</p></div><button id="render-close" class="icon-btn" aria-label="Close render studio" data-icon="x"></button></div>
  <div class="render-body">
   <div class="render-settings">
-   <label class="field"><span>Views</span><select id="render-scope"><option value="current">Current camera</option><option value="overview">Entire home</option><option value="room">One room</option><option value="all">Entire home + all rooms</option></select></label>
+   <label class="field"><span>Views</span><select id="render-scope"><option value="current">Current camera</option><option value="overview">Entire home</option><option value="room">One room</option><option value="all">Entire home + all rooms</option><option value="saved">Saved viewpoint</option></select></label>
    <label class="field" id="render-room-field" hidden><span>Room</span><select id="render-room"></select></label>
+   <label class="field" id="render-saved-field" hidden><span>Saved viewpoint</span><select id="render-saved"></select></label>
+   <label class="field"><span>Rendering mode</span><select id="render-mode"><option value="auto">Automatic</option><option value="standard">Standard</option><option value="enhanced">Enhanced</option><option value="photo">Photorealistic · path tracing</option></select></label>
    <label class="field"><span>Lighting</span><select id="render-light"><option value="day">Daylight</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
-   <label class="field"><span>Image quality</span><select id="render-quality"><option value="draft">Draft · 1280 × 720</option><option value="high" selected>High · 1920 × 1080</option><option value="ultra">Ultra · 3840 × 2160</option></select></label>
+   <label class="field"><span>Image quality</span><select id="render-quality"><option value="draft">Draft · 1280 × 720</option><option value="high" selected>High · 1920 × 1080</option><option value="qhd">QHD · 2560 × 1440</option><option value="ultra">Ultra · 3840 × 2160</option></select></label>
   </div>
+  <p class="render-note" id="render-device"></p>
+  <div id="render-photo-options" class="render-settings" hidden>
+   <label class="field"><span>Light samples</span><select id="render-samples"><option value="8">8 · quick preview</option><option value="24" selected>24 · balanced</option><option value="64">64 · detailed</option><option value="128">128 · fine</option></select></label>
+   <label class="render-check"><input id="render-denoise" type="checkbox" checked> Reduce image noise</label>
+  </div>
+  <details id="render-light-settings" class="render-details"><summary>Lighting controls</summary><div class="render-settings">
+   <label class="field"><span>Lamp brightness · <output id="render-power-label">100%</output></span><input id="render-power" type="range" min="0" max="200" value="100" step="5"></label>
+   <label class="field"><span>Color temperature · <output id="render-temp-label">3000 K</output></span><input id="render-temp" type="range" min="2000" max="6500" value="3000" step="100"></label>
+  </div></details>
+  <details id="render-camera-settings" class="render-details"><summary>Photography &amp; viewpoints</summary>
+   <div class="render-settings">
+    <label class="field"><span>Field of view · <output id="render-fov-label">42°</output></span><input type="range" id="render-fov" min="25" max="95" step="1" value="42"></label>
+    <label class="field"><span>Eye height adjustment · <output id="render-elevation-label">0.00 m</output></span><input type="range" id="render-elevation" min="-800" max="800" value="0" step="10"></label>
+    <label class="field"><span>Camera heading · <output id="render-yaw-label">0°</output></span><input type="range" id="render-yaw" min="-180" max="180" value="0" step="5"></label>
+    <label class="field"><span>Viewpoint name</span><input id="render-camera-name" maxlength="80" placeholder="e.g. Living room"></label>
+   </div>
+   <div class="render-camera-actions"><button id="render-save-camera" class="button subtle">Save viewpoint</button><button id="render-restore-camera" class="button subtle">View in 3D</button><button id="render-delete-camera" class="button danger" hidden>Delete saved view</button></div>
+   <p id="render-camera-note" class="render-note"></p>
+  </details>
   <p class="render-note" id="render-count"></p><p class="render-note">Rendered on this device. No uploads or paid services. Draft is recommended for phones and large batches.</p>
-  <progress id="render-progress" hidden max="1" value="0"></progress><p id="render-status" role="status" aria-live="polite"></p>
+  <canvas id="render-preview" width="640" height="360" hidden aria-label="Progressive image preview"></canvas><progress id="render-progress" hidden max="1" value="0"></progress><p id="render-status" role="status" aria-live="polite"></p>
   <section id="render-results" hidden aria-label="Rendered images"><div class="render-gallery-header"><h3 id="render-gallery-title">Images</h3><button id="render-zip" class="button subtle"><span data-icon="download"></span>Download ZIP</button></div><div id="render-gallery"></div></section>
  </div>
- <div class="render-footer"><button id="render-cancel" class="button subtle" hidden>Cancel render</button><button id="render-generate" class="button primary">Generate images</button></div>
+ <div class="render-footer"><button id="render-finish" class="button subtle" hidden>Finish image</button><button id="render-cancel" class="button subtle" hidden>Cancel render</button><button id="render-generate" class="button primary">Generate images</button></div>
 </dialog><dialog id="modal"><div id="modal-content"></div></dialog>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 <div id="toast" class="toast" role="status"></div>

@@ -1,3 +1,4 @@
+import {capabilityReport} from './render-capabilities.mjs';
 import {resizeObject,rotateObject,verticalObject} from './object-transform.mjs';
 import {canElevate,furniturePatch} from './furniture.mjs';
 import {formatDistance} from './model.mjs';
@@ -71,6 +72,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function clear(){cutawayData=[];hidden=new Set();outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
     if(!last)return;
+    camera.fov=42;
     const halfY=extent*.60,vertical=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),distance=halfY/(vertical*Math.min(1,aspect))*1.12;
     controls.target.set(0,last.height/2000,0);
     const v=top?new THREE.Vector3(0,1,.015):new THREE.Vector3(.92,.9,1.05).normalize();
@@ -360,10 +362,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     const world=v=>[v.x*1000+last.origin.x,v.y*1000,v.z*1000+last.origin.z];
     return {position:world(camera.position),target:world(controls.target),fov:camera.fov,cutaway,roomId:selection?.kind==='floor'?selection.id:null};
   }
+  function getRenderCapabilities(){return capabilityReport(renderer.getContext(),{mobile:matchMedia('(pointer:coarse)').matches,memory:navigator.deviceMemory});}
+  function restoreRenderCamera(view){
+    if(!last||!view)return;const local=p=>new THREE.Vector3((p[0]-last.origin.x)/1000,p[1]/1000,(p[2]-last.origin.z)/1000);
+    camera.position.copy(local(view.position));controls.target.copy(local(view.target));camera.fov=view.fov;camera.updateProjectionMatrix();setCutaway(view.cutaway);const b=document.getElementById('three-cutaway');if(b){b.setAttribute('aria-pressed',String(!!view.cutaway));b.classList.toggle('active',!!view.cutaway);}controls.update();render();
+  }
   async function createRenderSession(options){
     if(!last)throw Error('Open a 3D plan first.');
     const {createRenderSession}=await import('./render-engine.mjs');
     return createRenderSession(THREE,{...options,architecture:modelGroup,origin:last.origin});
   }
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,getRenderContext,createRenderSession};
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,getRenderContext,getRenderCapabilities,restoreRenderCamera,createRenderSession};
 }

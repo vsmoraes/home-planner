@@ -44,6 +44,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#project-btn').click();await page.locator('#project-render').click();await page.locator('#render-dialog').waitFor();
    await page.locator('#render-scope').selectOption('all');assert.match(await page.locator('#render-count').textContent(),/17 images/);
    await page.locator('#render-scope').selectOption('overview');await page.locator('#render-quality').selectOption('draft');
+   await page.locator('#render-mode').selectOption('photo');assert.ok(await page.locator('#render-device').textContent());
+   await page.locator('#render-mode').selectOption('standard');
    assert.match(await page.locator('#render-count').textContent(),/1280 × 720/);
    if(viewport.width===1280&&await page.locator('#render-generate').isEnabled()){
     await page.locator('#render-generate').click();await page.locator('#render-gallery img').first().waitFor({timeout:120000});

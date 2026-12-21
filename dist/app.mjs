@@ -376,7 +376,7 @@ let renderStudio;
 async function openRender(){
   if($('#modal').open)$('#modal').close();
   if(viewMode!=='3d'||!viewer)await setView('3d');
-  if(!renderStudio){const {createRenderStudio}=await import('./render-ui.mjs');renderStudio=createRenderStudio({getProject:()=>project,getViewer:()=>viewer});}
+  if(!renderStudio){const {createRenderStudio}=await import('./render-ui.mjs');renderStudio=createRenderStudio({getProject:()=>project,getViewer:()=>viewer,updateCameras:cameras=>mutate(()=>{project.renderCameras=cameras;})});}
   renderStudio.open();
 }
 $('#export-btn').onclick=()=>{modal('Export floor plan',option('ex-render','Rendered images','Realistic 3D views of your home','image')+option('ex-json','Editable JSON','Keep every element and exact dimension','file')+option('ex-svg','Vector drawing (SVG)','Scalable drawing for sharing or further work','image')+option('ex-print','Print / Save PDF','Print the current plan from your browser','file'));$('#ex-render').onclick=openRender;$('#ex-json').onclick=()=>{exportJSON();$('#modal').close();};$('#ex-svg').onclick=()=>{exportSVG();$('#modal').close();};$('#ex-print').onclick=()=>{$('#modal').close();setView('2d');fit();window.print();};};
