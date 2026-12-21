@@ -40,6 +40,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await launcher.isVisible(),false);
    await page.locator('[data-view="3d"]:visible').click();
    await launcher.waitFor();assert.equal(await drawer.isVisible(),false);
+   await page.locator('#render-btn').click();await page.locator('#render-dialog').waitFor();
+   await page.locator('#render-scope').selectOption('all');assert.match(await page.locator('#render-count').textContent(),/17 images/);
+   await page.locator('#render-scope').selectOption('overview');await page.locator('#render-quality').selectOption('draft');
+   assert.match(await page.locator('#render-count').textContent(),/1280 × 720/);
+   if(viewport.width===1280&&await page.locator('#render-generate').isEnabled()){
+    await page.locator('#render-generate').click();await page.locator('#render-gallery img').first().waitFor({timeout:120000});
+    await page.waitForFunction(()=>document.querySelector('#render-gallery img')?.naturalWidth===1280);
+    assert.deepEqual(await savedExample(),loaded);
+   }
+   await page.locator('#render-close').click();assert.equal(await page.locator('#render-dialog').isVisible(),false);
    const full=await stage.boundingBox(),workspace=await page.locator('.workspace').boundingBox();
    assert.ok(Math.abs(full.width-workspace.width)<2,'closed 3D catalog reserves no width');
    await launcher.click();await drawer.waitFor();assert.equal(await launcher.getAttribute('aria-expanded'),'true');

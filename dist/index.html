@@ -20,7 +20,7 @@
     <button id="export-btn" class="button primary"><span data-icon="download"></span><span class="desktop-label">Export</span></button>
   </div>
 </header>
-<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong id="view-label">2D plan</strong></div><div class="context-actions"><button id="furniture-catalog" class="button subtle" aria-label="Objects" title="Add furniture, appliances and fixtures" aria-expanded="false" aria-controls="object-panel"><span data-icon="box"></span><span>Objects</span></button><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
+<div class="contextbar"><div class="breadcrumbs"><span data-icon="layers"></span><span>Ground floor</span><span class="context-slash">/</span><strong id="view-label">2D plan</strong></div><div class="context-actions"><button id="furniture-catalog" class="button subtle" aria-label="Objects" title="Add furniture, appliances and fixtures" aria-expanded="false" aria-controls="object-panel"><span data-icon="box"></span><span>Objects</span></button><button id="render-btn" class="button subtle" title="Render realistic images" hidden><span data-icon="image"></span><span>Render</span></button><button id="help-btn" class="icon-btn help-btn" aria-label="Help" title="Editor help" data-icon="help"></button></div></div>
 <main class="workspace">
   <aside class="tools-panel" aria-label="Drawing tools"><div class="panel-top"><span class="eyebrow">Tools</span><span data-icon="mouse"></span></div><div id="tool-list" class="tool-list"></div><button id="more-tools" class="tool more-tools" aria-label="More drawing tools" aria-expanded="false"><span data-icon="more"></span><span>More</span></button><div class="tool-guide"><div class="hint-icon" data-icon="info"></div><div><b id="hint-title">Select an element</b><p id="hint-text">Tap a wall, door, window or column to edit its dimensions.</p></div></div><div class="sidebar-bottom"><span data-icon="shield"></span><span>Plans are stored on this device.</span></div></aside>
   <aside id="object-panel" class="object-panel" aria-label="Object catalog" hidden>
@@ -52,7 +52,21 @@
   </section>
   <aside id="inspector" class="inspector" aria-label="Properties"><div class="inspector-header"><div><span class="eyebrow">INSPECTOR</span><h2 id="inspector-title">Project properties</h2><button id="project-properties" class="button subtle project-properties-link" hidden>Project properties</button></div><button id="inspector-expand" class="sheet-expand" aria-expanded="false" aria-label="More details">More details</button><button id="close-inspector" class="icon-btn close-inspector" aria-label="Close properties" data-icon="x"></button></div><div class="properties"><div class="property-section measurement-settings"><h3 class="section-title">Measurement system</h3><div class="segmented" role="group" aria-label="Measurement system"><button data-unit="metric" aria-pressed="false">Metric</button><button data-unit="imperial" aria-pressed="false">Imperial</button></div><h3 class="section-title">Appearance</h3><div class="segmented appearance-control" role="group" aria-label="Appearance"><button data-appearance="system" aria-pressed="false">System</button><button data-appearance="light" aria-pressed="false">Light</button><button data-appearance="dark" aria-pressed="false">Dark</button></div></div><div id="properties"></div></div><div class="inspector-footer"><span data-icon="info"></span><span>Dimensions refer to the model, not the screen.</span></div></aside>
 </main>
-<dialog id="modal"><div id="modal-content"></div></dialog>
+<dialog id="render-dialog" aria-labelledby="render-title">
+ <div class="render-heading"><div><h2 id="render-title">Render images</h2><p>Export your home from the 3D model.</p></div><button id="render-close" class="icon-btn" aria-label="Close render studio" data-icon="x"></button></div>
+ <div class="render-body">
+  <div class="render-settings">
+   <label class="field"><span>Views</span><select id="render-scope"><option value="current">Current camera</option><option value="overview">Entire home</option><option value="room">One room</option><option value="all">Entire home + all rooms</option></select></label>
+   <label class="field" id="render-room-field" hidden><span>Room</span><select id="render-room"></select></label>
+   <label class="field"><span>Lighting</span><select id="render-light"><option value="day">Daylight</option><option value="evening">Evening</option><option value="night">Night</option></select></label>
+   <label class="field"><span>Image quality</span><select id="render-quality"><option value="draft">Draft · 1280 × 720</option><option value="high" selected>High · 1920 × 1080</option><option value="ultra">Ultra · 3840 × 2160</option></select></label>
+  </div>
+  <p class="render-note" id="render-count"></p><p class="render-note">Rendered on this device. No uploads or paid services. Draft is recommended for phones and large batches.</p>
+  <progress id="render-progress" hidden max="1" value="0"></progress><p id="render-status" role="status" aria-live="polite"></p>
+  <section id="render-results" hidden aria-label="Rendered images"><div class="render-gallery-header"><h3 id="render-gallery-title">Images</h3><button id="render-zip" class="button subtle"><span data-icon="download"></span>Download ZIP</button></div><div id="render-gallery"></div></section>
+ </div>
+ <div class="render-footer"><button id="render-cancel" class="button subtle" hidden>Cancel render</button><button id="render-generate" class="button primary">Generate images</button></div>
+</dialog><dialog id="modal"><div id="modal-content"></div></dialog>
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 <div id="toast" class="toast" role="status"></div>
 </div>

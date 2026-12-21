@@ -81,7 +81,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function finishMaterial(f,wall=false,repeatX=1,repeatY=1){
     const map=materialTexture(THREE,f,wall);if(map)map.repeat.set(repeatX,repeatY);
     const m=new THREE.MeshStandardMaterial({color:map?'#ffffff':f.color,map,roughness:f.material==='satin'?.35:f.material==='marble'?.42:.88,side:wall?THREE.FrontSide:THREE.DoubleSide});
-    dynamic.push(m);return m;
+    m.userData.renderFinish={...f,wall,repeatX,repeatY};dynamic.push(m);return m;
   }
   function model(level,{preserveCamera=false}={}){
     currentLevel=level;
@@ -355,5 +355,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
   function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection};
+  function getRenderContext(){
+    if(!last)return null;
+    const world=v=>[v.x*1000+last.origin.x,v.y*1000,v.z*1000+last.origin.z];
+    return {position:world(camera.position),target:world(controls.target),fov:camera.fov,cutaway,roomId:selection?.kind==='floor'?selection.id:null};
+  }
+  async function createRenderSession(options){
+    if(!last)throw Error('Open a 3D plan first.');
+    const {createRenderSession}=await import('./render-engine.mjs');
+    return createRenderSession(THREE,{...options,architecture:modelGroup,origin:last.origin});
+  }
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,getRenderContext,createRenderSession};
 }

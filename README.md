@@ -237,3 +237,9 @@ Project → Load example creates a new, editable 100.0 m² net-area plan (exclud
 - The 100 m² example now places wall-backed items on the actual inner wall face, not near it. Wall-facing catalog models have full-depth backs or mounting plates, and common wall-backed items prefer exact wall placement when added. Drag magnets prioritize wall-face contact; Shift still bypasses magnets.
 - The 2D editor retains separate grid, architecture, furniture, labels, measurements and preview SVG layers. Panning updates the viewport without recreating model DOM; zoom adjusts furniture strokes and labels through inherited CSS variables; wall/room geometry is memoized and pointer events are coalesced per animation frame.
 - Existing saved plans remain unchanged. Reload the example to see the revised layout.
+
+## Phase 6 — local architectural image export
+
+In 3D choose **Render**, or choose **Export → Rendered images** from the plan editor. Render the current camera, a cutaway overview, a selected room (up to three safe perspectives), or the overview plus two safe views per detected room. The furnished example yields 17 images. Choose daylight, evening or night and Draft (720p), High (1080p) or Ultra (4K). Images are downloadable as individual PNGs or a ZIP. Cancellation retains completed images. The gallery lives in the current browser session; download images before reloading.
+
+A dedicated, temporary Three.js renderer uses the same canonical geometry and finishes, higher-detail furniture meshes/textures, shadows, tone mapping and local lighting/reflections. The live editor and project history are not changed. No remote rendering, image generation, service credentials or usage charges are introduced. This is enhanced raster rendering, not path tracing or AI photorealism; appearance depends on the existing original catalog models and device GPU. On phones, prefer Draft, particularly for many rooms. A graphics context is required.
