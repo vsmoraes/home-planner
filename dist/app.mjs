@@ -35,7 +35,9 @@ let project;
 try{const stored=localStorage.getItem(storageKey);project=stored?M.validateProject(JSON.parse(stored)):M.furnishedSample();}catch(e){project=M.furnishedSample();}
 let tool='select',selected=null,draft=null,hover=null,undoStack=[],redoStack=[],camera={x:0,y:0,s:.06},space=false,drag=null,toastTimer,defaultOpening={door:900,window:1200},defaultColumn={width:350,depth:350},wallDraw={x:0,y:0,length:3000,angle:0};
 const level=()=>project.levels[project.activeLevel];
-let viewMode='2d',viewer=null,viewerPromise=null,viewerLoading=false,viewerFailed=false;
+let viewMode='2d',viewer=null,viewerPromise=null,viewerLoading=false,viewerFailed=false,forceCompatibility=false;
+forceCompatibility=matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0;
+try{const choice=localStorage.getItem('home-planner.compatibility-3d');if(choice!==null)forceCompatibility=choice==='1';}catch{}
 const systemAppearance=matchMedia('(prefers-color-scheme: dark)');
 let appearance='system';try{appearance=normalizeAppearance(localStorage.getItem(appearanceKey));}catch{}
 let resolvedAppearance=resolveAppearance(appearance,systemAppearance.matches);
@@ -51,7 +53,7 @@ systemAppearance.addEventListener('change',()=>{if(appearance==='system')applyAp
 
 const design=createDesign({level,unit:()=>project.unit,mutate,viewer:()=>viewer,toast,projectProperties:()=>generalProperties("3d-"),updateProjectField,updateProjectToggle,grid:()=>project.grid,snap:()=>project.snap});
 function viewStatus(message){$('#three-status').textContent=message;}
-function viewButtons(){const ready=!!viewer?.isAvailable()&&!viewerFailed;['three-cutaway','three-top','three-reset','three-minus','three-plus'].forEach(id=>$('#'+id).disabled=!ready);$('#three-retry').hidden=ready||viewerLoading;}
+function viewButtons(){const ready=!!viewer?.isAvailable()&&!viewerFailed;['three-cutaway','three-top','three-reset','three-minus','three-plus'].forEach(id=>$('#'+id).disabled=!ready);$('#three-retry').hidden=ready||viewerLoading;$('#three-compatibility').hidden=viewerLoading;$('#three-compatibility').textContent=viewer?.compatibility?'Try standard 3D':'Compatibility 3D';}
 function graphicsState(ok){viewerFailed=!ok;viewButtons();if(!ok)try{localStorage.setItem('custom-home.view.v1','2d');}catch{}}
 function unavailable(error){viewerFailed=true;viewerLoading=false;viewButtons();viewStatus('3D graphics unavailable. Tap Retry 3D or return to 2D. Your plan is saved.');try{localStorage.setItem('custom-home.view.v1','2d');}catch{};console.error('3D viewer:',error);}
 async function setView(mode) {
@@ -73,17 +75,18 @@ async function setView(mode) {
   if(!viewer){
     viewerLoading=true;viewerFailed=false;viewStatus('Preparing 3D renderer…');viewButtons();
     try{
-      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,onFurnitureTransform:design.transformFurniture,getUnit:()=>project.unit,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap,onGraphicsState:graphicsState}));
+      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,onFurnitureTransform:design.transformFurniture,getUnit:()=>project.unit,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap,onGraphicsState:graphicsState,forceCompatibility}));
       viewer=await viewerPromise;viewerLoading=false;viewerFailed=false;viewButtons();
     }catch(error){
       viewerPromise=null;unavailable(error);return;
     }
   }
   if(viewMode!=='3d'){viewer.hide();return;}
-  try{viewer.setAppearance(resolvedAppearance);viewer.show();viewer.model(level());if(priorCamera)viewer.restoreRenderCamera(priorCamera);design.render();}catch(error){unavailable(error);}
+  try{viewer.setAppearance(resolvedAppearance);viewer.show();viewer.model(level());if(priorCamera&&priorCamera.position.every(Number.isFinite)&&priorCamera.target.every(Number.isFinite))viewer.restoreRenderCamera(priorCamera);design.render();}catch(error){unavailable(error);}
 }
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('#three-retry').onclick=()=>{viewerFailed=true;setView('3d');};
+$('#three-compatibility').onclick=()=>{forceCompatibility=!viewer?.compatibility;try{localStorage.setItem('home-planner.compatibility-3d',forceCompatibility?'1':'0');}catch{}viewerFailed=true;setView('3d');};
 $('#three-properties').onclick=design.showProperties;
 $('#three-cutaway').onclick=()=>{const b=$('#three-cutaway'),enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));b.classList.toggle('active',enabled);viewer?.setCutaway(enabled);};
 $('#three-reset').onclick=()=>viewer?.reset();

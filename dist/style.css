@@ -554,3 +554,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 /* A visible recovery action must stay usable even with a selected object. */
 #three-retry[hidden]{display:none!important}
 #three-retry{pointer-events:auto;min-height:44px;align-self:flex-start;padding:0 12px}
+
+#three-compatibility[hidden]{display:none!important}
+#three-compatibility{pointer-events:auto;min-height:36px;align-self:flex-start;padding:0 10px;font-size:12px}

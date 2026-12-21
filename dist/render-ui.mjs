@@ -35,7 +35,7 @@ export function createRenderStudio({getProject,getViewer,updateCameras}){
   el('power-label').value=el('power').value+'%';el('temp-label').value=el('temp').value+' K';
   const q=RENDER_QUALITIES[quality.value];policy=renderPolicy(cap,mode.value,q,+sampleInput.value);
   el('photo-options').hidden=true;
-  el('device').textContent=cap?.webgl?(policy.reason||'Recommended: '+RENDER_MODES[policy.mode])+' · Native-resolution export.':'3D graphics unavailable. Close this window and tap Retry 3D.';
+  el('device').textContent=cap?.webgl?(policy.reason||'Recommended: '+RENDER_MODES[policy.mode])+' · Native-resolution export.':cap?.compatibility?'Compatibility 3D is active. Switch to standard 3D to render images.':'3D graphics unavailable. Close this window and tap Retry 3D.';
   const w=policy.width||q.width,h=policy.height||q.height;
   el('count').textContent=views.length?views.length+' image'+(views.length===1?'':'s')+' · '+w+' × '+h+' px each'+(scope.value==='all'&&views.length<1+rooms.length*2?' · some small or obstructed rooms have fewer safe views':''):'No suitable camera views. Choose another room or the entire home.';
   generate.textContent=views.length===1?'Generate image':'Generate '+views.length+' images';
@@ -50,7 +50,7 @@ export function createRenderStudio({getProject,getViewer,updateCameras}){
    room.replaceChildren(...rooms.map(r=>new Option(r.name,r.id)));if(rooms.some(r=>r.id===selected))room.value=selected;
    scope.querySelector('[value=room]').disabled=!rooms.length;scope.querySelector('[value=all]').disabled=!rooms.length;
    if(!rooms.length&&['room','all'].includes(scope.value))scope.value='overview';
-   if(!cap?.webgl)status.textContent='3D rendering is unavailable on this device. You can still edit and export your 2D plan.';
+   if(!cap?.webgl)status.textContent=cap?.compatibility?'Image export requires standard 3D. You can continue editing your model in compatibility mode.':'3D rendering is unavailable on this device. You can still edit and export your 2D plan.';
    else if(!files.length)status.textContent='';
    refresh(true);
   }
