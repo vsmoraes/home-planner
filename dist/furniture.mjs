@@ -84,18 +84,31 @@ const rows=[
 ['vanity-floating','Floating vanity with basin','Bathroom','sink',800,500,480,'#b69c81','wood',370],
 ['utility-sink','Utility sink','Laundry','utility-sink',600,500,850,'#f3f1ea','ceramic'],
 ['laundry-cabinet','Laundry base cabinet','Laundry','cabinet',600,600,900,'#e7e1d7','paint'],
+['wardrobe-narrow','Single-door wardrobe','Bedroom','wardrobe',500,600,2010,'#e8e1d7','paint'],
+['sofa-bed','Three-seat sofa bed','Living room','sofa',2100,950,850,'#b1aa9f','fabric'],
+['pantry','Tall pantry cabinet','Kitchen','wardrobe',600,600,2100,'#e7e1d7','paint'],
+['kitchen-cart','Kitchen cart','Kitchen','island',1000,600,900,'#b9a184','wood'],
+['wine-cooler','Wine cooler','Kitchen','appliance',300,570,820,'#434b50','metal'],
+['dining-bench','Dining bench','Dining room','bench',1400,400,460,'#b89b78','wood'],
+['shoe-cabinet','Shoe storage cabinet','Living room','cabinet',800,300,1000,'#e4ddd0','paint'],
+['laptop','Laptop computer','Home office','laptop',350,260,240,'#a8b0b3','metal',750],
+['towel-rack','Wall-mounted towel rack','Bathroom','towel-rack',500,150,700,'#bfc9cd','metal',900],
+['radiator','Panel radiator','Decoration','radiator',1000,110,600,'#f1eee8','paint',100],
+['ceiling-light','Flush ceiling light','Lighting','ceiling-light',400,400,120,'#eee8df','ceramic',2580],
+['shower-screen','Fixed shower screen','Bathroom','shower-screen',900,30,2000,'#b1d5db','glass',50],
 ];
 const mounting={
  'cabinet-wall':'wall','counter':'countertop','oven':'inset','cooktop':'countertop','microwave':'countertop','hood':'wall',
  'television':'countertop','monitor':'countertop','mirror':'wall','table-lamp':'countertop','pendant':'ceiling','art':'wall','curtain':'wall','vase':'countertop',
  'sink-single':'inset','sink-double':'inset','sink-undermount':'inset','tap-kitchen':'countertop','tap-basin':'countertop','tap-wall':'wall',
- 'basin-counter':'countertop','basin-wall':'wall','toilet-wall':'wall','shower-system':'wall','vanity-floating':'wall'
+ 'basin-counter':'countertop','basin-wall':'wall','toilet-wall':'wall','shower-system':'wall','vanity-floating':'wall','laptop':'countertop','towel-rack':'wall','radiator':'wall','ceiling-light':'ceiling','shower-screen':'wall'
 };
 export const CATALOG=Object.freeze(rows.map(([id,name,category,shape,width,depth,height,color,material,elevation=0])=>Object.freeze({id,name,category,shape,width,depth,height,color,material,elevation,mount:mounting[id]||'floor'})));
 export const CATEGORIES=[...new Set(CATALOG.map(o=>o.category))];
 export const FURNITURE_MATERIALS={wood:'Wood',fabric:'Fabric',leather:'Leather',metal:'Metal',glass:'Glass',stone:'Stone',ceramic:'Ceramic',plastic:'Plastic',paint:'Painted finish'};
 export const getProduct=id=>CATALOG.find(p=>p.id===id);
-export function searchCatalog(query='',category='All'){const q=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return CATALOG.filter(p=>(category==='All'||p.category===category)&&q.every(t=>(p.name+' '+p.category+' '+p.material+' '+(p.shape.includes('tap')?'tap faucet mixer':p.shape.includes('basin')?'sink washbasin':p.shape==='toilet'||p.shape==='toilet-wall'?'wc toilet':p.shape)).toLowerCase().includes(t)));}
+const CATALOG_ALIASES={'sofa-3':'couch settee','sofa-2':'couch loveseat settee','sofa-bed':'couch sleeper','sectional':'corner couch chaise','fridge':'refrigerator freezer','washer':'washing laundry','dryer':'tumble laundry','toilet':'wc lavatory','toilet-wall':'wc wall hung','basin-wall':'sink lavatory','office-chair':'desk swivel chair','art':'picture painting','radiator':'heater heating','rug':'carpet mat','television':'tv screen','monitor':'computer screen'};
+export function searchCatalog(query='',category='All'){const q=query.trim().toLowerCase().split(/\s+/).filter(Boolean);return CATALOG.filter(p=>(category==='All'||p.category===category)&&q.every(t=>(p.name+' '+p.category+' '+p.material+' '+(CATALOG_ALIASES[p.id]||'')+' '+(p.shape.includes('tap')?'tap faucet mixer':p.shape.includes('basin')?'sink washbasin':p.shape==='toilet'||p.shape==='toilet-wall'?'wc toilet':p.shape)).toLowerCase().includes(t)));}
 export function createFurniture(product,x,y,id){return {id,kind:'furniture',product:product.id,name:product.name,x,y,width:product.width,depth:product.depth,height:product.height,rotation:0,elevation:product.elevation,color:product.color,material:product.material};}
 export function validFurniture(o){
  return !!o&&typeof o.id==='string'&&o.kind==='furniture'&&!!getProduct(o.product)&&typeof o.name==='string'&&o.name.length<=100&&['x','y','rotation','elevation','width','depth','height'].every(k=>Number.isFinite(o[k])&&Math.abs(o[k])<1e8)&&['width','depth','height'].every(k=>o[k]>0)&&o.elevation>=0&&/^#[a-fA-F0-9]{6}$/.test(o.color)&&Object.hasOwn(FURNITURE_MATERIALS,o.material);

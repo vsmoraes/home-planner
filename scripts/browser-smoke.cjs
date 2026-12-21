@@ -46,8 +46,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    const open=await stage.boundingBox();
    if(viewport.width===390){assert.ok(open.height<full.height&&Math.abs(open.width-full.width)<2,'portrait catalog opens below');}
    else{assert.ok(open.width<full.width&&Math.abs(open.height-full.height)<2,'landscape/desktop catalog opens beside canvas');}
+   await page.locator('#furniture-search').fill('not-an-object-xyz');
+   await page.locator('#catalog-show-all').waitFor();
+   await page.locator('#catalog-show-all').click();
+   assert.equal(await page.locator('.catalog-item').count(),95);
+   await page.locator('#furniture-search').fill('couch');
+   assert.ok(await page.locator('.catalog-item').count()>=3);
+   await page.locator('#clear-catalog-search').click();
+   assert.equal(await page.locator('#furniture-search').inputValue(),'');
    await page.locator('#furniture-search').fill('double bed');
    assert.equal(await page.locator('.catalog-item').count(),1);
+   await page.waitForFunction(()=>document.querySelector('.catalog-item img')?.naturalWidth===288);
    if(viewport.width===390){
     await page.setViewportSize({width:844,height:390});
     const side=await drawer.boundingBox(),canvas=await stage.boundingBox();
