@@ -11,9 +11,10 @@ function gl({webgl2=true,float=true,max=4096}={}){return {MAX_TEXTURE_SIZE:1,MAX
 test('local rendering detects real capabilities and bounds memory and output',()=>{
  let c=capabilityReport(gl(),{mobile:true,memory:4});assert.equal(c.photo,true);
  let p=renderPolicy(c,'auto',RENDER_QUALITIES.ultra,128);assert.equal(p.mode,'enhanced');
- p=renderPolicy(c,'photo',RENDER_QUALITIES.ultra,128);assert.equal(p.mode,'photo');assert.equal(p.width,2560);assert.equal(p.traceHeight,720);assert.equal(p.samples,32);
+ p=renderPolicy(c,'photo',RENDER_QUALITIES.ultra,128);assert.equal(p.mode,'enhanced');assert.equal(p.width,1920);assert.equal(p.height,1080);assert.equal(p.traceHeight,p.height);assert.equal(p.traceWidth,p.width);assert.match(p.reason,/temporarily paused/);
  c=capabilityReport(gl({float:false,max:2048}));p=renderPolicy(c,'photo',RENDER_QUALITIES.ultra);assert.equal(p.mode,'enhanced');assert.ok(p.reason);assert.equal(p.width,2048);
  assert.equal(renderPolicy(capabilityReport(null),'auto',RENDER_QUALITIES.high).mode,'unavailable');
+ assert.equal(renderPolicy(capabilityReport(gl()),'auto',RENDER_QUALITIES.high).mode,'enhanced');
 });
 test('photography adjusts canonical camera without altering original and saves into project JSON',()=>{
  const original={position:[1000,1600,2000],target:[2000,1100,2000],fov:42,cutaway:false},view=photoView(original,{fov:70,eyeOffset:100,yaw:90});

@@ -551,3 +551,6 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 #render-preview{width:100%;height:auto;max-height:38dvh;object-fit:contain;background:var(--paper);border-radius:8px}
 #render-device{color:var(--muted);font-size:12px;line-height:1.45}
 @media(max-width:600px){.render-footer{flex-wrap:wrap}.render-footer .button{min-height:44px;white-space:normal}.render-camera-actions .button{min-height:44px}.render-details summary{min-height:44px;line-height:44px}}
+/* A visible recovery action must stay usable even with a selected object. */
+#three-retry[hidden]{display:none!important}
+#three-retry{pointer-events:auto;min-height:44px;align-self:flex-start;padding:0 12px}

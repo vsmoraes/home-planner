@@ -44,7 +44,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#project-btn').click();await page.locator('#project-render').click();await page.locator('#render-dialog').waitFor();
    await page.locator('#render-scope').selectOption('all');assert.match(await page.locator('#render-count').textContent(),/17 images/);
    await page.locator('#render-scope').selectOption('overview');await page.locator('#render-quality').selectOption('draft');
-   await page.locator('#render-mode').selectOption('photo');assert.ok(await page.locator('#render-device').textContent());
+   assert.equal(await page.locator('#render-mode option[value=photo]').isDisabled(),true);assert.ok(await page.locator('#render-device').textContent());
    await page.locator('#render-mode').selectOption('standard');
    assert.match(await page.locator('#render-count').textContent(),/1280 × 720/);
    if(viewport.width===1280&&await page.locator('#render-generate').isEnabled()){
@@ -53,6 +53,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     assert.deepEqual(await savedExample(),loaded);
    }
    await page.locator('#render-close').click();assert.equal(await page.locator('#render-dialog').isVisible(),false);
+   if(await page.locator('#three-reset').isEnabled()){assert.equal(await page.locator('#three-canvas canvas').isVisible(),true);await page.locator('#three-reset').click();await page.locator('#three-plus').click();assert.deepEqual(await savedExample(),loaded);}
+   else assert.equal(await page.locator('#three-retry').isVisible(),true);
    const full=await stage.boundingBox(),workspace=await page.locator('.workspace').boundingBox();
    assert.ok(Math.abs(full.width-workspace.width)<2,'closed 3D catalog reserves no width');
    await launcher.click();await drawer.waitFor();assert.equal(await launcher.getAttribute('aria-expanded'),'true');

@@ -7,9 +7,9 @@ const detectInside=(r,p)=>containsPoint(r.points,{x:p[0],y:p[2]});
 const delay=()=>new Promise(r=>setTimeout(r,25));
 export function createRenderStudio({getProject,getViewer,updateCameras}){
  const el=id=>document.getElementById('render-'+id),dialog=el('dialog'),scope=el('scope'),room=el('room'),quality=el('quality'),lighting=el('light'),generate=el('generate'),cancel=el('cancel'),status=el('status'),progress=el('progress'),gallery=el('gallery'),zip=el('zip'),mode=el('mode'),saved=el('saved'),fov=el('fov'),elev=el('elevation'),yaw=el('yaw'),sampleInput=el('samples'),finish=el('finish'),preview=el('preview');
- let project,level,current,rooms=[],views=[],baseViews=[],cache=new Map(),controller=null,files=[],galleryProject='',zipBusy=false,revision=0,cap=null,policy=null,cameras=[],cameraChanged=false,finishEarly=false,firstOpen=true;
+ let project,level,current,rooms=[],views=[],baseViews=[],cache=new Map(),controller=null,files=[],galleryProject='',zipBusy=false,revision=0,cap=null,policy=null,cameras=[],cameraChanged=false,finishEarly=false,firstOpen=true,closeRequested=false;
  const controls=[scope,room,quality,lighting,mode,saved,fov,elev,yaw,sampleInput,el('denoise'),el('power'),el('temp'),el('camera-name')];
- function setBusy(b){for(const x of controls)x.disabled=b;generate.disabled=b||!getViewer()||!views.length;cancel.hidden=!b;zip.disabled=b||zipBusy||!files.length;el('save-camera').disabled=b||!views.length||cameras.length>=40;el('restore-camera').disabled=b||!getViewer()||!views.length;el('delete-camera').disabled=b||!saved.value;if(!b)finish.hidden=true;if(!b&&['all','overview'].includes(scope.value))fov.disabled=elev.disabled=yaw.disabled=true;}
+ function setBusy(b){for(const x of controls)x.disabled=b;generate.disabled=b||!cap?.webgl||!getViewer()?.isAvailable()||!views.length;cancel.hidden=!b;zip.disabled=b||zipBusy||!files.length;el('save-camera').disabled=b||!views.length||cameras.length>=40;el('restore-camera').disabled=b||!getViewer()?.isAvailable()||!views.length;el('delete-camera').disabled=b||!saved.value;if(!b)finish.hidden=true;if(!b&&['all','overview'].includes(scope.value))fov.disabled=elev.disabled=yaw.disabled=true;}
  function listCameras(id=saved.value){
   cameras=normalizeCameras(project.renderCameras);saved.replaceChildren(...cameras.map(c=>new Option(c.name,c.id)));if(cameras.some(c=>c.id===id))saved.value=id;
   scope.querySelector('[value=saved]').disabled=!cameras.length;if(scope.value==='saved'&&!cameras.length)scope.value='current';
@@ -34,8 +34,8 @@ export function createRenderStudio({getProject,getViewer,updateCameras}){
   el('elevation-label').value=project.unit==='imperial'?(+elev.value/304.8).toFixed(2)+' ft':(+elev.value/1000).toFixed(2)+' m';
   el('power-label').value=el('power').value+'%';el('temp-label').value=el('temp').value+' K';
   const q=RENDER_QUALITIES[quality.value];policy=renderPolicy(cap,mode.value,q,+sampleInput.value);
-  const photo=policy.mode==='photo';el('photo-options').hidden=!(photo||mode.value==='photo');
-  el('device').textContent=cap?.webgl?(cap.photo?'Path tracing supported by this graphics context. ':'Path tracing unavailable; raster rendering supported. ')+(policy.reason||'Recommended: '+RENDER_MODES[policy.mode])+ (photo?' · '+policy.samples+' samples at '+policy.traceWidth+' × '+policy.traceHeight+' internal pixels.':''):'3D graphics unavailable in this browser.';
+  el('photo-options').hidden=true;
+  el('device').textContent=cap?.webgl?(policy.reason||'Recommended: '+RENDER_MODES[policy.mode])+' · Native-resolution export.':'3D graphics unavailable. Close this window and tap Retry 3D.';
   const w=policy.width||q.width,h=policy.height||q.height;
   el('count').textContent=views.length?views.length+' image'+(views.length===1?'':'s')+' · '+w+' × '+h+' px each'+(scope.value==='all'&&views.length<1+rooms.length*2?' · some small or obstructed rooms have fewer safe views':''):'No suitable camera views. Choose another room or the entire home.';
   generate.textContent=views.length===1?'Generate image':'Generate '+views.length+' images';
@@ -50,7 +50,7 @@ export function createRenderStudio({getProject,getViewer,updateCameras}){
    room.replaceChildren(...rooms.map(r=>new Option(r.name,r.id)));if(rooms.some(r=>r.id===selected))room.value=selected;
    scope.querySelector('[value=room]').disabled=!rooms.length;scope.querySelector('[value=all]').disabled=!rooms.length;
    if(!rooms.length&&['room','all'].includes(scope.value))scope.value='overview';
-   if(!getViewer())status.textContent='3D rendering is unavailable on this device. You can still edit and export your 2D plan.';
+   if(!cap?.webgl)status.textContent='3D rendering is unavailable on this device. You can still edit and export your 2D plan.';
    else if(!files.length)status.textContent='';
    refresh(true);
   }
@@ -64,8 +64,8 @@ export function createRenderStudio({getProject,getViewer,updateCameras}){
   el('gallery-title').textContent=galleryProject+' · '+files.length+' image'+(files.length===1?'':'s');el('results').hidden=false;
  }
  async function run(){
-  if(controller||!views.length||!getViewer())return;
-  const job=controller=new AbortController(),batch=views.slice(),q=quality.value,l=lighting.value;let session,fallback='';
+  if(controller||!views.length||!getViewer()?.isAvailable())return;
+  const job=controller=new AbortController(),batch=views.slice(),q=quality.value,l=lighting.value;let session;closeRequested=false;
   removeImages();galleryProject=project.name;setBusy(true);progress.hidden=false;progress.max=batch.length;progress.value=0;preview.hidden=true;
   try{
    status.textContent='Preparing render…';await delay();if(job.signal.aborted)return;
@@ -74,22 +74,22 @@ export function createRenderStudio({getProject,getViewer,updateCameras}){
    for(let i=0;i<batch.length&&!job.signal.aborted;i++){
     finishEarly=false;finish.hidden=true;status.textContent='Rendering '+(i+1)+' of '+batch.length+' · '+batch[i].name;await delay();if(job.signal.aborted)break;
     const callbacks={signal:job.signal,shouldFinish:()=>finishEarly,onProgress:e=>{
-     if(e.fallback)fallback=e.phase;
      status.textContent=(i+1)+' / '+batch.length+' · '+batch[i].name+' · '+e.phase+(e.total>1?' ('+e.sample+'/'+e.total+' samples)':'');
      progress.value=i+(e.total?e.sample/e.total:0);if(e.canvas){preview.hidden=false;preview.getContext('2d').drawImage(e.canvas,0,0,preview.width,preview.height);}
      finish.hidden=!(session.policy.mode==='photo'&&e.sample>0&&e.sample<e.total);
     }};
-    let blob;try{blob=await session.render(batch[i],callbacks);}catch(e){if(job.signal.aborted||session.policy.mode!=='photo')throw e;session.dispose();fallback='Photorealistic rendering failed; restarted using Enhanced Draft.';status.textContent=fallback;await delay();session=await getViewer().createRenderSession({...settings,mode:'enhanced',quality:'draft'});blob=await session.render(batch[i],callbacks);}
+    const blob=await session.render(batch[i],callbacks);
     if(job.signal.aborted)break;addImage(blob,batch[i],i,session.policy.mode);progress.value=i+1;
    }
-   status.textContent=job.signal.aborted?'Rendering cancelled. Completed images are available below.':'Finished · '+files.length+' image'+(files.length===1?'':'s')+' ready to download.'+(fallback?' '+fallback:'');
+   status.textContent=job.signal.aborted?'Rendering cancelled. Completed images are available below.':'Finished · '+files.length+' image'+(files.length===1?'':'s')+' ready to download.';
   }catch(e){status.textContent=job.signal.aborted?'Rendering cancelled. Completed images are available below.':'Could not finish rendering. '+(e.message||'Try Draft quality.');}
-  finally{session?.dispose();controller=null;progress.hidden=true;preview.hidden=true;setBusy(false);refresh();}
+  finally{try{session?.dispose();}catch(e){console.error('Render cleanup',e);}controller=null;progress.hidden=true;preview.hidden=true;cap=getViewer()?.getRenderCapabilities();setBusy(false);refresh();if(closeRequested){closeRequested=false;dialog.close();}}
  }
  generate.onclick=run;
  cancel.onclick=()=>{controller?.abort();status.textContent='Stopping render…';};finish.onclick=()=>{finishEarly=true;finish.hidden=true;};
- el('close').onclick=()=>dialog.close();
- dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',()=>controller?.abort());
+ function closeStudio(){if(controller){closeRequested=true;controller.abort();status.textContent='Stopping render and restoring 3D editor…';}else dialog.close();}
+ el('close').onclick=closeStudio;
+ dialog.addEventListener('close',()=>controller?.abort());dialog.addEventListener('cancel',e=>{if(controller){e.preventDefault();closeStudio();}});
  for(const e of [scope,room,saved])e.addEventListener('change',()=>refresh(true));
  for(const e of [quality,lighting,mode,sampleInput])e.addEventListener('change',()=>refresh());
  for(const e of [fov,elev,yaw])e.addEventListener('input',()=>{cameraChanged=true;refresh();});

@@ -35,7 +35,7 @@ let project;
 try{const stored=localStorage.getItem(storageKey);project=stored?M.validateProject(JSON.parse(stored)):M.furnishedSample();}catch(e){project=M.furnishedSample();}
 let tool='select',selected=null,draft=null,hover=null,undoStack=[],redoStack=[],camera={x:0,y:0,s:.06},space=false,drag=null,toastTimer,defaultOpening={door:900,window:1200},defaultColumn={width:350,depth:350},wallDraw={x:0,y:0,length:3000,angle:0};
 const level=()=>project.levels[project.activeLevel];
-let viewMode='2d',viewer=null,viewerPromise=null;
+let viewMode='2d',viewer=null,viewerPromise=null,viewerLoading=false,viewerFailed=false;
 const systemAppearance=matchMedia('(prefers-color-scheme: dark)');
 let appearance='system';try{appearance=normalizeAppearance(localStorage.getItem(appearanceKey));}catch{}
 let resolvedAppearance=resolveAppearance(appearance,systemAppearance.matches);
@@ -51,7 +51,9 @@ systemAppearance.addEventListener('change',()=>{if(appearance==='system')applyAp
 
 const design=createDesign({level,unit:()=>project.unit,mutate,viewer:()=>viewer,toast,projectProperties:()=>generalProperties("3d-"),updateProjectField,updateProjectToggle,grid:()=>project.grid,snap:()=>project.snap});
 function viewStatus(message){$('#three-status').textContent=message;}
-function viewButtons(){['three-cutaway','three-top','three-reset','three-minus','three-plus'].forEach(id=>$('#'+id).disabled=!viewer);}
+function viewButtons(){const ready=!!viewer?.isAvailable()&&!viewerFailed;['three-cutaway','three-top','three-reset','three-minus','three-plus'].forEach(id=>$('#'+id).disabled=!ready);$('#three-retry').hidden=ready||viewerLoading;}
+function graphicsState(ok){viewerFailed=!ok;viewButtons();if(!ok)try{localStorage.setItem('custom-home.view.v1','2d');}catch{}}
+function unavailable(error){viewerFailed=true;viewerLoading=false;viewButtons();viewStatus('3D graphics unavailable. Tap Retry 3D or return to 2D. Your plan is saved.');try{localStorage.setItem('custom-home.view.v1','2d');}catch{};console.error('3D viewer:',error);}
 async function setView(mode) {
   if(!['2d','3d'].includes(mode))return;
   if(mode!==viewMode){if(drag?.before)project=drag.before;drag=null;draft=null;hover=null;pointers.clear();pinch=null;svg.classList.remove('panning');}
@@ -66,19 +68,22 @@ async function setView(mode) {
   panel2D(false);design.render();
   $('#status-left').textContent='3D interior design';
   $('#status-right').textContent='Edit floor plans in 2D · finishes and cutouts in 3D';
+  let priorCamera=null;
+  if(viewer&&(viewerFailed||!viewer.isAvailable())){priorCamera=viewer.getRenderContext();try{viewer.dispose();}catch(e){console.warn('3D cleanup',e);}viewer=null;viewerPromise=null;}
   if(!viewer){
-    viewStatus('Preparing 3D renderer…');viewButtons();
+    viewerLoading=true;viewerFailed=false;viewStatus('Preparing 3D renderer…');viewButtons();
     try{
-      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,onFurnitureTransform:design.transformFurniture,getUnit:()=>project.unit,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap}));
-      viewer=await viewerPromise;viewButtons();
+      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,onFurnitureTransform:design.transformFurniture,getUnit:()=>project.unit,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap,onGraphicsState:graphicsState}));
+      viewer=await viewerPromise;viewerLoading=false;viewerFailed=false;viewButtons();
     }catch(error){
-      viewerPromise=null;viewStatus('3D is unavailable on this device. Return to 2D to edit your plan.');console.error('3D viewer:',error);return;
+      viewerPromise=null;unavailable(error);return;
     }
   }
   if(viewMode!=='3d'){viewer.hide();return;}
-  viewer.setAppearance(resolvedAppearance);viewer.show();viewer.model(level());design.render();
+  try{viewer.setAppearance(resolvedAppearance);viewer.show();viewer.model(level());if(priorCamera)viewer.restoreRenderCamera(priorCamera);design.render();}catch(error){unavailable(error);}
 }
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
+$('#three-retry').onclick=()=>{viewerFailed=true;setView('3d');};
 $('#three-properties').onclick=design.showProperties;
 $('#three-cutaway').onclick=()=>{const b=$('#three-cutaway'),enabled=b.getAttribute('aria-pressed')!=='true';b.setAttribute('aria-pressed',String(enabled));b.classList.toggle('active',enabled);viewer?.setCutaway(enabled);};
 $('#three-reset').onclick=()=>viewer?.reset();
@@ -132,7 +137,7 @@ function addOpening(p){const hit=nearestWall(p);if(!hit){toast('Tap directly on 
 function setTool(t){$('.tools-panel').classList.toggle('more-open',['label','measure','pan'].includes(t)||(t==='column'&&innerWidth<=420));$('#more-tools').setAttribute('aria-expanded',String($('.tools-panel').classList.contains('more-open')));if(drag?.before)project=drag.before;tool=t;selected=null;draft=null;hover=null;drag=null;panel2D(false);svg.dataset.tool=tool;renderAll();}
 function select(id){if(selected!==id||!id)panel2D(false);selected=id;renderAll();}
 function current(){const obj=selected?M.findElement(level(),selected):null;return obj?.kind==='furniture'?null:obj;}
-function renderAll(){if(selected&&!current())selected=null;$('#project-name').textContent=project.name;$('#undo').disabled=!undoStack.length;$('#redo').disabled=!redoStack.length;$$('[data-unit]').forEach(b=>{b.classList.toggle('active',b.dataset.unit===project.unit);b.setAttribute('aria-pressed',String(b.dataset.unit===project.unit));});$$('.tool[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===tool);b.setAttribute('aria-pressed',String(b.dataset.tool===tool));});const item=TOOL.find(t=>t.id===tool);$('#hint-title').textContent=item.title==='Select'?'Select an element':item.title;$('#hint-text').textContent=item.hint;$('#inspector-toggle').classList.toggle('active',!!selected);if(viewMode==='3d'){viewer?.model(level(),{preserveCamera:true});design.render();}else{renderCanvas();renderInspector();}}
+function renderAll(){if(selected&&!current())selected=null;$('#project-name').textContent=project.name;$('#undo').disabled=!undoStack.length;$('#redo').disabled=!redoStack.length;$$('[data-unit]').forEach(b=>{b.classList.toggle('active',b.dataset.unit===project.unit);b.setAttribute('aria-pressed',String(b.dataset.unit===project.unit));});$$('.tool[data-tool]').forEach(b=>{b.classList.toggle('active',b.dataset.tool===tool);b.setAttribute('aria-pressed',String(b.dataset.tool===tool));});const item=TOOL.find(t=>t.id===tool);$('#hint-title').textContent=item.title==='Select'?'Select an element':item.title;$('#hint-text').textContent=item.hint;$('#inspector-toggle').classList.toggle('active',!!selected);if(viewMode==='3d'){if(viewer?.isAvailable()&&!viewerFailed){try{viewer.model(level(),{preserveCamera:true});}catch(error){unavailable(error);}}design.render();}else{renderCanvas();renderInspector();}}
 
 function line(x1,y1,x2,y2,stroke,width,more=''){return '<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+stroke+'" stroke-width="'+width+'" '+more+'/>';}
 function text(x,y,value,sz,color='#47606f',more=''){return '<text x="'+x+'" y="'+y+'" font-size="'+sz+'" fill="'+color+'" font-family="Inter, Arial, sans-serif" text-anchor="middle" dominant-baseline="central" '+more+'>'+safe(value)+'</text>';}
@@ -375,12 +380,14 @@ function exportSVG(){const b=M.bounds(level()),pad=800;const markup='<svg xmlns=
 let renderStudio;
 async function openRender(){
   if($('#modal').open)$('#modal').close();
-  if(viewMode!=='3d'||!viewer)await setView('3d');
-  if(!renderStudio){const {createRenderStudio}=await import('./render-ui.mjs');renderStudio=createRenderStudio({getProject:()=>project,getViewer:()=>viewer,updateCameras:cameras=>mutate(()=>{project.renderCameras=cameras;})});}
+  if(viewMode!=='3d'||!viewer?.isAvailable()||viewerFailed)await setView('3d');
+  if(!renderStudio){const {createRenderStudio}=await import('./render-ui.mjs');renderStudio=createRenderStudio({getProject:()=>project,getViewer:()=>viewerFailed?null:viewer,updateCameras:cameras=>mutate(()=>{project.renderCameras=cameras;})});}
   renderStudio.open();
 }
 $('#export-btn').onclick=()=>{modal('Export floor plan',option('ex-render','Rendered images','Realistic 3D views of your home','image')+option('ex-json','Editable JSON','Keep every element and exact dimension','file')+option('ex-svg','Vector drawing (SVG)','Scalable drawing for sharing or further work','image')+option('ex-print','Print / Save PDF','Print the current plan from your browser','file'));$('#ex-render').onclick=openRender;$('#ex-json').onclick=()=>{exportJSON();$('#modal').close();};$('#ex-svg').onclick=()=>{exportSVG();$('#modal').close();};$('#ex-print').onclick=()=>{$('#modal').close();setView('2d');fit();window.print();};};
 $('#help-btn').onclick=()=>modal('Using the floor plan editor','<ul class="help-list"><li><b>Walls:</b> tap the start and end, or drag between points. Walls snap to existing endpoints or wall centrelines. Overlapping runs are rejected. Room measurements are taken between inner wall faces; exact wall placement uses clear length. New junctions automatically extend free wall ends. Hold Shift for a horizontal or vertical wall. Structural centreline coordinates remain available in Properties.</li><li><b>Doors & windows:</b> tap a wall, then select the opening to change its size and position.</li><li><b>Columns:</b> tap a location, then edit dimensions, centre and rotation.</li><li><b>Navigation:</b> pinch with two fingers; use Pan or hold Space and drag (or Shift + drag in Select). Scroll on desktop to zoom.</li><li><b>Precision:</b> use metric or imperial. The model is always stored in millimetres; imperial fields accept decimal feet.</li><li><b>3D:</b> select a room floor, wall face or object, then open Properties to edit. Open Objects in the context bar to add furniture, appliances and fixtures. Drag only a previously selected movable item. Automatic cutaway hides foreground walls; use the wall icon to show all walls.</li><li><b>Save:</b> changes are stored in this browser. Export JSON to create a portable backup.</li></ul><p>Planning aid only. Verify site measurements and structural decisions with qualified professionals.</p>','<button id="help-close" class="button primary">Got it</button>'),document.addEventListener('click',e=>{if(e.target.closest('#help-close'))$('#modal').close();});
 svg.dataset.tool=tool;applyAppearance();renderAll();save();
 window.addEventListener('beforeprint',()=>{if(viewMode==='2d')svg.innerHTML=themeDrawing(planMarkup({exporting:true}),'light');});window.addEventListener('afterprint',()=>renderCanvas());
-try{if(localStorage.getItem('custom-home.view.v1')==='3d')setView('3d');}catch{}
+// One-time recovery from the previous path-tracing release. Do not remove
+// or modify saved plans: just open the editor in 2D once, then retain view mode.
+try{if(!localStorage.getItem('home-planner.graphics-recovery.0.6.5')){localStorage.setItem('home-planner.graphics-recovery.0.6.5','1');localStorage.setItem('custom-home.view.v1','2d');}else if(localStorage.getItem('custom-home.view.v1')==='3d')setView('3d');}catch{}

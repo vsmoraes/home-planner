@@ -15,7 +15,7 @@ import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
-export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets}={}) {
+export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets,onGraphicsState}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const furniture=furnitureLayer(THREE,scene);
@@ -43,6 +43,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   controls.screenSpacePanning=true;
   controls.rotateSpeed=.75;
   let cutaway=true,cutawayData=[],hidden=new Set();
+  let graphicsLost=false,exporting=false,disposed=false;
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
   scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x9b9183,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
@@ -57,17 +58,17 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   };
   // One render per animation frame regardless of how many pointer/resize events arrive.
   function render(){
-    if(!active||frame)return;
+    if(!active||frame||exporting||graphicsLost||disposed)return;
     frame=requestAnimationFrame(()=>{
-      frame=0;if(!active)return;
+      frame=0;if(!active||exporting||graphicsLost||disposed)return;
       const depth=camera.getWorldDirection(new THREE.Vector3()).dot(camera.position.clone().negate());
       const {near,far}=clipRange(extent,depth);
       if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
-      updateCutaway();renderer.render(scene,camera);updateHandles();
+      try{updateCutaway();renderer.render(scene,camera);updateHandles();}catch(e){console.error('3D render failed',e);graphicsLost=true;onGraphicsState?.(false);status?.('3D graphics stopped. Tap Retry 3D.');}
     });
   }
   controls.addEventListener('change',render);
-  function resize(){if(!active)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
+  function resize(){if(!active||exporting||graphicsLost||disposed)return;const w=Math.max(1,host.clientWidth),h=Math.max(1,host.clientHeight);if(w===lastWidth&&h===lastHeight)return;lastWidth=w;lastHeight=h;aspect=w/h;camera.aspect=aspect;camera.updateProjectionMatrix();renderer.setSize(w,h,false);render();}
   const ro=new ResizeObserver(resize);ro.observe(host);
   function clear(){cutawayData=[];hidden=new Set();outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
@@ -281,7 +282,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
    h.el.addEventListener('lostpointercapture',e=>{if(handleDrag?.pid===e.pointerId)stopHandle(true);});
    h.el.addEventListener('keydown',e=>{if(e.key==='Escape'){stopHandle(true);return;}if(!['ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.key))return;const o=selectedObject();if(!o)return;e.preventDefault();const step=getMoveStep?.()??10,n=['ArrowUp','ArrowRight'].includes(e.key)?1:-1;let patch;if(h.kind==='rotate')patch={rotation:((Math.round(o.rotation)+n+360)%360)};else if(h.kind==='height'||h.kind==='elevation')patch=verticalObject(o,n*step,{kind:h.kind,step,proportional});else{const r=o.rotation*Math.PI/180,a=h.a,b=h.b;patch=resizeObject(o,n*step*(a*Math.cos(r)-b*Math.sin(r)),n*step*(a*Math.sin(r)+b*Math.cos(r)),{a,b,step,proportional});}onFurnitureTransform?.(o.id,patch);});
   }
-  host.addEventListener('pointerdown',e=>{if(handleDrag&&e.pointerId!==handleDrag.pid)stopHandle(true);},true);
+  const hostPointerDown=e=>{if(handleDrag&&e.pointerId!==handleDrag.pid)stopHandle(true);};
+  host.addEventListener('pointerdown',hostPointerDown,true);
 
   const canvas=renderer.domElement;
   function hitAt(e){
@@ -354,23 +356,35 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function zoom(factor){const offset=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(offset.setLength(d));controls.update();render();}
   function key(e){if(!active)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.82);}else if(e.key==='-'){e.preventDefault();zoom(1.22);}else if(e.key==='Home'){e.preventDefault();reset();}}
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
-  function show(){active=true;controls.enabled=true;resize();render();}
+  function show(){active=true;controls.enabled=!exporting&&!graphicsLost;resize();render();}
   function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
-  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
+  function contextLost(e){e.preventDefault();graphicsLost=true;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;onGraphicsState?.(false);status?.('Graphics context lost. Tap Retry 3D; your plan is saved.');}
+  function contextRestored(){if(disposed)return;graphicsLost=false;lastWidth=lastHeight=0;controls.enabled=active&&!exporting;onGraphicsState?.(true);status?.('3D graphics restored');resize();render();}
+  canvas.addEventListener('webglcontextlost',contextLost);canvas.addEventListener('webglcontextrestored',contextRestored);
+  function isAvailable(){return !disposed&&!graphicsLost&&!renderer.getContext().isContextLost();}
+  function dispose(){if(disposed)return;disposed=true;hide();ro.disconnect();controls.dispose();host.removeEventListener('pointerdown',hostPointerDown,true);canvas.removeEventListener('webglcontextlost',contextLost);canvas.removeEventListener('webglcontextrestored',contextRestored);furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();if(!renderer.getContext().isContextLost())renderer.forceContextLoss();host.replaceChildren();}
   function getRenderContext(){
     if(!last)return null;
     const world=v=>[v.x*1000+last.origin.x,v.y*1000,v.z*1000+last.origin.z];
     return {position:world(camera.position),target:world(controls.target),fov:camera.fov,cutaway,roomId:selection?.kind==='floor'?selection.id:null};
   }
-  function getRenderCapabilities(){return capabilityReport(renderer.getContext(),{mobile:matchMedia('(pointer:coarse)').matches,memory:navigator.deviceMemory});}
+  function getRenderCapabilities(){return capabilityReport(isAvailable()?renderer.getContext():null,{mobile:matchMedia('(pointer:coarse)').matches,memory:navigator.deviceMemory});}
   function restoreRenderCamera(view){
     if(!last||!view)return;const local=p=>new THREE.Vector3((p[0]-last.origin.x)/1000,p[1]/1000,(p[2]-last.origin.z)/1000);
     camera.position.copy(local(view.position));controls.target.copy(local(view.target));camera.fov=view.fov;camera.updateProjectionMatrix();setCutaway(view.cutaway);const b=document.getElementById('three-cutaway');if(b){b.setAttribute('aria-pressed',String(!!view.cutaway));b.classList.toggle('active',!!view.cutaway);}controls.update();render();
   }
   async function createRenderSession(options){
-    if(!last)throw Error('Open a 3D plan first.');
-    const {createRenderSession}=await import('./render-engine.mjs');
-    return createRenderSession(THREE,{...options,architecture:modelGroup,origin:last.origin});
+    if(!last||!isAvailable())throw Error('3D graphics are unavailable. Tap Retry 3D before rendering.');
+    if(exporting)throw Error('An image export is already in progress.');
+    exporting=true;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;
+    const visibility=canvas.style.visibility;canvas.style.visibility='hidden';
+    let released=false;
+    function release(){if(released)return;released=true;exporting=false;canvas.style.visibility=visibility;controls.enabled=active&&isAvailable();lastWidth=lastHeight=0;if(!isAvailable())onGraphicsState?.(false);resize();render();}
+    try{
+      const {createRenderSession}=await import('./render-engine.mjs');
+      const session=createRenderSession(THREE,{...options,renderer,architecture:modelGroup,origin:last.origin});
+      return {render:session.render,get policy(){return session.policy;},dispose(){try{session.dispose();}finally{release();}}};
+    }catch(error){release();throw error;}
   }
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,getRenderContext,getRenderCapabilities,restoreRenderCamera,createRenderSession};
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,getRenderContext,getRenderCapabilities,restoreRenderCamera,createRenderSession,isAvailable};
 }
