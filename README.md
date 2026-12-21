@@ -229,3 +229,6 @@ On mobile, Properties opens at a compact height; More details expands it, and cl
 - Direct selection remains active in 3D: no Select tool or permanent two-button dock is required.
 - The Objects launcher sits in the existing context bar. The closed catalog reserves no space; on desktop and compact landscape screens it opens at the left, while portrait phones retain the bottom catalog.
 - Close the catalog or choose an item to immediately return to the unobstructed canvas; search and category state are kept.
+
+## Furnished example home (0.5.3)
+Project → Load example creates a new, editable 100.0 m² net-area plan (excluding wall thickness), with 80 independently selectable catalog objects. Eight named spaces include an open living/dining/kitchen, two bedrooms, entrance hall, home office, two bathrooms and laundry. Room floors, wall finishes, doors, windows and a wide passage are preconfigured. The furnished example is also the starting plan for new visitors; previously saved plans are not replaced. Every explicit load has a new project ID and can be undone.

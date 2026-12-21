@@ -1,8 +1,8 @@
 import {resizeWallGeometry,openingResize,columnResize,moveStep} from './precision.mjs';
 export {moveStep};
 import {wallPlacementError,openingAtJunction,wallPolygon,endCaps,junctionIntervals} from './wall-junctions.mjs';
-import {validFurniture,footprint} from './furniture.mjs';
-import {validWallFinish,validFloorFinish} from "./interior.mjs";
+import {validFurniture,footprint,createFurniture,getProduct} from './furniture.mjs';
+import {validWallFinish,validFloorFinish,detectRooms,FLOOR_PRESETS} from "./interior.mjs";
 /** Canonical project model. World coordinates and dimensions are millimetres. */
 export const VERSION = 1;
 export const MM_PER_FT = 304.8;
@@ -49,6 +49,98 @@ export function sample() {
     o(4,'door',5200,850),o(6,'door',4500,850,{swing:-1}),o(7,'door',1200,750)];
   l.columns=[column({x:3150,y:4350},300,300),column({x:5700,y:3450},300,300)];
   l.labels=[label({x:2770,y:2250},'Living / dining'),label({x:7880,y:1725},'Bedroom'),label({x:7880,y:5250},'Bedroom 2'),label({x:1600,y:5750},'Kitchen'),label({x:4430,y:5800},'Bath')];
+  return p;
+}
+/** Furnished, single-level showcase. Dimensions are wall centrelines, with
+ * 100.0005 m² of net room area (rounded to 100.0 m², excluding walls).
+ * The simpler sample() remains a stable geometry fixture for regressions. */
+export function furnishedSample() {
+  const p=blank('Example home · 100 m²'),l=p.levels[0],W=11600,H=9515;
+  const w=(ax,ay,bx,by,t=150)=>wall({x:ax,y:ay},{x:bx,y:by},t);
+  l.walls=[w(0,0,W,0,200),w(W,0,W,H,200),w(0,H,W,H,200),w(0,0,0,H,200),
+    w(0,4700,W,4700),w(0,6200,W,6200),
+    w(6200,0,6200,4700),w(9300,0,9300,4700),
+    w(3650,6200,3650,H),w(6250,6200,6250,H),w(8500,6200,8500,H)];
+  const o=(i,k,t,wi,more={})=>({...createOpening(l.walls[i],k,t,wi),...more});
+  const high={sill:1500,height:800};
+  l.openings=[
+    o(0,'window',1750,2000),o(0,'window',7750,1500),o(0,'window',10475,1350),
+    o(1,'window',1750,1400),o(2,'window',1750,1500),o(2,'window',4900,1100,high),
+    o(2,'window',7350,1000,high),o(2,'window',10050,1200,high),
+    o(3,'window',2250,1700),o(3,'door',5450,1000,{swing:-1,hinge:'end'}),
+    o(4,'cutout',5300,1200,{sill:0,height:2300,shape:'rectangle'}),
+    o(4,'door',6800,850,{swing:-1}),o(4,'door',10900,850,{swing:-1,hinge:'end'}),
+    o(5,'door',2700,850,{hinge:'end'}),o(5,'door',4900,800),
+    o(5,'door',7300,800),o(5,'door',10050,850)
+  ];
+  l.labels=[
+    label({x:3000,y:2100},'Living / dining / kitchen'),
+    label({x:7750,y:3000},'Primary bedroom'),label({x:10450,y:2400},'Bedroom 2'),
+    label({x:5800,y:5450},'Entrance hall'),label({x:1900,y:7600},'Home office'),
+    label({x:4900,y:8100},'Main bathroom'),label({x:7400,y:8000},'Laundry'),
+    label({x:10000,y:8000},'Shower room')
+  ];
+  const add=(product,x,y,rotation=0,patch={})=>l.furniture.push({...createFurniture(getProduct(product),x,y,uid()),rotation,...patch});
+  // Living, dining and kitchen — distinct zones within the same open room.
+  add('sofa-3',1800,1150,0,{color:'#b8a48f'});
+  add('floor-lamp',440,1150);add('rug',1800,2440,0,{color:'#cfbd9f'});
+  add('coffee-table',1800,2350);add('armchair',620,3150,270,{color:'#8c9b80'});
+  add('tv-console',1800,4350,180);add('television',1800,4350,180);
+  add('plant',3200,4150);add('art',145,3400,270);add('pendant',1800,2350);
+  add('range',3700,415);add('hood',3700,415);
+  add('dishwasher',4300,415);add('sink',5000,415,0,{color:'#d8d1c1'});
+  add('fridge',5750,465);add('cabinet-wall',4450,285);add('cabinet-wall',5050,285);
+  add('cabinet-base',5775,1200,90);add('microwave',5775,1200,90);
+  add('table-small',4600,2950);
+  add('dining-chair',4600,2210);add('dining-chair',4600,3690,180);
+  add('dining-chair',3700,2950,270);add('dining-chair',5500,2950,90);
+  add('pendant',4600,2950,0,{color:'#a78457'});add('vase',4600,2950);
+  for(const x of [900,2600,7100,8400,9900,11050])add('curtain',x,165,0,{width:380,elevation:100});
+  // Primary bedroom.
+  add('bed-double',7750,1300);add('nightstand',6700,480);add('nightstand',8800,480);
+  add('table-lamp',6700,480,0,{elevation:520});add('table-lamp',8800,480,0,{elevation:520});
+  add('wardrobe-wide',8420,4270,180);add('dresser',6750,3000,270);
+  add('rug',7750,2000,0,{color:'#d6c6b3'});add('pendant',7750,2900);
+  add('art',9185,2660,90);
+  // Second bedroom, with a study corner.
+  add('bed-single',10900,1250,0,{color:'#c7b698'});
+  add('nightstand',10050,480);add('table-lamp',10050,480,0,{elevation:520});
+  add('wardrobe',9900,4270,180);add('desk-small',9700,2950,270);
+  add('office-chair',10400,2950,90);add('monitor',9700,2950,270);
+  add('pendant',10550,2550);add('art',11465,3100,90);
+  // Entry hall: shallow end storage and lighting, no obstruction of doors.
+  add('bookcase',11310,5450,90);add('pendant',3000,5450);add('pendant',8500,5450);
+  // Dedicated home office.
+  add('desk',1750,9000,180);add('monitor',1750,9140,180);
+  add('office-chair',1750,8240);add('bookcase',340,7800,270);
+  add('armchair',2900,8750,180);add('floor-lamp',3250,7950);
+  add('filing-cabinet',750,9130,180);add('pendant',1800,7820);
+  // Main bathroom — full bath, WC, basin and mirror.
+  add('bath',4900,8900,180);add('toilet',4150,7500,270);
+  add('vanity',5700,7650,90);add('mirror',6125-25,7650,90);
+  add('pendant',4900,7650);
+  // Utility and laundry, with separate appliances, sink and shelving.
+  add('washer',6800,9020,180);add('dryer',7450,9020,180);
+  add('utility-sink',8050,9000,180);add('laundry-shelf',6650,7700,270);
+  add('laundry-basket',8050,7700);add('pendant',7400,8000);
+  // Second bathroom — walk-in shower, WC, bidet and basin.
+  add('shower-walkin',10800,8850,180);
+  add('shower-system',10800,9080,180);
+  add('toilet',9050,8850,180);add('bidet',9050,8000,270);
+  add('vanity-floating',11000,7650,90);add('mirror',11465,7650,90);
+  add('pendant',10050,7950);
+  // Materials and individual wall faces are ordinary saved project data.
+  l.roomFinishes={};
+  for(const r of detectRooms(l)){
+    const wet=['Main bathroom','Shower room','Laundry'].includes(r.name);
+    const material=wet?'tile':r.name==='Bedroom 2'?'carpet':'oak';
+    const preset=FLOOR_PRESETS[material];
+    l.roomFinishes[r.id]={material,color:wet?(r.name==='Laundry'?'#d1cbc0':'#dedbd2'):material==='carpet'?'#c2b9a7':'#b88d5d',scale:preset.scale,rotation:0};
+  }
+  for(const wall of l.walls)wall.finishes={left:{material:'paint',color:'#f1eae0'},right:{material:'paint',color:'#f1eae0'}};
+  l.walls[6].finishes.right={material:'paint',color:'#a6b29a'};
+  l.walls[8].finishes.right={material:'satin',color:'#d9ddd5'};
+  l.walls[10].finishes.left={material:'satin',color:'#e4d8c8'};
   return p;
 }
 export function createOpening(w,kind,t,width) {
