@@ -31,3 +31,13 @@ test('ZIP exports valid local records, CRCs, and central directory',async()=>{
  for(const f of files){assert.equal(u32(offset),0x04034b50);const size=u32(offset+18),len=u16(offset+26);assert.equal(new TextDecoder().decode(bytes.slice(offset+30,offset+30+len)),f.name);const payload=bytes.slice(offset+30+len,offset+30+len+size);assert.equal(crc32(payload),u32(offset+14));assert.deepEqual(payload,new Uint8Array(await f.blob.arrayBuffer()));offset+=30+len+size;}
  assert.equal(u32(offset),0x02014b50);assert.equal(u32(bytes.length-22),0x06054b50);assert.equal(u16(bytes.length-12),2);assert.equal(u32(bytes.length-6),offset);
 });
+
+test('render studio is launched from the shared Project menu, not the workspace',async()=>{
+ const {readFile}=await import('node:fs/promises');
+ const [html,app,css]=await Promise.all(['index.html','app.mjs','style.css'].map(p=>readFile(new URL('../dist/'+p,import.meta.url),'utf8')));
+ assert.doesNotMatch(html,/id="render-btn"/);
+ assert.doesNotMatch(app,/#render-btn/);
+ assert.match(app,/option\('project-render','Render images'/);
+ assert.match(app,/\$\('#project-render'\)\.onclick=openRender/);
+ assert.match(css,/#app\.is-3d #project-btn\{display:flex!important\}/);
+});
