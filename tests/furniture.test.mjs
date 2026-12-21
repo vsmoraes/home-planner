@@ -20,7 +20,7 @@ test('furniture serialization, validation, identifiers, removal and backwards co
  const p=M.sample(),l=p.levels[0];delete l.furniture;assert.deepEqual(M.validateProject(p).levels[0].furniture,[]);
  l.furniture=[make('bed-double',1000,1500,'a')];assert.deepEqual(M.validateProject(JSON.parse(JSON.stringify(p))),p);
  const f=l.furniture[0];assert.equal(M.findElement(l,f.id),f);
- assert.equal(F.furniturePatch(f,{width:-1}),null);assert.equal(F.furniturePatch(f,{elevation:-1}),null);assert.ok(F.furniturePatch(f,{rotation:45}));assert.equal(F.furniturePatch(f,{elevation:900}),null);assert.equal(F.furniturePatch(f,{width:1800}),null);
+ assert.equal(F.furniturePatch(f,{width:-1}),null);assert.equal(F.furniturePatch(f,{elevation:-1}),null);assert.ok(F.furniturePatch(f,{rotation:45}));assert.equal(F.furniturePatch(f,{elevation:900}),null);assert.equal(F.furniturePatch(f,{width:1800}).width,1800);
  const invalid=M.clone(p);invalid.levels[0].furniture[0].color='bad';assert.throws(()=>M.validateProject(invalid));
  const duplicate=M.clone(p);duplicate.levels[0].furniture.push({...f});assert.throws(()=>M.validateProject(duplicate));
  M.removeElement(l,f.id);assert.equal(l.furniture.length,0);
@@ -52,12 +52,12 @@ test('Three.js furniture layer reuses meshes for transforms and recreates only c
  layer.sync([],{x:0,z:0});assert.equal(layer.pickables().length,0);layer.dispose();
 });
 
-test('fixed size variants, mounting rules and backward-compatible legacy sizes',()=>{
+test('catalog default dimensions, editable placed sizes, mounting rules and legacy sizes',()=>{
  const floor=make('toilet'),wall=make('toilet-wall'),sink=make('sink-single');
  assert.equal(F.canElevate(floor),false);assert.equal(F.canElevate(wall),true);assert.equal(F.canElevate(sink),true);
  assert.equal(F.furniturePatch(floor,{elevation:100}),null);
  assert.equal(F.furniturePatch(wall,{elevation:350}).elevation,350);
- assert.equal(F.furniturePatch(sink,{width:600}),null);
+ assert.equal(F.furniturePatch(sink,{width:600}).width,600);assert.equal(F.furniturePatch(sink,{width:0}),null);assert.equal(F.furniturePatch(sink,{width:50001}),null);
  const legacy={...floor,width:420,elevation:200};assert.ok(F.validFurniture(legacy));assert.equal(F.furniturePatch(legacy,{x:200}).width,420);
  for(const id of ['sink-single','sink-double','tap-kitchen','tap-basin','basin-wall','bidet','shower-system','shower-tray','bath-freestanding','vanity-floating'])assert.ok(F.getProduct(id),id);
  assert.ok(F.searchCatalog('faucet').length>=3);assert.ok(F.searchCatalog('sink').length>=5);

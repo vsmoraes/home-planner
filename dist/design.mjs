@@ -9,7 +9,7 @@ const COLORS=['#f5f2e9','#e9e6db','#ded6c7','#c7b7a3','#b5b4ae','#9da991','#6584
 export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle,grid,snap}){
   const $=s=>document.querySelector(s),panel=$('#design-inspector'),props=$('#design-properties'),view=$('#view3d'),catalogPanel=$('.object-panel'),catalogProps=$('#object-catalog');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let selection=null,lastKey='',catalogOpen=false,query='',category='All',catalogKey='';
+  let selection=null,lastKey='',catalogOpen=false,query='',category='All',catalogKey='',transformMode='move',proportional=false;
   const section=(name,body)=>'<div class="property-section"><h3 class="section-title">'+name+'</h3>'+body+'</div>';
   const desc=t=>'<p class="property-description">'+esc(t)+'</p>';
   const field=(id,label,value,type='number',canonical=null)=>{
@@ -31,13 +31,14 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   function colors(id,color){
     return '<div class="swatch-grid color-grid" role="group" aria-label="Color">'+COLORS.map(c=>'<button type="button" class="color-swatch" data-color="'+c+'" data-target="'+id+'" style="background:'+c+'" aria-label="Color '+c+'" title="'+c+'" aria-pressed="'+(c.toLowerCase()===color.toLowerCase())+'"></button>').join('')+'<label class="custom-swatch" title="Custom color" style="background:'+color+'"><input id="'+id+'" aria-label="Custom color" type="color" value="'+esc(color)+'"><span>+</span></label></div>';
   }
-  function open(){panel.classList.add('open');view.classList.add('design-open');$('#three-properties').setAttribute('aria-expanded','true');}
-  function close(){catalogOpen=false;lastKey='';panel.classList.remove('open');view.classList.remove('design-open');$('#three-properties').setAttribute('aria-expanded','false');}
-  function reset(){close();selection=null;render();}
+  function open(){if(!panel.classList.contains('open'))expand(false);panel.classList.add('open');view.classList.add('design-open');$('#three-properties').setAttribute('aria-expanded','true');}
+  function expand(value){panel.classList.toggle('expanded',value);view.classList.toggle('design-expanded',value);$('#design-expand').setAttribute('aria-expanded',String(value));$('#design-expand').textContent=value?'Less details':'More details';}
+  function close(){catalogOpen=false;lastKey='';expand(false);panel.classList.remove('open');view.classList.remove('design-open');$('#three-properties').setAttribute('aria-expanded','false');}
+  function reset(){close();selection=null;transformMode='move';render();}
   function select(kind,id,side='left',keepPanel=false){
     if(!id){reset();return;}
     const changed=selection?.kind!==kind||selection?.id!==id||(kind==='wall'&&selection?.side!==side);
-    if(changed&&!keepPanel)close();
+    if(changed)transformMode='move';if(changed&&!keepPanel)close();
     catalogOpen=false;selection={kind,id,side};render();
   }
   function pick(hit){if(!hit){reset();return;}select(hit.kind,hit.id,hit.side);}
@@ -78,22 +79,34 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const l=level(),b=M.bounds(l),all=rooms(),preferred=({'Home office':'office','Living room':'living','Dining room':'dining','Bathroom':'bath','Bedroom':'bedroom','Kitchen':'kitchen','Laundry':'laundry'})[product.category]||'living';
     const matching=all.filter(r=>r.name.toLowerCase().includes(preferred));
     const pos=F.findPlacement(l,product,[...matching,...all.filter(r=>!matching.includes(r))],{x:b.x+b.width/2,y:b.y+b.height/2},snap()?grid():0);
-    const o={...F.createFurniture(product,pos.x,pos.y,M.uid()),...pos};close();selection={kind:'furniture',id:o.id};
+    const o={...F.createFurniture(product,pos.x,pos.y,M.uid()),...pos};close();transformMode='move';selection={kind:'furniture',id:o.id};
     mutate(()=>l.furniture.push(o));render();
   }
-  function moveFurniture(id,pos){
-    const o=level().furniture.find(f=>f.id===id);if(!o)return;
-    const next=F.furniturePatch(o,pos);if(!next)return;
-    if(selection?.kind!=='furniture'||selection.id!==id)return;
-    if(o.x!==next.x||o.y!==next.y)mutate(()=>Object.assign(o,next));
+  function transformFurniture(id,patch){
+    const o=level().furniture.find(f=>f.id===id);
+    if(!o||selection?.kind!=='furniture'||selection.id!==id)return;
+    const next=F.furniturePatch(o,patch);if(!next){toast('Invalid size or elevation');return;}
+    if(Object.keys(patch).some(k=>o[k]!==next[k]))mutate(()=>Object.assign(o,next));
+    const hits=F.collisions(level(),next);if(hits.length)toast('Possible overlap: '+hits.join(', '));
     render();
   }
+  function moveFurniture(id,pos){transformFurniture(id,pos);}
+  function duplicateFurniture(){
+    const l=level(),f=l.furniture.find(f=>f.id===selection?.id);if(!f)return;
+    const copy={...f,id:M.uid(),x:f.x+f.width+100};close();transformMode='move';selection={kind:'furniture',id:copy.id};mutate(()=>l.furniture.push(copy));
+  }
+  function addCutout(){
+    const l=level(),w=l.walls.find(w=>w.id===selection?.id);if(!w)return;
+    const next=M.defaultCutout(l,w);if(!next){toast('No free space for a cutout on this wall.');return;}
+    close();selection={kind:'cutout',id:next.id};mutate(()=>l.openings.push(next));
+  }
+  function quickSurface(name){if(!panel.classList.contains('open')){catalogOpen=false;open();render();if(innerWidth<=900)viewer()?.focusSelection();}const target=[...props.querySelectorAll('.section-title')].find(x=>name.test(x.textContent));target?.scrollIntoView({block:'start'});}
   function furnitureProperties(o){
     const p=F.getProduct(o.product),warning=F.collisions(level(),o),maps={wood:'oak',fabric:'carpet',leather:'paint',metal:'satin',glass:'satin',stone:'marble',ceramic:'satin',plastic:'paint',paint:'paint'};
     const swatches='<div class="swatch-grid" role="group" aria-label="Furniture material">'+Object.entries(F.FURNITURE_MATERIALS).map(([k,name])=>'<button class="material-swatch" data-furniture-material="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(o.material===k)+'"><img alt="" src="'+thumbnail(maps[k],o.color)+'"></button>').join('')+'</div>';
-    return '<div class="property-section furniture-summary"><img alt="" src="'+furnitureThumbnail(p)+'"><div><strong>'+esc(F.mountingLabel(p))+'</strong><p class="property-description">Drag to move · use sliders for precise placement.</p></div></div>'+
+    return section('Dimensions',dim('furniture-width','Width',o.width)+dim('furniture-depth','Depth',o.depth)+dim('furniture-height','Height',o.height))+
       ('<p class="collision-warning" role="status" '+(warning.length?'':'hidden')+'>Possible overlap: '+warning.join(', ')+'. Check spacing.</p>')+
-      section('Fixed dimensions',desc([o.width,o.depth,o.height].map(v=>M.formatDistance(v,unit())).join(' × ')+' (W × D × H)'))+
+      '<div class="property-section furniture-summary"><img alt="" src="'+furnitureThumbnail(p)+'"><div><strong>'+esc(F.mountingLabel(p))+'</strong></div></div>'+
       section('Placement',dim('furniture-x','Centre X',o.x)+dim('furniture-y','Centre Y',o.y)+(F.canElevate(o)?dim('furniture-elevation','Elevation',o.elevation):desc(o.elevation===0?'Floor-standing · elevation locked':'Existing elevation preserved · fixed mounting'))+field('furniture-rotation','Rotation (°)',o.rotation))+
       section('Color',colors('furniture-color',o.color))+section('Material',swatches)+section('Actions',btn('duplicate-furniture','Duplicate','subtle')+btn('delete-furniture','Delete furniture','danger'));
   }
@@ -109,7 +122,16 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     cue.hidden=!selection;cue.textContent=selection?(selection.kind==='furniture'?current.name:selection.kind==='floor'?current.name+' floor':selection.kind[0].toUpperCase()+selection.kind.slice(1))+' selected':'';
     del.hidden=!['furniture','cutout'].includes(selection?.kind);del.setAttribute('aria-label',selection?'Delete '+selection.kind:'Delete selection');
     const label=selection?(selection.kind==='furniture'?current.name:selection.kind[0].toUpperCase()+selection.kind.slice(1))+' properties':'Project properties';$('#three-properties-label').textContent=label;prop.setAttribute('aria-label',label);renderCatalog();
-    viewer()?.highlight(selection);
+    const furniture=selection?.kind==='furniture',surface=['floor','wall','column'].includes(selection?.kind);
+    view.classList.toggle('has-selection',!!selection);
+    $('#transform-actions').hidden=!furniture;$('#surface-actions').hidden=!surface;
+    $('[data-transform="elevation"]').hidden=!furniture||!F.canElevate(current);
+    $('#quick-cutout').hidden=selection?.kind!=='wall';
+    $('#proportional-resize').hidden=transformMode!=='resize';
+    $('#proportional-resize').setAttribute('aria-pressed',String(proportional));
+    document.querySelectorAll('[data-transform]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.transform===transformMode)));
+    viewer()?.highlight(selection);viewer()?.setTransformMode(transformMode,proportional);
+
     if(!panel.classList.contains('open'))return;
     const l=level(),f=selection?.kind==='furniture'?l.furniture.find(o=>o.id===selection.id):null,rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
     if(selection&&!w&&!r&&!o&&!c&&!f){reset();return;}
@@ -150,7 +172,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     try{
       if(e.target.dataset.field){updateProjectField(e.target.dataset.field,e.target.value,e.target.dataset.sliderCanonical===undefined?undefined:Number(e.target.dataset.sliderCanonical));return;}
       if(id==='furniture-rotation')editFurniture({rotation:number(id)});
-      else if(/^furniture-(x|y|elevation)$/.test(id))editFurniture({[id.split('-')[1]]:getDim(id)});
+      else if(/^furniture-(x|y|elevation|width|depth|height)$/.test(id))editFurniture({[id.split('-')[1]]:getDim(id)});
       else if(id==='wall-side'){selection.side=e.target.value;render();}
       else if(id==='finish-room'){const l=level(),r=rooms().find(r=>r.id===e.target.value),w=l.walls.find(w=>w.id===selection.id);if(r)mutate(()=>r.walls.forEach(({wallId,side})=>I.setWallFinish(l.walls.find(w=>w.id===wallId),side,I.wallFinish(w,selection.side))));}
       else if(id==='opening-sill')editOpening({sill:getDim(id)});
@@ -169,20 +191,23 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     try{
       const l=level(),w=l.walls.find(w=>w.id===selection?.id),o=l.openings.find(o=>o.id===selection?.id);
       if(b.dataset.furnitureMaterial){editFurniture({material:b.dataset.furnitureMaterial});return;}
-      if(id==='duplicate-furniture'){
-        const f=l.furniture.find(f=>f.id===selection?.id),copy={...f,id:M.uid(),x:f.x+f.width+100};close();selection={kind:'furniture',id:copy.id};mutate(()=>l.furniture.push(copy));return;
-      }
+      if(id==='duplicate-furniture'){duplicateFurniture();return;}
       if(id==='delete-furniture'){deleteSelection();return;}
       if(b.dataset.material){const k=b.dataset.material;if(selection.kind==='floor'&&I.floorFinish(l,selection.id).material===k)return;finish(selection.kind==='floor'?{material:k,color:I.FLOOR_PRESETS[k].color,scale:I.FLOOR_PRESETS[k].scale}:{material:k});return;}
       if(b.dataset.color){finish({color:b.dataset.color});return;}
       if(b.dataset.opening){const op=l.openings.find(o=>o.id===b.dataset.opening);select(op.kind,op.id,undefined,true);return;}
-      if(id==='new-cutout'){const next=M.defaultCutout(l,w);if(!next)throw Error('No free space for a cutout on this wall.');close();selection={kind:'cutout',id:next.id};mutate(()=>l.openings.push(next));return;}
+      if(id==='new-cutout'){addCutout();return;}
       if(id==='delete-cutout')deleteSelection();
     }catch(error){toast(error.message);render();}
   });
+  $('#design-expand').onclick=()=>expand(!panel.classList.contains('expanded'));
+  $('#quick-duplicate').onclick=duplicateFurniture;$('#quick-cutout').onclick=addCutout;
+  $('#quick-material').onclick=()=>quickSurface(/material|finish/i);$('#quick-color').onclick=()=>quickSurface(/color/i);
+  document.querySelectorAll('[data-transform]').forEach(b=>b.onclick=()=>{if(selection?.kind!=='furniture')return;transformMode=b.dataset.transform;close();render();});
+  $('#proportional-resize').onclick=()=>{proportional=!proportional;render();};
   $('#design-close').onclick=()=>{close();render();};
   $('#three-quick-delete').onclick=deleteSelection;
   $('#furniture-catalog').onclick=showCatalog;$('#catalog-close').onclick=()=>{catalogOpen=false;renderCatalog();};$('#three-select-tool').onclick=()=>{catalogOpen=false;renderCatalog();};
-  function showProperties(){if(panel.classList.contains('open')){close();render();return;}catalogOpen=false;open();render();}
-  return {render,pick,close,reset,editElevation,showProperties,moveFurniture};
+  function showProperties(){if(panel.classList.contains('open')){close();render();return;}catalogOpen=false;open();render();if(innerWidth<=900)viewer()?.focusSelection();}
+  return {render,pick,close,reset,editElevation,showProperties,moveFurniture,transformFurniture};
 }

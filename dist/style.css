@@ -415,3 +415,84 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 @media(max-width:360px){.canvas-bottom .view-controls{flex:none}.canvas-bottom .navigation-controls{margin-left:auto}.scale{bottom:112px}.three-top .button{padding:0 6px}}
 
 @media(max-width:360px){.header-actions #project-settings{display:none}}
+
+/* Canvas-first contextual tools and progressive properties sheets. */
+[hidden].transform-actions,[hidden].action-tool,[hidden].object-handle,[hidden].transform-readout{display:none!important}
+.sheet-expand{display:none;font-size:12px;color:var(--accent-dark);min-height:44px;padding:0 6px}
+.transform-actions{display:flex;align-items:center;gap:3px}
+.action-tool{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;padding:5px 8px;min-height:44px;min-width:44px;border-radius:7px;color:var(--ink);font-size:11px;font-weight:600;white-space:nowrap}
+.action-tool svg{width:18px;height:18px}
+.action-tool:hover,.action-tool[aria-pressed=true]{background:var(--pale);color:var(--accent-dark)}
+.view3d.has-selection .three-actions{position:absolute;top:auto;bottom:64px;left:auto;right:12px;flex-direction:row;align-items:center;flex-wrap:wrap;justify-content:flex-end;max-width:calc(100% - 24px);background:var(--panel);border:1px solid var(--line);border-radius:10px;padding:3px;box-shadow:var(--shadow);gap:3px;z-index:3}
+.view3d.has-selection .three-top{position:absolute;inset:10px 12px 0 12px;pointer-events:none}
+.view3d.has-selection .three-card{align-self:flex-start;max-width:65%}
+.view3d.has-selection #three-properties,.view3d.has-selection #three-quick-delete{min-height:44px;padding:4px 8px;font-size:12px;border:0;box-shadow:none;background:transparent}
+.view3d.has-selection #three-quick-delete{color:var(--danger)}
+.view3d.has-selection.design-open .three-actions{display:none}
+.view3d.design-open.has-selection .three-top{right:262px}
+#app.has-2d-selection .canvas-selection-actions{position:absolute;right:0;bottom:64px;background:var(--panel);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:3px;gap:3px}
+#app.has-2d-selection:not(.is-3d) .canvas-top{inset:10px 12px 0 12px;align-items:flex-start}
+#app.has-2d-selection .canvas-selection-actions .floating-btn{box-shadow:none;border:0;background:transparent}
+#app.has-2d-selection:has(#inspector.open) .canvas-selection-actions{display:none}
+.object-handles{position:absolute;inset:0;pointer-events:none;z-index:2;overflow:hidden}
+.object-handle{position:absolute;transform:translate(-50%,-50%);pointer-events:auto;touch-action:none;width:40px;height:40px;border:0;padding:0;display:grid;place-items:center;cursor:grab;color:var(--accent-dark);background:transparent;outline-offset:-2px}
+.object-handle::before{content:"";position:absolute;width:14px;height:14px;background:var(--panel);border:2px solid var(--accent);border-radius:3px;box-shadow:0 1px 5px #0004}
+.object-handle.handle-rotate::before,.object-handle.handle-height::before,.object-handle.handle-elevation::before{width:26px;height:26px;border-radius:50%;z-index:-1}
+.object-handle.handle-rotate,.object-handle.handle-height,.object-handle.handle-elevation{font-size:20px;font-weight:700}
+.object-handle:active{cursor:grabbing}
+.object-handle:focus-visible{outline:2px solid var(--focus);border-radius:6px}
+.transform-readout{position:absolute;transform:translate(-50%,-50%);background:var(--panel);border:1px solid var(--line);color:var(--ink);font-weight:650;font-size:12px;padding:5px 8px;white-space:nowrap;border-radius:5px;box-shadow:var(--shadow);pointer-events:none}
+@media(min-width:901px){
+ .view3d.design-open.has-selection .three-top{right:262px}
+ .view3d.has-selection .three-actions{right:0}
+}
+@media(max-width:900px){
+ #app{--sheet-compact:clamp(150px,27dvh,230px);--sheet-expanded:min(52dvh,420px)}
+ .sheet-expand{display:flex;align-items:center;justify-content:center;margin-left:auto;white-space:normal;text-align:center;line-height:1.2}
+ .inspector-header,.design-header{padding:4px 10px;min-height:48px}
+ .inspector-header h2,.design-header h2{font-size:15px}
+ .inspector-header .icon-btn,.design-header .icon-btn{min-height:44px;width:44px;flex-shrink:0}
+ .inspector,.design-inspector{height:var(--sheet-compact);max-height:var(--sheet-compact);overflow:hidden;padding-bottom:0;border-radius:13px 13px 0 0}
+ .inspector.expanded,.design-inspector.expanded{height:var(--sheet-expanded);max-height:var(--sheet-expanded)}
+ .inspector{bottom:calc(132px + env(safe-area-inset-bottom))}
+ /* 2D controls stay below the sheet; resize observed SVG to re-center plan. */
+ #app:not(.is-3d):has(#inspector.open) #plan{height:calc(100% - var(--sheet-compact) - 48px)}
+ #app:not(.is-3d):has(#inspector.open.expanded) #plan{height:calc(100% - var(--sheet-expanded) - 48px)}
+ .design-inspector{bottom:62px}
+ .view3d.design-open .three-canvas{bottom:calc(var(--sheet-compact) + 62px)}
+ .view3d.design-open.design-expanded .three-canvas{bottom:calc(var(--sheet-expanded) + 62px)}
+ .view3d.design-open.has-selection .three-top{right:8px}
+ .view3d.has-selection .three-top,#app.has-2d-selection:not(.is-3d) .canvas-top{inset:8px 8px 0 8px}
+ .view3d.has-selection .three-actions,#app.has-2d-selection .canvas-selection-actions{left:auto;right:0;bottom:64px;width:max-content;max-width:100%;flex-wrap:nowrap;overflow-x:auto;justify-content:flex-start;scrollbar-width:thin;padding:3px;gap:1px}
+ .view3d.has-selection .three-actions{right:0;max-width:100%}
+ .view3d.has-selection .three-actions .transform-actions{flex-shrink:0}
+ .view3d.has-selection .three-actions .action-tool{padding:4px 5px;flex-shrink:0;min-width:44px;font-size:10px}
+ .view3d.has-selection #three-properties,.view3d.has-selection #three-quick-delete{flex:0 0 auto;min-width:44px;padding:4px;flex-direction:column;gap:3px;font-size:10px}
+ .view3d.has-selection #three-properties-label{font-size:0}
+ .view3d.has-selection #three-properties-label::after{content:"Properties";font-size:10px}
+ .view3d.has-selection #three-properties{max-width:60px}
+ .view3d.has-selection #three-quick-delete{font-size:10px}
+ .view3d.has-selection #three-quick-delete svg{width:18px;height:18px}
+ #app.has-2d-selection .canvas-selection-actions .floating-btn{min-height:44px}
+ .view3d.has-selection .three-hint{display:none}
+ .properties{overscroll-behavior:contain}
+ .property-section,.design-inspector .property-section{padding:9px 10px;gap:6px}
+ .design-inspector .field:has(input.dimension-slider){display:grid;grid-template-columns: minmax(72px,1fr) minmax(68px,.9fr) minmax(72px,1fr);align-items:center;gap:7px}
+ .design-inspector .field:has(input.dimension-slider)>label{font-size:12px;overflow-wrap:anywhere}
+ .design-inspector .field input[type=number]{padding:0 6px}
+ .design-inspector .field input.dimension-slider{min-height:44px;height:44px;margin:0}
+ .object-handle{width:44px;height:44px}
+}
+@media(max-width:420px){
+ .view3d.has-selection .three-actions{max-width:100%;width:100%;right:0;left:0}
+ .view3d.has-selection .three-card{max-width:100%}
+ .view3d.has-selection .three-top .three-card{max-width:100%;pointer-events:none}
+ .view3d.has-selection .three-actions .action-tool{padding-inline:3px}
+ .design-inspector .field:has(input.dimension-slider){grid-template-columns:minmax(62px,1fr) minmax(60px,.9fr) minmax(65px,1fr)}
+}
+@media(max-height:500px) and (max-width:900px){
+ #app{--sheet-compact: min(28dvh,160px);--sheet-expanded: min(45dvh,260px)}
+ .inspector,.design-inspector{min-height:70px}
+}
+
+@media(max-width:900px){.inspector-header .project-properties-link{font-size:11px;min-height:28px;padding:0 6px;margin-top:3px}.inspector-header>div{min-width:0}.inspector-header h2{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.design-header h2{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.view3d.design-open .three-top .three-card{max-width:100%}}

@@ -1,3 +1,4 @@
+import {MIN_OBJECT_SIZE,MAX_OBJECT_SIZE} from './object-transform.mjs';
 /** Original parametric furniture catalog, dimensions in millimetres. No brand assets. */
 const rows=[
 ['bed-single','Single bed','Bedroom','bed',1000,2050,950,'#d7c6ab','wood'],
@@ -102,7 +103,7 @@ export function validFurniture(o){
 export const canElevate=o=>getProduct(o.product??o.id)?.mount!=='floor';
 export const mountingLabel=p=>({floor:'Floor-standing',wall:'Wall-mounted',ceiling:'Suspended',countertop:'Countertop',inset:'Built-in'})[p.mount];
 export function furniturePatch(o,patch){
- if(['width','depth','height'].some(k=>k in patch&&patch[k]!==o[k]))return null;
+ if(['width','depth','height'].some(k=>k in patch&&patch[k]!==o[k]&&(!Number.isFinite(patch[k])||patch[k]<MIN_OBJECT_SIZE||patch[k]>MAX_OBJECT_SIZE)))return null;
  if('elevation' in patch&&!canElevate(o)&&patch.elevation!==0)return null;
  const next={...o,...patch};return validFurniture(next)?next:null;
 }

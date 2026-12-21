@@ -1,3 +1,4 @@
+import {MIN_OBJECT_SIZE,MAX_OBJECT_SIZE} from './object-transform.mjs';
 import {clearWallSpan} from './room-measurements.mjs';
 import {wallConnections,openingBounds,columnContacts} from './precision.mjs';
 import * as M from './model.mjs';
@@ -16,6 +17,7 @@ export function dimensionRange(key,value,level,obj,{grid=250,snap=true,angle=fal
   else if(key==='grid'){min=1;max=Math.max(1000,value*2);step=M.moveStep(unit);}
   else if(['thickness','defaultWallThickness','columnWidth','columnDepth'].includes(key)){max=Math.max(1000,value*2);}
   else if(['length','clearLength','drawLength'].includes(key)){min=50;max=Math.max(10000,value*2);step=M.moveStep(unit);}
+  if(obj?.kind==='furniture'&&['width','depth','height'].includes(key)){min=MIN_OBJECT_SIZE;max=Math.min(MAX_OBJECT_SIZE,Math.max(5000,value*2));}
   if(obj?.kind==='wall'){
     const openings=level.openings.filter(o=>o.wallId===obj.id);
     const c=wallConnections(level,obj);

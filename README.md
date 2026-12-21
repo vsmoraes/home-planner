@@ -217,3 +217,10 @@ legacy overlap is rendered as one footprint without silently deleting walls.
 - Project Properties offers System, Light and Dark appearance, saved independently in local storage. Both drawing colors and the 3D background adapt; project materials, measurements and undo history are unaffected.
 - Catalog thumbnails use the existing corresponding model geometry on a warm studio background. No external image service or paid dependency is needed.
 - The existing project file format is unchanged.
+
+
+## Canvas-first object editing (0.5.1)
+
+Select a furnishing in 3D to reveal the compact contextual action bar. Move by dragging the selected object, choose Rotate or Resize for projected editing handles, and use Height for eligible mounted items. Drag handles or use their arrow keys; resize is in the object's local axes, optional Lock preserves proportions, and rotation snaps near 15-degree increments (Shift bypasses angle snapping). A completed drag saves one history entry. Selected furniture retains the original catalog size initially but can be resized, with its footprints and collisions reflecting the actual dimensions. Structural objects do not receive these transform handles.
+
+On mobile, Properties opens at a compact height; More details expands it, and closing preserves selection. 2D/3D and zoom controls remain available. No change to the saved-project schema.
