@@ -23,7 +23,7 @@ export function renderProduct(product){
  }
  const points=tris.flatMap(t=>t.v),xmin=Math.min(...points.map(p=>p[0])),xmax=Math.max(...points.map(p=>p[0])),ymin=Math.min(...points.map(p=>p[1])),ymax=Math.max(...points.map(p=>p[1])),scale=Math.min((W-32)/(xmax-xmin),(H-28)/(ymax-ymin)),cx=(xmin+xmax)/2,cy=(ymin+ymax)/2;
  const pixels=new Uint8Array(W*H*3),depth=new Float32Array(W*H).fill(-Infinity);
- for(let y=0;y<H;y++)for(let x=0;x<W;x++){let shade=1-.10*Math.exp(-(((x-W/2)/(W*.28))**2+((y-(H/2+(ymax-ymin)*scale/2))/(H*.065))**2));let n=(y/H)*5;const i=(y*W+x)*3;pixels.set([Math.round((248-n)*shade),Math.round((249-n)*shade),Math.round((247-n)*shade)],i);}
+ for(let y=0;y<H;y++)for(let x=0;x<W;x++){let shade=1-.10*Math.exp(-(((x-W/2)/(W*.28))**2+((y-(H/2+(ymax-ymin)*scale/2))/(H*.065))**2));let n=(y/H)*5;const i=(y*W+x)*3;pixels.set([Math.round((244-n)*shade),Math.round((239-n)*shade),Math.round((230-n)*shade)],i);}
  const edge=(a,b,x,y)=>(x-a[0])*(b[1]-a[1])-(y-a[1])*(b[0]-a[0]);
  for(const t of [...tris.filter(t=>!t.glass),...tris.filter(t=>t.glass).sort((a,b)=>a.v.reduce((s,v)=>s+v[2],0)-b.v.reduce((s,v)=>s+v[2],0))]){
   const v=t.v.map(p=>[W/2+(p[0]-cx)*scale,H/2-(p[1]-cy)*scale,p[2],p[3]]),[a,b,c]=v,area=edge(a,b,c[0],c[1]);if(Math.abs(area)<1e-8)continue;

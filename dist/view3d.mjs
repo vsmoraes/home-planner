@@ -1,3 +1,4 @@
+import {palettes} from './appearance.mjs';
 import {moveRect,moveOpening} from './precision.mjs';
 import {cutawayWalls,hiddenWalls} from './cutaway.mjs';
 import {canDragSelection} from './interactions.mjs';
@@ -14,16 +15,16 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const furniture=furnitureLayer(THREE,scene);
-  const selectMat=new THREE.LineBasicMaterial({color:0x00b6a1,depthTest:false,transparent:true,opacity:.9});
+  const selectMat=new THREE.LineBasicMaterial({color:0x648574,depthTest:false,transparent:true,opacity:.9});
   const selectionBox=new THREE.BoxGeometry(1,1,1),selectionEdges=new THREE.EdgesGeometry(selectionBox);selectionBox.dispose();
   const outline=new THREE.LineSegments(selectionEdges,selectMat);outline.visible=false;outline.renderOrder=101;scene.add(outline);
   let specialOutline=null,outlineKey='';
-  scene.background=new THREE.Color('#e8eff1');
+  let appearance='light';scene.background=new THREE.Color(palettes.light.scene);
   const camera=new THREE.PerspectiveCamera(42,1,.05,100);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
   renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
   renderer.outputColorSpace=THREE.SRGBColorSpace;
-  renderer.setClearColor(0xe8eff1);
+  renderer.setClearColor(palettes.light.scene);
   renderer.domElement.tabIndex=0;
   renderer.domElement.setAttribute('aria-label','Interactive 3D interior editor. Tap to select, then drag selected movable objects. Drag elsewhere to orbit; pinch or scroll to zoom.');
   host.replaceChildren(renderer.domElement);
@@ -39,9 +40,9 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   controls.rotateSpeed=.75;
   let cutaway=true,cutawayData=[],hidden=new Set();
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
-  scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x82919a,2.4));
+  scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x9b9183,2.4));
   const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
-  const fill=new THREE.DirectionalLight(0xc9e1eb,.75);fill.position.set(-7,5,-4);scene.add(fill);
+  const fill=new THREE.DirectionalLight(0xf2e5d6,.75);fill.position.set(-7,5,-4);scene.add(fill);
   const materials={
     wall:new THREE.MeshStandardMaterial({color:0xe9e6db,roughness:.92}),
     column:new THREE.MeshStandardMaterial({color:0x7d9196,roughness:.83}),
@@ -141,7 +142,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       }
     }
     // Reference grid, not a calculated floor polygon.
-    const grid=new THREE.GridHelper(Math.max(4,Math.ceil(extent*1.6)),Math.min(40,Math.max(4,Math.ceil(extent*1.6))),0x80969c,0xb7c5c8);
+    const grid=new THREE.GridHelper(Math.max(4,Math.ceil(extent*1.6)),Math.min(40,Math.max(4,Math.ceil(extent*1.6))),palettes[appearance].sceneAxis,palettes[appearance].sceneGrid);
     grid.position.y=-.14;modelGroup.add(grid);
     syncFurniture(level);resize();if(!preserveCamera)reset();highlight(selection);status?.(geometry.length?'Tap to select · drag elsewhere to orbit':'Add furniture or return to 2D to draw walls');
   }
@@ -152,6 +153,12 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       const data=mesh.userData;
       if(data.wallId)mesh.visible=!hidden.has(data.wallId)&&(!data.proxy||(selection?.id===data.id&&selection?.kind===data.kind));
     }
+  }
+  function setAppearance(value){
+    appearance=palettes[value]?value:'light';const p=palettes[appearance];
+    scene.background.set(p.scene);renderer.setClearColor(p.scene);selectMat.color.set(p.selectionEdge);furniture.setOutlineColor(p.selectionEdge);
+    modelGroup.traverse(o=>{if(o.isGridHelper){const colors=o.geometry.getAttribute('color'),points=o.geometry.getAttribute('position'),axis=new THREE.Color(p.sceneAxis),minor=new THREE.Color(p.sceneGrid);for(let i=0;i<colors.count;i+=2){const center=(Math.abs(points.getX(i))<1e-6&&Math.abs(points.getX(i+1))<1e-6)||(Math.abs(points.getZ(i))<1e-6&&Math.abs(points.getZ(i+1))<1e-6);const c=center?axis:minor;colors.setXYZ(i,c.r,c.g,c.b);colors.setXYZ(i+1,c.r,c.g,c.b);}colors.needsUpdate=true;}});
+    render();
   }
   function setCutaway(enabled){cutaway=!!enabled;render();}
   function syncFurniture(level){
@@ -256,5 +263,5 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
   function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway};
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance};
 }

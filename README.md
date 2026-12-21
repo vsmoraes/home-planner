@@ -1,4 +1,4 @@
-# Custom Home — home-planner
+# Home Planner
 
 Mobile-first floor plan builder. Phase 1 provides the scale-accurate 2D editor; Phase 2 adds Three.js visualization; Phase 3 adds 3D interior finishes and custom wall cutouts.
 
@@ -208,3 +208,12 @@ legacy overlap is rendered as one footprint without silently deleting walls.
 - Shift locks drawing to horizontal or vertical. Near-orthogonal drags automatically align; magnets only snap a locked run to intersections on the locked axis. If an incompatible connection cannot be made without consuming an existing clear span, placement is rejected rather than silently creating a skewed corner.
 - Wall Properties show structural centreline length separately and provide start/end junction allowances. When a single adjoining wall owns the allowance, editing it changes that wall's physical thickness, and room measurements update; ambiguous multi-wall junctions stay automatic.
 - Existing projects retain their original geometry. For intentionally oblique/concave rooms, actual interior face lengths are derived from room boundaries; the editable clear wall run is measured along the wall axis.
+
+
+## Warm Studio redesign (0.5.0)
+
+- Compact desktop drawing rail and optional properties inspector. On phones, frequent tools are in the bottom bar, and More reveals the remaining tools.
+- 3D Objects catalog opens on demand and can be closed without clearing the selected element. Existing visual material and color controls remain contextual.
+- Project Properties offers System, Light and Dark appearance, saved independently in local storage. Both drawing colors and the 3D background adapt; project materials, measurements and undo history are unaffected.
+- Catalog thumbnails use the existing corresponding model geometry on a warm studio background. No external image service or paid dependency is needed.
+- The existing project file format is unchanged.

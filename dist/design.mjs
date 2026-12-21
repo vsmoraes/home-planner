@@ -68,7 +68,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     }
     catalogPanel.classList.toggle('catalog-open',catalogOpen);
     $('#furniture-catalog').setAttribute('aria-expanded',String(catalogOpen));
-    $('#furniture-catalog').textContent=catalogOpen?'Collapse catalog':'Add objects';
+    $('#catalog-button-label').textContent='Objects';$('#furniture-catalog').classList.toggle('active',catalogOpen);$('#three-select-tool').classList.toggle('active',!catalogOpen);
   }
   function showCatalog(){const next=!catalogOpen;if(next)close();catalogOpen=next;renderCatalog();}
   $('#object-categories').addEventListener('click',e=>{const b=e.target.closest('[data-category]');if(!b)return;category=b.dataset.category;close();catalogOpen=true;renderCatalog();});
@@ -182,7 +182,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   });
   $('#design-close').onclick=()=>{close();render();};
   $('#three-quick-delete').onclick=deleteSelection;
-  $('#furniture-catalog').onclick=showCatalog;
+  $('#furniture-catalog').onclick=showCatalog;$('#catalog-close').onclick=()=>{catalogOpen=false;renderCatalog();};$('#three-select-tool').onclick=()=>{catalogOpen=false;renderCatalog();};
   function showProperties(){if(panel.classList.contains('open')){close();render();return;}catalogOpen=false;open();render();}
   return {render,pick,close,reset,editElevation,showProperties,moveFurniture};
 }
