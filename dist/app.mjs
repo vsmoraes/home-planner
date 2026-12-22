@@ -52,7 +52,7 @@ $$('[data-appearance]').forEach(b=>b.onclick=()=>{appearance=normalizeAppearance
 systemAppearance.addEventListener('change',()=>{if(appearance==='system')applyAppearance();});
 
 const design=createDesign({level,unit:()=>project.unit,mutate,viewer:()=>viewer,toast,projectProperties:()=>generalProperties("3d-"),updateProjectField,updateProjectToggle,grid:()=>project.grid,snap:()=>project.snap});
-function viewStatus(message){$('#three-status').textContent=message;}
+function viewStatus(message){$('#three-status').textContent=message;$('#view3d').classList.toggle('needs-status',!/^Tap to select/.test(message));}
 function viewButtons(){['three-cutaway','three-top','three-reset','three-minus','three-plus'].forEach(id=>$('#'+id).disabled=!viewer);}
 async function setView(mode) {
   if(!['2d','3d'].includes(mode))return;

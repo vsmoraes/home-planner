@@ -19,7 +19,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const furniture=furnitureLayer(THREE,scene);
-  const contactShadows=createContactShadows(THREE,scene);
+  const contactShadows=createContactShadows(THREE,scene);let contactShadowsEnabled=true;
   const selectMat=new THREE.LineBasicMaterial({color:0x648574,depthTest:false,transparent:true,opacity:.9});
   const selectionBox=new THREE.BoxGeometry(1,1,1),selectionEdges=new THREE.EdgesGeometry(selectionBox);selectionBox.dispose();
   const outline=new THREE.LineSegments(selectionEdges,selectMat);outline.visible=false;outline.renderOrder=101;scene.add(outline);
@@ -169,7 +169,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function setCutaway(enabled){cutaway=!!enabled;render();}
   function syncFurniture(level){
     furniture.sync(level.furniture||[],last.origin);
-    contactShadows.sync(level,last.origin,last.bounds);
+    if(contactShadowsEnabled){try{contactShadows.sync(level,last.origin,last.bounds);}catch(error){contactShadowsEnabled=false;contactShadows.clear();console.warn('Contact shadows disabled:',error);}}
     extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
     render();
   }

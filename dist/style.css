@@ -661,3 +661,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
  .inspector.collapsed>.properties,.design-inspector.collapsed>.properties{display:block}
 }
 @media print{.mobile-dock,#mobile-menu,.mobile-menu-panel{display:none!important}}
+@media(max-width:900px){
+ .view3d.needs-status .three-card:has(#three-selected[hidden]) #three-status{display:block;color:var(--ink);font-size:12px;max-width:225px}
+ .view3d.needs-status .three-card:has(#three-selected[hidden])::before{content:none}
+}

@@ -16,3 +16,16 @@ test('contact shadow geometry is bounded, non-mutating and ignores suspended dec
  assert.ok(shadow.objects.some(o=>o.product==='sofa-3'));assert.ok(!shadow.objects.some(o=>o.product==='pendant'||o.product==='rug'));
  assert.equal(JSON.stringify(level),before);
 });
+test('contact shadow layer builds one reusable mesh without a WebGL renderer',async()=>{
+ const THREE=await import('three');const {createContactShadows}=await import('../dist/contact-shadows.mjs');
+ const previous=globalThis.document;let canvases=0;
+ const noop=()=>{};globalThis.document={createElement:()=>{canvases++;return {getContext:()=>({scale:noop,translate:noop,beginPath:noop,moveTo:noop,lineTo:noop,stroke:noop,save:noop,restore:noop,rotate:noop,fillRect:noop,createRadialGradient:()=>({addColorStop:noop})})};}};
+ try{
+  const scene=new THREE.Scene(),level=furnishedSample().levels[0],{origin,bounds}=sceneGeometry(level),layer=createContactShadows(THREE,scene);
+  layer.sync(level,origin,bounds);assert.equal(scene.children.length,1);const initial=scene.children[0];
+  assert.ok(initial.material.transparent);assert.equal(initial.material.depthWrite,false);assert.equal(canvases,1);
+  layer.sync(level,origin,bounds);assert.equal(scene.children[0],initial);assert.equal(canvases,1);
+  level.furniture[0].x+=10;layer.sync(level,origin,bounds);assert.equal(scene.children.length,1);assert.notEqual(scene.children[0],initial);assert.equal(canvases,2);
+  layer.dispose();assert.equal(scene.children.length,0);
+ }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
+});

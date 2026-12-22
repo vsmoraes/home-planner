@@ -31,7 +31,9 @@ export function furnitureLayer(THREE,scene){
   for(const [role,geometry] of geometryFor(product)){
    const finish=furnitureFinish(o,role),map=acquireMap(finish.texture);
    const material=new THREE.MeshStandardMaterial({color:finish.color,map,roughness:finish.roughness,metalness:finish.metalness,transparent:finish.transparent,opacity:finish.transparent?.38:1,depthWrite:!finish.transparent});
-   material.userData.texture=map?finish.texture:null;if(selectedId===o.id)material.emissive.setHex(0x124b41);materials.push(material);
+   material.userData.texture=map?finish.texture:null;
+   // Luminous lamp diffusers without adding dozens of scene lights or GPU passes.
+   material.userData.baseEmissive=role==='bulb'?0xbe8a43:0;material.emissive.setHex(selectedId===o.id?0x124b41:material.userData.baseEmissive);material.emissiveIntensity=role==='bulb'?.55:1;materials.push(material);
    const m=new THREE.Mesh(geometry,material);m.userData={kind:'furniture',id:o.id};group.add(m);meshes.push(m);
   }
   const outline=new THREE.LineSegments(outlineGeo,outlineMat);outline.position.y=.5;outline.visible=selectedId===o.id;outline.renderOrder=100;group.add(outline);
@@ -44,7 +46,7 @@ export function furnitureLayer(THREE,scene){
   const active=new Set(list.map(o=>o.product));for(const [id,byRole] of productGeos)if(!active.has(id)){for(const g of byRole.values())g.dispose();productGeos.delete(id);}
  }
  return {sync,setOutlineColor:color=>outlineMat.color.set(color),pickables:()=>[...items.values()].flatMap(e=>e.meshes),preview:(o,origin)=>{const entry=items.get(o.id);if(entry)position(entry,o,origin);},
- highlight:id=>{if(id===selectedId)return;const prior=items.get(selectedId);if(prior){prior.outline.visible=false;for(const m of prior.materials)m.emissive.setHex(0);}selectedId=id;const next=items.get(id);if(next){next.outline.visible=true;for(const m of next.materials)m.emissive.setHex(0x124b41);}},
+ highlight:id=>{if(id===selectedId)return;const prior=items.get(selectedId);if(prior){prior.outline.visible=false;for(const m of prior.materials)m.emissive.setHex(m.userData.baseEmissive||0);}selectedId=id;const next=items.get(id);if(next){next.outline.visible=true;for(const m of next.materials)m.emissive.setHex(0x124b41);}},
  dispose:()=>{for(const e of items.values())disposeItem(e);items.clear();for(const byRole of productGeos.values())for(const g of byRole.values())g.dispose();productGeos.clear();Object.values(geos).forEach(g=>g.dispose());outlineGeo.dispose();outlineMat.dispose();scene.remove(root);}};
 }
 /** Offline, build-generated previews of the same model. */
