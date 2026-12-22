@@ -253,3 +253,7 @@ This release deliberately retains the same Three.js version, interactive WebGL r
 - Catalog and property drawers support collapsed, compact and expanded heights; drag the grip or use the expand button. Landscape uses side panels.
 - Existing object selection, catalog, keyboard shortcuts, autosave and undo remain unchanged.
 - Warm physically based lighting and a single bounded CPU-generated contact-shadow texture add visual depth without path tracing, post-processing, shadow maps or additional GPU render passes. Contact shadows update only when the model changes.
+
+## 1.0.0 — Stable Home Planner
+
+The feature set and mobile-first interface of 0.5.6 are promoted unchanged to the first stable release. The existing scale-accurate 2D editor, interactive 3D viewer, catalog, contextual properties, local project storage and undo/redo remain the baseline. This is a version milestone, not a change to the project file format or renderer. Future high-fidelity rendering research must preserve this known working baseline and be evaluated independently before replacing the production viewer.
