@@ -246,3 +246,10 @@ This release deliberately retains the same Three.js version, interactive WebGL r
 - Furniture meshes are merged by material role, cached per product and reused across instances. Per-object transforms, raycast IDs, emissive selection and editable colors are retained; reference-counted furniture texture maps are shared and disposed when unused. The furnished example reduces furniture mesh draw calls from 437 to 240 (the final count may vary slightly by asset details). This is a geometry-level proxy, not a measured phone FPS improvement.
 - All existing local project data and the 2D layer cache remain compatible. The 3D catalog and property sheets retain their portrait, landscape and desktop layouts; Escape closes the active panel before deselecting.
 - Preview release first: verify on a real touch device before production promotion. The offline catalog preview generation is build-time only, not a new end-user renderer.
+
+### 0.5.6 — Canvas-first mobile refinement
+
+- Single mobile dock: drawing shortcuts or Add objects, view switch, and zoom. Secondary project, camera and drawing settings live in the header menu.
+- Catalog and property drawers support collapsed, compact and expanded heights; drag the grip or use the expand button. Landscape uses side panels.
+- Existing object selection, catalog, keyboard shortcuts, autosave and undo remain unchanged.
+- Warm physically based lighting and a single bounded CPU-generated contact-shadow texture add visual depth without path tracing, post-processing, shadow maps or additional GPU render passes. Contact shadows update only when the model changes.

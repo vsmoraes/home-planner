@@ -10,12 +10,12 @@ export function materialCanvas(finish,{size=256}={}){
  if(['oak','laminate','woodgrain'].includes(m)){
   if(m!=='woodgrain'){
    const n=m==='oak'?6:8;
-   for(let i=0;i<n;i++){const y=i*256/n;ctx.fillStyle=rand()<.5?'#00000012':'#ffffff15';ctx.fillRect(0,y,256,256/n);
-    stroke('#36271980',.8,0,y,256,y);stroke('#ffffff50',.5,0,y+1,256,y+1);const x=(i*83+40)%256;stroke('#36271966',.8,x,y,x,y+256/n);}
+   for(let i=0;i<n;i++){const y=i*256/n;const plank=ctx.createLinearGradient(0,y,0,y+256/n);plank.addColorStop(0,'#00000016');plank.addColorStop(.13,'#ffffff14');plank.addColorStop(.85,rand()<.5?'#00000013':'#ffffff17');plank.addColorStop(1,'#00000013');ctx.fillStyle=plank;ctx.fillRect(0,y,256,256/n);
+    stroke('#36271965',.7,0,y,256,y);stroke('#ffffff40',.5,0,y+1,256,y+1);const x=(i*83+40)%256;stroke('#36271966',.8,x,y,x,y+256/n);}
   }
-  for(let i=0;i<220;i++){
-   const y=rand()*256,x=rand()*256,dx=30+rand()*120;
-   ctx.strokeStyle=i%3?'#3f2a162b':'#ffffff36';ctx.lineWidth=.25+rand()*.65;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+dx*.33,y+rand()*3-1.5,x+dx*.66,y-rand()*3,x+dx,y);ctx.stroke();
+  for(let i=0;i<440;i++){
+   const y=rand()*256,x=rand()*256,dx=25+rand()*150;
+   ctx.strokeStyle=i%3?'#3f2a1623':'#ffffff2c';ctx.lineWidth=.18+rand()*.62;ctx.beginPath();ctx.moveTo(x,y);ctx.bezierCurveTo(x+dx*.33,y+rand()*3-1.5,x+dx*.66,y-rand()*3,x+dx,y);ctx.stroke();
   }
   if(m!=='laminate')for(let i=0;i<5;i++){const x=20+rand()*216,y=15+rand()*226;for(let j=1;j<5;j++){ctx.strokeStyle='#4b311e26';ctx.lineWidth=.6;ctx.beginPath();ctx.ellipse(x,y,j*4,j*1.6,.12,0,Math.PI*2);ctx.stroke();}}
  }else if(m==='tile'||m==='brick'){

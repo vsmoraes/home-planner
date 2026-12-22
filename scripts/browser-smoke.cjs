@@ -19,7 +19,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.goto(url);await page.locator('#plan [data-id]').first().waitFor();
    const savedExample=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('custom-home.project.v1')));
    const first=await savedExample();assert.equal(first.levels[0].furniture.length,80);
-   await page.locator('#project-btn').click();await page.locator('#example').click();
+   if(viewport.width<=900)await page.locator('#mobile-menu').click();await page.locator('#project-btn').click();await page.locator('#example').click();
    await page.locator('#confirm-new').click();
    const loaded=await savedExample();assert.notEqual(loaded.id,first.id);assert.equal(loaded.levels[0].furniture.length,80);
    await page.locator('#undo').click();assert.equal((await savedExample()).id,first.id);
@@ -44,7 +44,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.ok(Math.abs(full.width-workspace.width)<2,'closed 3D catalog reserves no width');
    await launcher.click();await drawer.waitFor();assert.equal(await launcher.getAttribute('aria-expanded'),'true');
    const open=await stage.boundingBox();
-   if(viewport.width===390){assert.ok(open.height<full.height&&Math.abs(open.width-full.width)<2,'portrait catalog opens below');}
+   if(viewport.width===390){assert.ok(open.height<full.height&&Math.abs(open.width-full.width)<2,'portrait catalog opens below');const peek=await drawer.boundingBox();assert.ok(peek.height<=viewport.height*.35+2,'catalog peek cap');await page.locator('#catalog-expand').click();assert.ok((await drawer.boundingBox()).height>peek.height);await page.locator('#catalog-expand').click();}
    else{assert.ok(open.width<full.width&&Math.abs(open.height-full.height)<2,'landscape/desktop catalog opens beside canvas');}
    await page.locator('#furniture-search').fill('not-an-object-xyz');
    await page.locator('#catalog-show-all').waitFor();
@@ -131,12 +131,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#three-canvas canvas').waitFor({timeout:20000});
    assert.match(await page.locator('#three-status').textContent(), /Tap to select/);
    if(await page.locator('#furniture-catalog').getAttribute('aria-expanded')==='false')await page.locator('#furniture-catalog').click();
-   assert.equal(await page.locator('.catalog-item').count(),83);
+   assert.equal(await page.locator('.catalog-item').count(),95);
    assert.ok(await page.locator('.object-panel').isVisible());
    assert.equal(await page.locator('#three-properties-label').textContent(),'Project properties');
    assert.equal(await page.locator('#three-cutaway').getAttribute('aria-pressed'),'true');
-   await page.locator('#three-cutaway').click();assert.equal(await page.locator('#three-cutaway').getAttribute('aria-pressed'),'false');
-   await page.locator('#three-cutaway').click();assert.deepEqual((await saved()).levels,before.levels);
+   if(mobile)await page.locator('#mobile-menu').click();await page.locator('#three-cutaway').click();assert.equal(await page.locator('#three-cutaway').getAttribute('aria-pressed'),'false');
+   if(mobile)await page.locator('#mobile-menu').click();await page.locator('#three-cutaway').click();assert.deepEqual((await saved()).levels,before.levels);
    await page.locator('#furniture-search').fill('double bed');
    assert.equal(await page.locator('.catalog-item').count(),1);
    await page.locator('[data-product="bed-double"]').click();

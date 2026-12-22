@@ -1,3 +1,4 @@
+import {createContactShadows} from './contact-shadows.mjs';
 import {resizeObject,rotateObject,verticalObject} from './object-transform.mjs';
 import {canElevate,furniturePatch} from './furniture.mjs';
 import {formatDistance} from './model.mjs';
@@ -18,6 +19,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const furniture=furnitureLayer(THREE,scene);
+  const contactShadows=createContactShadows(THREE,scene);
   const selectMat=new THREE.LineBasicMaterial({color:0x648574,depthTest:false,transparent:true,opacity:.9});
   const selectionBox=new THREE.BoxGeometry(1,1,1),selectionEdges=new THREE.EdgesGeometry(selectionBox);selectionBox.dispose();
   const outline=new THREE.LineSegments(selectionEdges,selectMat);outline.visible=false;outline.renderOrder=101;scene.add(outline);
@@ -25,7 +27,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   let appearance='light';scene.background=new THREE.Color(palettes.light.scene);
   const camera=new THREE.PerspectiveCamera(42,1,.05,100);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,2));
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2));
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.setClearColor(palettes.light.scene);
   renderer.domElement.tabIndex=0;
@@ -43,15 +46,15 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   controls.rotateSpeed=.75;
   let cutaway=true,cutawayData=[],hidden=new Set();
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
-  scene.add(modelGroup,new THREE.HemisphereLight(0xffffff,0x9b9183,2.4));
-  const sun=new THREE.DirectionalLight(0xffffff,2.2);sun.position.set(6,12,8);scene.add(sun);
-  const fill=new THREE.DirectionalLight(0xf2e5d6,.75);fill.position.set(-7,5,-4);scene.add(fill);
+  scene.add(modelGroup,new THREE.HemisphereLight(0xfff8ee,0x92816f,1.65));
+  const sun=new THREE.DirectionalLight(0xfff1db,2.5);sun.position.set(5,9,7);scene.add(sun);
+  const fill=new THREE.DirectionalLight(0xe4eeff,.85);fill.position.set(-7,5,-4);scene.add(fill);
   const materials={
     wall:new THREE.MeshStandardMaterial({color:0xe9e6db,roughness:.92}),
     column:new THREE.MeshStandardMaterial({color:0x7d9196,roughness:.83}),
-    frame:new THREE.MeshStandardMaterial({color:0x41666e,roughness:.7}),
+    frame:new THREE.MeshStandardMaterial({color:0x514b43,roughness:.58,metalness:.18}),
     glass:new THREE.MeshStandardMaterial({color:0x88cbd4,transparent:true,opacity:.32,depthWrite:false,roughness:.28}),
-    door:new THREE.MeshStandardMaterial({color:0xa7794c,roughness:.9}),
+    door:new THREE.MeshStandardMaterial({color:0xa7794c,roughness:.72}),
     base:new THREE.MeshStandardMaterial({color:0xd6d0c0,roughness:1})
   };
   // One render per animation frame regardless of how many pointer/resize events arrive.
@@ -166,6 +169,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function setCutaway(enabled){cutaway=!!enabled;render();}
   function syncFurniture(level){
     furniture.sync(level.furniture||[],last.origin);
+    contactShadows.sync(level,last.origin,last.bounds);
     extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
     render();
   }
@@ -354,6 +358,6 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
-  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
+  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
   return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection};
 }
