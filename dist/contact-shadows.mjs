@@ -31,5 +31,5 @@ export function createContactShadows(T,scene){
   const material=new T.MeshBasicMaterial({map:texture,transparent:true,depthWrite:false,opacity:.8,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1});
   mesh=new T.Mesh(new T.PlaneGeometry(p.width/1000,p.height/1000),material);mesh.rotation.x=-Math.PI/2;mesh.position.set(p.cx/1000,.007,p.cy/1000);scene.add(mesh);
  }
- return {sync,clear,dispose:clear};
+ return {sync,clear,setVisible:value=>{if(mesh)mesh.visible=!!value;},dispose:clear};
 }

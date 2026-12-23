@@ -11,7 +11,7 @@ export function furnitureLayer(THREE,scene,{assets=null,details=null,quality=nul
  scene.add(root);
  const outlineBox=new THREE.BoxGeometry(1.025,1.025,1.025),outlineGeo=new THREE.EdgesGeometry(outlineBox);outlineBox.dispose();
  const outlineMat=new THREE.LineBasicMaterial({color:0x648574,depthTest:false,transparent:true,opacity:.9});
- let selectedId=null;
+ let selectedIds=new Set(),visibleIds=null;
  function acquireMap(texture){
   if(!texture||typeof document==='undefined')return null;
   let entry=textures.get(texture);
@@ -38,12 +38,12 @@ export function furnitureLayer(THREE,scene,{assets=null,details=null,quality=nul
    if(finish.texture)details?.apply(material,finish.texture,finish.color);
    material.userData.texture=map?finish.texture:null;
    // Luminous lamp diffusers without adding dozens of scene lights or GPU passes.
-   material.userData.baseEmissive=role==='bulb'?0xbe8a43:0;material.emissive.setHex(selectedId===o.id?0x124b41:material.userData.baseEmissive);material.emissiveIntensity=role==='bulb'?.55:1;materials.push(material);
+   material.userData.baseEmissive=role==='bulb'?0xbe8a43:0;material.emissive.setHex(selectedIds.has(o.id)?0x124b41:material.userData.baseEmissive);material.emissiveIntensity=role==='bulb'?.55:1;materials.push(material);
    const m=new THREE.Mesh(geometry,material);m.castShadow=!finish.transparent;m.receiveShadow=true;m.userData={kind:'furniture',id:o.id};group.add(m);meshes.push(m);
   }
-  const outline=new THREE.LineSegments(outlineGeo,outlineMat);outline.position.y=.5;outline.visible=selectedId===o.id;outline.renderOrder=100;group.add(outline);
-  root.add(group);const entry={group,outline,materials,meshes,key:[o.product,o.material,o.color].join('|')};
-  const swap=()=>{if(items.get(o.id)!==entry)return;const imported=assets?.instance(product,o);if(!imported)return;for(const m of entry.meshes)m.removeFromParent();disposeMaterials(entry);entry.group.add(imported.root);entry.imported=true;entry.materials=imported.materials;entry.meshes=imported.meshes;entry.outline.visible=selectedId===o.id;for(const m of entry.materials)if(selectedId===o.id)m.emissive?.setHex(0x124b41);onChange();};
+  const outline=new THREE.LineSegments(outlineGeo,outlineMat);outline.position.y=.5;outline.visible=selectedIds.has(o.id);outline.renderOrder=100;group.add(outline);
+  group.visible=!visibleIds||visibleIds.has(o.id);root.add(group);const entry={group,outline,materials,meshes,key:[o.product,o.material,o.color].join('|')};
+  const swap=()=>{if(items.get(o.id)!==entry)return;const imported=assets?.instance(product,o);if(!imported)return;for(const m of entry.meshes)m.removeFromParent();disposeMaterials(entry);entry.group.add(imported.root);entry.imported=true;entry.materials=imported.materials;entry.meshes=imported.meshes;entry.outline.visible=selectedIds.has(o.id);for(const m of entry.materials)if(selectedIds.has(o.id))m.emissive?.setHex(0x124b41);onChange();};
   assets?.request(product).then(model=>{if(model)swap();});return entry;
  }
  function position(entry,o,origin){entry.group.position.set((o.x-origin.x)/1000,(o.elevation+3)/1000,(o.y-origin.z)/1000);entry.group.rotation.y=-o.rotation*Math.PI/180;entry.group.scale.set(o.width/1000,o.height/1000,o.depth/1000);}
@@ -52,8 +52,9 @@ export function furnitureLayer(THREE,scene,{assets=null,details=null,quality=nul
   // Product geometry is bounded by the current project, including after delete.
   const active=new Set(list.map(o=>o.product));for(const [id,byRole] of productGeos)if(!active.has(id)){for(const g of byRole.values())g.dispose();productGeos.delete(id);}
  }
- return {sync,assetCount:()=>[...items.values()].filter(e=>e.imported).length,setOutlineColor:color=>outlineMat.color.set(color),pickables:()=>[...items.values()].flatMap(e=>e.meshes),preview:(o,origin)=>{const entry=items.get(o.id);if(entry)position(entry,o,origin);},
- highlight:id=>{if(id===selectedId)return;const prior=items.get(selectedId);if(prior){prior.outline.visible=false;for(const m of prior.materials)m.emissive?.setHex(m.userData.baseEmissive||0);}selectedId=id;const next=items.get(id);if(next){next.outline.visible=true;for(const m of next.materials)m.emissive?.setHex(0x124b41);}},
+ return {sync,assetCount:()=>[...items.values()].filter(e=>e.imported).length,setOutlineColor:color=>outlineMat.color.set(color),pickables:()=>[...items.values()].filter(e=>e.group.visible).flatMap(e=>e.meshes),preview:(o,origin)=>{const entry=items.get(o.id);if(entry)position(entry,o,origin);},
+ setVisibleIds:ids=>{visibleIds=ids?new Set(ids):null;for(const [id,e] of items)e.group.visible=!visibleIds||visibleIds.has(id);},
+ highlight:ids=>{const next=new Set(Array.isArray(ids)?ids:ids?[ids]:[]);for(const [id,e] of items){const selected=next.has(id);if(e.outline.visible!==selected){e.outline.visible=selected;for(const m of e.materials)m.emissive?.setHex(selected?0x124b41:m.userData.baseEmissive||0);}}selectedIds=next;},
  dispose:()=>{for(const e of items.values())disposeItem(e);items.clear();for(const byRole of productGeos.values())for(const g of byRole.values())g.dispose();productGeos.clear();Object.values(geos).forEach(g=>g.dispose());outlineGeo.dispose();outlineMat.dispose();scene.remove(root);}};
 }
 /** Offline, build-generated previews of the same model. */

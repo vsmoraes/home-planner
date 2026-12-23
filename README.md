@@ -276,3 +276,12 @@ Chromium 158 with SwiftShader, 800 × 600, the same four packaged models, three 
 The catalog still adds an object with one tap. Its initial position prefers the room and area currently viewed, with compatible wall/fixture mounting, snapping and collision-free candidates where available. In a crowded room it can choose another available location; the camera immediately centers and frames the newly selected object with a small "New object" marker. The selected object's label doubles as Locate, allowing it to be recentered after navigating away. Duplicates receive the same reveal, Properties stays closed, and insertion is one undoable mutation. If no free candidate exists, the normal collision warning remains available. No changes were made to the project format or graphics pipeline.
 
 `node scripts/placement-smoke.cjs` checks the furnished 100 m² example at desktop, phone portrait and phone landscape sizes using local geometry fallback.
+
+## 1.2.0 — Precision Interior Design
+
+In the 3D view, open **Precision** for centimeter (or 0.01 ft) nudges, turn increments, alignment, selection by name, and live clearance guides. Select an object first; the guides measure horizontal gaps from its actual rotated footprint to nearby wall faces and vertically overlapping objects. Alignment magnets preserve physical contact snapping; Shift bypasses magnets while dragging. Compatible countertop items can snap to a fitting support at the correct height.
+
+Use Multi-select on touch or Ctrl/Cmd-click on desktop, then Group to preserve a set as a unit. Move, rotate, duplicate, align, ungroup or lock the selection; locked items cannot be accidentally transformed or deleted. Group membership and locks are optional fields in the existing project format, and each action is undoable. Use the room picker or a selected floor's Focus room action to show its furniture and boundary walls (shared walls may extend beyond the room). The view filter doesn't change your project. All rooms restores the whole plan.
+
+The established Three.js renderer remains in place. The precision tools are a compact optional overlay, not a new full-screen drawer. No external rendering services or new paid dependencies are required. 
+Run `npm test` and `node scripts/precision-smoke.cjs` after building (Playwright and Chromium required for the latter). 

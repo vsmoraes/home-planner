@@ -32,5 +32,5 @@ test('properties are explicitly opened and new placement returns to Select witho
  assert.match(design,/function close\(\)\{catalogOpen=false;lastKey=''/);
  assert.match(design,/function select[\s\S]*?if\(changed&&!keepPanel\)close\(\)/);
  assert.match(design,/function showProperties\(\)/);
- assert.match(viewer,/kind==='furniture'&&canDragSelection\(selection,\{kind,id\}\)/);
+ assert.match(viewer,/kind==='furniture'&&selectionIds\(\).includes\(id\)/);
 });
