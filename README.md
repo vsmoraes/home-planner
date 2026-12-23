@@ -257,3 +257,16 @@ This release deliberately retains the same Three.js version, interactive WebGL r
 ## 1.0.0 — Stable Home Planner
 
 The feature set and mobile-first interface of 0.5.6 are promoted unchanged to the first stable release. The existing scale-accurate 2D editor, interactive 3D viewer, catalog, contextual properties, local project storage and undo/redo remain the baseline. This is a version milestone, not a change to the project file format or renderer. Future high-fidelity rendering research must preserve this known working baseline and be evaluated independently before replacing the production viewer.
+
+## 1.1 — Realistic 3D experiment (not a production release)
+
+- 15 catalog entries use 13 unique locally packaged CC0 glTF models; all 95 products retain their fixed canonical dimensions, IDs, 2D footprints and original geometry fallback. Credits and source manifest are in `dist/assets/`.
+- Nine photographed PBR surface sets (tinted diffuse, normal, roughness), an indoor HDR environment, shadow-mapped sunlight and existing contact shadows. No path tracing, separate compatibility renderer, external runtime requests or paid rendering.
+- Desktop, mobile and economy profiles automatically cap decoded texture size, device pixel ratio, concurrent model downloads and shadow resolution. Low-capability touch devices skip shadow maps and environment lighting. Rendering is still on demand; shadow maps are only refreshed when the project geometry or cutaway changes.
+- Assets are committed and served locally; optional developer-only regeneration uses `python3 scripts/prepare-realistic-assets.py` (Pillow and curl). No asset preparation service is required for deployment.
+- `npm test` validates asset integrity, scale and fallback in addition to the existing regressions. Run `node scripts/realism-smoke.cjs` after building, with Playwright and a Chromium executable available, to test the full furnished example on three viewport sizes.
+- Optional rendering comparison: install `@babylonjs/core@9.40.0 @babylonjs/loaders@9.40.0 esbuild` separately for development, expose these dependencies to `scripts/benchmark/`, and bundle each of `scripts/benchmark/{three,babylon}.mjs` using esbuild with `--bundle --format=esm --outfile=dist/benchmark/ENGINE.js`. Create matching `dist/benchmark/ENGINE.html` files containing `<canvas width="800" height="600"></canvas><script type="module" src="ENGINE.js"></script>`, then run `node scripts/benchmark-run.cjs`. This is a shared-geometry, same-camera benchmark, not a feature-complete Babylon port. Babylon is never bundled in production.
+
+### Initial renderer comparison (software WebGL)
+
+Chromium 158 with SwiftShader, 800 × 600, the same four packaged models, three architectural boxes, camera path and 1024-pixel shadow map; 8 warm-up frames and 30 measured synchronous frames (`gl.finish()`). Three.js 0.160.1: median 7.9 ms, p95 16.8 ms. Babylon.js 9.40.0: median 24.2 ms, p95 82.5 ms. Renderer material/lighting defaults and internal implementations differ; this is a small synthetic scene, not a mobile GPU measurement or an app-wide FPS claim. Keep the existing Three.js architecture; require real-device verification before merging to main.

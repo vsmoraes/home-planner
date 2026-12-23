@@ -8,3 +8,7 @@ dist/vendor/
 
 # Generated from the shared catalog geometry
 dist/catalog/
+
+.research-assets/
+.research-tools/
+dist/benchmark/

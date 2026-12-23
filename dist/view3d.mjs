@@ -1,3 +1,5 @@
+import {qualityProfile,createAssetLibrary,createDetailLibrary} from './realistic-assets.mjs';
+import {REALISTIC_ASSETS} from './asset-manifest.mjs';
 import {createContactShadows} from './contact-shadows.mjs';
 import {resizeObject,rotateObject,verticalObject} from './object-transform.mjs';
 import {canElevate,furniturePatch} from './furniture.mjs';
@@ -18,7 +20,11 @@ import {materialTexture} from './textures.mjs';
 export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
-  const furniture=furnitureLayer(THREE,scene);
+  const quality=qualityProfile({coarse:matchMedia('(pointer:coarse)').matches,memory:navigator.deviceMemory??8,cores:navigator.hardwareConcurrency??8,dpr:window.devicePixelRatio||1});
+  host.dataset.quality=quality.name;
+  const assets=createAssetLibrary(THREE,{quality});
+  const details=createDetailLibrary(THREE,{quality,onReady:()=>render()});
+  const furniture=furnitureLayer(THREE,scene,{assets,details,quality,onChange:()=>{host.dataset.realisticAssets=String(furniture.assetCount());dirtyShadows();render();}});
   const contactShadows=createContactShadows(THREE,scene);let contactShadowsEnabled=true;
   const selectMat=new THREE.LineBasicMaterial({color:0x648574,depthTest:false,transparent:true,opacity:.9});
   const selectionBox=new THREE.BoxGeometry(1,1,1),selectionEdges=new THREE.EdgesGeometry(selectionBox);selectionBox.dispose();
@@ -27,8 +33,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   let appearance='light';scene.background=new THREE.Color(palettes.light.scene);
   const camera=new THREE.PerspectiveCamera(42,1,.05,100);
   const renderer=new THREE.WebGLRenderer({antialias:true,alpha:false,powerPreference:'high-performance'});
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,matchMedia('(pointer:coarse)').matches?1.5:2));
-  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.15;
+  renderer.setPixelRatio(quality.pixelRatio);
+  renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;
   renderer.outputColorSpace=THREE.SRGBColorSpace;
   renderer.setClearColor(palettes.light.scene);
   renderer.domElement.tabIndex=0;
@@ -46,8 +52,17 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   controls.rotateSpeed=.75;
   let cutaway=true,cutawayData=[],hidden=new Set();
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
-  scene.add(modelGroup,new THREE.HemisphereLight(0xfff8ee,0x92816f,1.65));
-  const sun=new THREE.DirectionalLight(0xfff1db,2.5);sun.position.set(5,9,7);scene.add(sun);
+  const hemi=new THREE.HemisphereLight(0xfff8ee,0x92816f,1.35);scene.add(modelGroup,hemi);
+  const sun=new THREE.DirectionalLight(0xfff1db,2.25);sun.position.set(5,9,7);scene.add(sun,sun.target);
+  renderer.shadowMap.enabled=quality.shadows;renderer.shadowMap.type=THREE.PCFSoftShadowMap;renderer.shadowMap.autoUpdate=false;
+  sun.castShadow=quality.shadows;sun.shadow.mapSize.set(quality.shadowSize,quality.shadowSize);sun.shadow.normalBias=.025;sun.shadow.bias=-.00015;
+  function dirtyShadows(){renderer.shadowMap.needsUpdate=true;}
+  function shadowBounds(){sun.position.set(.65,1,.48).normalize().multiplyScalar(extent*1.5);const c=sun.shadow.camera,r=extent*.73;Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:.1,far:extent*3});c.updateProjectionMatrix();dirtyShadows();}
+  let disposed=false,environmentTarget=null;
+  if(quality.physical&&REALISTIC_ASSETS.environment)import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,import.meta.url).href)).then(hdr=>{
+    if(disposed){hdr.dispose();return;}const pmrem=new THREE.PMREMGenerator(renderer);
+    try{environmentTarget=pmrem.fromEquirectangular(hdr);scene.environment=environmentTarget.texture;hemi.intensity=.85;sun.intensity=2;render();}finally{hdr.dispose();pmrem.dispose();}
+  }).catch(()=>{});
   const fill=new THREE.DirectionalLight(0xe4eeff,.85);fill.position.set(-7,5,-4);scene.add(fill);
   const materials={
     wall:new THREE.MeshStandardMaterial({color:0xe9e6db,roughness:.92}),
@@ -65,7 +80,9 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       const depth=camera.getWorldDirection(new THREE.Vector3()).dot(camera.position.clone().negate());
       const {near,far}=clipRange(extent,depth);
       if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
-      updateCutaway();renderer.render(scene,camera);updateHandles();
+      updateCutaway();
+      try{renderer.render(scene,camera);}catch(error){if(!renderer.shadowMap.enabled&&!scene.environment)throw error;renderer.shadowMap.enabled=false;sun.castShadow=false;scene.environment=null;renderer.render(scene,camera);}
+      host.dataset.triangles=String(renderer.info.render.triangles);updateHandles();
     });
   }
   controls.addEventListener('change',render);
@@ -84,6 +101,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function finishMaterial(f,wall=false,repeatX=1,repeatY=1){
     const map=materialTexture(THREE,f,wall);if(map)map.repeat.set(repeatX,repeatY);
     const m=new THREE.MeshStandardMaterial({color:map?'#ffffff':f.color,map,roughness:f.material==='satin'?.35:f.material==='marble'?.42:.88,side:wall?THREE.FrontSide:THREE.DoubleSide});
+    const key=({paint:'plaster',satin:'plaster',laminate:'oak',wood:'oak',woodgrain:'woodgrain',oak:'oak',tile:'tile',marble:'marble',concrete:'concrete',carpet:'carpet'})[f.material];
+    if(key)details.apply(m,key,f.color,[repeatX,repeatY],true);
     dynamic.push(m);return m;
   }
   function model(level,{preserveCamera=false}={}){
@@ -118,7 +137,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
         mat=[materials.wall,materials.wall,materials.wall,materials.wall,left,right];
       }
       if(o.kind==='column'){const c=level.columns.find(c=>c.id===o.id),f=columnFinish(c);mat=finishMaterial(f,true,Math.max(o.width,o.depth)/1000,o.height/1000);}
-      const mesh=new THREE.Mesh(geo,mat);
+      const mesh=new THREE.Mesh(geo,mat);mesh.castShadow=!['glass','base'].includes(o.kind);mesh.receiveShadow=true;
       if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['column','door'].includes(o.kind))mesh.userData={kind:o.kind,id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};mesh.userData.wallId=o.kind==='wall'?o.id:hosts.get(o.id);pickables.push(mesh);
       mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;
       modelGroup.add(mesh);
@@ -131,7 +150,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
         const shape=new THREE.Shape((room.centrelinePoints||room.points).map(p=>new THREE.Vector2((p.x-origin.x)/1000,-(p.y-origin.z)/1000)));
         const geo=new THREE.ShapeGeometry(shape),pos=geo.attributes.position,uv=geo.attributes.uv,rad=finish.rotation*Math.PI/180,scale=finish.scale/1000;
         for(let i=0;i<pos.count;i++){const x=pos.getX(i),y=-pos.getY(i);uv.setXY(i,(x*Math.cos(rad)+y*Math.sin(rad))/scale,(-x*Math.sin(rad)+y*Math.cos(rad))/scale);}
-        const mesh=new THREE.Mesh(geo,finishMaterial(finish));mesh.rotation.x=-Math.PI/2;mesh.position.y=.003;mesh.userData={kind:'floor',id:room.id};pickables.push(mesh);modelGroup.add(mesh);
+        const mesh=new THREE.Mesh(geo,finishMaterial(finish));mesh.receiveShadow=true;mesh.rotation.x=-Math.PI/2;mesh.position.y=.003;mesh.userData={kind:'floor',id:room.id};pickables.push(mesh);modelGroup.add(mesh);
       }
       geometry.forEach((box,i)=>addBox(box,surfaces[i]));
       for(const o of level.openings.filter(o=>['window','cutout','door'].includes(o.kind))){
@@ -154,7 +173,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   }
   function updateCutaway(){
     const keep=selection?.kind==='wall'?selection.id:currentLevel?.openings.find(o=>o.id===selection?.id)?.wallId;
-    hidden=hiddenWalls(cutawayData,camera.position.clone().sub(controls.target),{enabled:cutaway,keep});
+    const next=hiddenWalls(cutawayData,camera.position.clone().sub(controls.target),{enabled:cutaway,keep});if(next.size!==hidden.size||[...next].some(id=>!hidden.has(id)))dirtyShadows();hidden=next;
     for(const mesh of pickables){
       const data=mesh.userData;
       if(data.wallId)mesh.visible=!hidden.has(data.wallId)&&(!data.proxy||(selection?.id===data.id&&selection?.kind===data.kind));
@@ -168,10 +187,10 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   }
   function setCutaway(enabled){cutaway=!!enabled;render();}
   function syncFurniture(level){
-    furniture.sync(level.furniture||[],last.origin);
+    furniture.sync(level.furniture||[],last.origin);host.dataset.realisticAssets=String(furniture.assetCount());
     if(contactShadowsEnabled){try{contactShadows.sync(level,last.origin,last.bounds);}catch(error){contactShadowsEnabled=false;contactShadows.clear();console.warn('Contact shadows disabled:',error);}}
     extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
-    render();
+    shadowBounds();render();
   }
   function clearSpecial(){if(specialOutline){specialOutline.geometry.dispose();scene.remove(specialOutline);specialOutline=null;}}
   function selectionOutline(sel){
@@ -238,7 +257,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function modelPoint(p){return {x:p.x*1000+last.origin.x,y:p.z*1000+last.origin.z};}
   function stopHandle(cancel=false){
    const d=handleDrag;if(!d)return;handleDrag=null;controls.enabled=active;
-   const o=selectedObject();if(o)furniture.preview(o,last.origin);
+   const o=selectedObject();if(o){furniture.preview(o,last.origin);dirtyShadows();}
    if(!cancel&&d.moved&&d.patch&&o?.id===d.original.id)onFurnitureTransform?.(d.original.id,d.patch);
    status?.('Tap to select · drag elsewhere to orbit');render();
   }
@@ -272,7 +291,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     patch=h.kind==='rotate'?rotateObject(o,modelPoint(d.point),modelPoint(p),!!getMagnets?.()&&!e.shiftKey):resizeObject(o,(p.x-d.point.x)*1000,(p.z-d.point.z)*1000,{a:h.a,b:h.b,step,proportional});
    }
    const next=furniturePatch(o,patch);if(!next)return;
-   d.patch=patch;d.preview=next;furniture.preview(next,last.origin);
+   d.patch=patch;d.preview=next;furniture.preview(next,last.origin);dirtyShadows();
    const hits=collisions(currentLevel,next);status?.(hits.length?'Possible overlap: '+hits.join(', '):'Editing object · release to save');render();
   }
   for(const h of handles){
@@ -293,7 +312,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function stopFurniture(cancel=false){
     if(!furnitureDrag)return;
     const d=furnitureDrag;furnitureDrag=null;
-    const o=currentLevel.furniture.find(o=>o.id===d.id);if(o)furniture.preview(o,last.origin);
+    const o=currentLevel.furniture.find(o=>o.id===d.id);if(o){furniture.preview(o,last.origin);dirtyShadows();}
     if(!cancel){if(d.moved)onFurnitureMove?.(d.id,d.next);else onPick?.({kind:'furniture',id:d.id});}
     status?.('Tap to select · drag elsewhere to orbit');render();
   }
@@ -334,7 +353,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
       const point=ray.ray.intersectPlane(fd.plane,new THREE.Vector3());if(point){
         const x=fd.original.x+(point.x-fd.point.x)*1000,y=fd.original.y+(point.z-fd.point.z)*1000;
-        fd.next=moveRect(currentLevel,fd.original,x,y,{step:getMoveStep?.()??10,magnet:!!getMagnets?.()&&!e.shiftKey});const preview={...fd.original,...fd.next};furniture.preview(preview,last.origin);const hits=collisions(currentLevel,preview);status?.(hits.length?'Possible overlap: '+hits.join(', '):'Moving furniture · release to save');render();
+        fd.next=moveRect(currentLevel,fd.original,x,y,{step:getMoveStep?.()??10,magnet:!!getMagnets?.()&&!e.shiftKey});const preview={...fd.original,...fd.next};furniture.preview(preview,last.origin);dirtyShadows();const hits=collisions(currentLevel,preview);status?.(hits.length?'Possible overlap: '+hits.join(', '):'Moving furniture · release to save');render();
       }return;
     }
     const d=openingDrag;
@@ -358,6 +377,6 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   renderer.domElement.addEventListener('keydown',key);controls.listenToKeyEvents(renderer.domElement);
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
-  function dispose(){hide();ro.disconnect();controls.dispose();furniture.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
+  function dispose(){disposed=true;hide();ro.disconnect();controls.dispose();furniture.dispose();assets.dispose();details.dispose();environmentTarget?.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
   return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection};
 }

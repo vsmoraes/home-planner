@@ -1,0 +1,10 @@
+import * as B from '@babylonjs/core';
+import '@babylonjs/loaders/glTF';
+import {objects,boxes,camera,target,measure} from './scene.mjs';
+const canvas=document.querySelector('canvas');canvas.width=800;canvas.height=600;const engine=new B.Engine(canvas,true,{preserveDrawingBuffer:true});engine.setSize(800,600);const s=new B.Scene(engine);s.useRightHandedSystem=true;s.clearColor=B.Color4.FromHexString('#eee9dfff');
+const c=new B.FreeCamera('camera',new B.Vector3(...camera),s);c.fov=42*Math.PI/180;c.setTarget(new B.Vector3(...target));
+const h=new B.HemisphericLight('ambient',new B.Vector3(0,1,0),s);h.intensity=1.35;h.groundColor=B.Color3.FromHexString('#92816f');const sun=new B.DirectionalLight('sun',new B.Vector3(-5,-9,-7),s);sun.position=new B.Vector3(5,9,7);sun.intensity=2.25;const shadow=new B.ShadowGenerator(1024,sun);shadow.usePercentageCloserFiltering=true;
+s.imageProcessingConfiguration.toneMappingEnabled=true;s.imageProcessingConfiguration.toneMappingType=B.ImageProcessingConfiguration.TONEMAPPING_ACES;
+for(const b of boxes){const m=B.MeshBuilder.CreateBox('box',{width:b.size[0],height:b.size[1],depth:b.size[2]},s);m.position.set(...b.at);const mat=new B.PBRMaterial('finish',s);mat.albedoColor=B.Color3.FromHexString(b.color);mat.metallic=0;mat.roughness=.88;m.material=mat;shadow.addShadowCaster(m);m.receiveShadows=true;}
+for(const o of objects){const result=await B.SceneLoader.ImportMeshAsync('','../assets/',o.file,s);const root=result.meshes[0];root.computeWorldMatrix(true);const {min,max}=root.getHierarchyBoundingVectors(),size=max.subtract(min),center=min.add(max).scale(.5);const holder=new B.TransformNode('holder',s);root.parent=holder;root.position.subtractInPlace(new B.Vector3(center.x,min.y,center.z));holder.scaling.set(o.size[0]/size.x,o.size[1]/size.y,o.size[2]/size.z);holder.position.set(...o.at);for(const m of result.meshes){if(m.getTotalVertices()){shadow.addShadowCaster(m);m.receiveShadows=true;}}}
+window.result=await measure(i=>{c.position.x=camera[0]+Math.sin(i/30)*.3;c.setTarget(new B.Vector3(...target));s.render();},()=>engine._gl.finish());
