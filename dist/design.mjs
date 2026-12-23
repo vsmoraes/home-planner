@@ -1,3 +1,4 @@
+import {getLocale,originalText} from './i18n.mjs';
 import {groupIds,toggleIds,selectedFurniture,translationPatches,rotationPatches,alignmentPatches,roomContains,planarBounds} from './precision-design.mjs';
 import {bindSheetGrip,sheetLevel} from './mobile-layout.mjs';
 import * as F from './furniture.mjs';
@@ -91,7 +92,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     return '<div class="property-section catalog-tools"><label for="furniture-search">Search objects</label><div class="catalog-search-line"><input id="furniture-search" aria-label="Search objects" type="search" placeholder="Bed, oven, sink…" value="'+esc(query)+'">'+'<button type="button" id="clear-catalog-search" class="button subtle catalog-clear" aria-label="Clear object search" '+(query?'':'hidden')+' >×</button></div><div class="catalog-count" aria-live="polite">'+items.length+' '+(items.length===1?'item':'items')+'</div></div><div class="furniture-grid">'+items.map(p=>'<button class="catalog-item" data-product="'+p.id+'" title="Add '+esc(p.name)+'"><img alt="" loading="lazy" decoding="async" width="288" height="208" src="'+furnitureThumbnail(p)+'"><strong>'+esc(p.name)+'</strong><small>'+M.formatDistance(p.width,unit())+' × '+M.formatDistance(p.depth,unit())+'</small></button>').join('')+(items.length?'':'<div class="catalog-empty"><p class="property-description">No matching items in '+esc(category)+'.</p><button id="catalog-show-all" class="button subtle">Show all objects</button></div>')+'</div>';
   }
   function renderCatalog(){
-    const key=JSON.stringify([query,category,unit()]);
+    const key=JSON.stringify([query,category,unit(),getLocale()]);
     if(key!==catalogKey){
       if(categoryKey!==category){const strip=$('#object-categories');if(!strip.querySelector('[data-category]'))strip.innerHTML=['All',...F.CATEGORIES].map(c=>'<button class="tool" data-category="'+esc(c)+'">'+esc(c)+'</button>').join('');for(const b of strip.querySelectorAll('[data-category]')){const active=b.dataset.category===category;b.classList.toggle('active',active);b.setAttribute('aria-pressed',String(active));}categoryKey=category;}
       const markup=catalogMarkup(),split=markup.indexOf('<div class="furniture-grid">');patchProperties($('#catalog-search'),markup.slice(0,split));patchProperties(catalogProps,markup.slice(split));catalogKey=key;
@@ -138,7 +139,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const next=M.defaultCutout(l,w);if(!next){toast('No free space for a cutout on this wall.');return;}
     close();selection={kind:'cutout',id:next.id};mutate(()=>l.openings.push(next));
   }
-  function quickSurface(name){if(!panel.classList.contains('open')){catalogOpen=false;open();render();if(innerWidth<=900)viewer()?.focusSelection();}const target=[...props.querySelectorAll('.section-title')].find(x=>name.test(x.textContent));target?.scrollIntoView({block:'start'});}
+  function quickSurface(name){if(!panel.classList.contains('open')){catalogOpen=false;open();render();if(innerWidth<=900)viewer()?.focusSelection();}const target=[...props.querySelectorAll('.section-title')].find(x=>name.test(originalText(x)));target?.scrollIntoView({block:'start'});}
   function furnitureProperties(o){
     const p=F.getProduct(o.product),warning=F.collisions(level(),o),maps={wood:'woodgrain',fabric:'weave',leather:'leather',metal:'brushed',glass:'glass',stone:'marble',ceramic:'ceramic',plastic:'plastic',paint:'paint'};
     const swatches='<div class="swatch-grid" role="group" aria-label="Furniture material">'+Object.entries(F.FURNITURE_MATERIALS).map(([k,name])=>'<button class="material-swatch" data-furniture-material="'+k+'" title="'+name+'" aria-label="'+name+'" aria-pressed="'+(o.material===k)+'"><img alt="" src="'+thumbnail(maps[k],o.color)+'"></button>').join('')+'</div>';

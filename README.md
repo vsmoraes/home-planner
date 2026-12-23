@@ -285,3 +285,13 @@ Use Multi-select on touch or Ctrl/Cmd-click on desktop, then Group to preserve a
 
 The established Three.js renderer remains in place. The precision tools are a compact optional overlay, not a new full-screen drawer. No external rendering services or new paid dependencies are required. 
 Run `npm test` and `node scripts/precision-smoke.cjs` after building (Playwright and Chromium required for the latter). 
+
+## 1.5.0 — Stable multilingual release
+
+This is the stable rollback baseline for Home Planner. For future emergency rollbacks, restore the exact 1.5.0 release commit rather than older renderer experiments or the 1.0 baseline. Keep the stable reference unchanged. Changes beyond 1.5 should preserve the existing project file format, mobile and desktop support, and the tested Three.js workflow.
+
+- Project Properties contains a language selector: English, Español (Spain), and Português (Brasil).
+- The preference is stored on the device independently of the measurement system and saved project; switching languages preserves the current plan and editing history.
+- Drawing tools, contextual properties, precision controls, catalog names and categories, material names, help, notifications and accessible control labels are localized. Catalog search accepts English, Spanish and Portuguese with accent-insensitive matching.
+- Stored measurements, product IDs, project file compatibility, and project names are unchanged. Standard room and furniture labels are translated at display time.
+- Run `npm test` and `node scripts/i18n-smoke.cjs` after building to exercise language changes, search and persistence on desktop, mobile portrait and mobile landscape.

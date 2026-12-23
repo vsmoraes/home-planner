@@ -455,7 +455,7 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
  .view3d.has-selection .three-actions .action-tool{padding:4px 5px;flex-shrink:0;min-width:44px;font-size:10px}
  .view3d.has-selection #three-properties,.view3d.has-selection #three-quick-delete{flex:0 0 auto;min-width:44px;padding:4px;flex-direction:column;gap:3px;font-size:10px}
  .view3d.has-selection #three-properties-label{font-size:0}
- .view3d.has-selection #three-properties-label::after{content:"Properties";font-size:10px}
+ .view3d.has-selection #three-properties-label::after{content:var(--localized-properties);font-size:10px}
  .view3d.has-selection #three-properties{max-width:60px}
  .view3d.has-selection #three-quick-delete{font-size:10px}
  .view3d.has-selection #three-quick-delete svg{width:18px;height:18px}
@@ -710,3 +710,12 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 .clearance-overlay text{fill:var(--ink);stroke:var(--panel);stroke-width:4px;paint-order:stroke;font-size:12px;font-weight:700;text-anchor:middle;dominant-baseline:middle}
 @media(max-width:900px){.precision-panel{top:72px;max-height:min(55%,calc(100% - 115px));left:8px;width:min(258px,calc(100% - 16px))}.precision-trigger{min-height:32px}.precision-panel select,.precision-row button{min-height:42px}}
 @media(max-height:500px) and (orientation:landscape){.precision-panel{top:45px;max-height:calc(100% - 100px)}}
+
+/* Locale-aware compact controls; language is a device preference, not plan data. */
+.language-select{display:block;width:100%;min-height:42px;border:1px solid var(--line);border-radius:8px;background:var(--panel);color:var(--ink);padding:8px;font:inherit;margin:5px 0 12px}
+:root{--localized-ground-floor:"Ground floor";--localized-properties:"Properties";--localized-delete:"Delete";--localized-locate:" · Locate"}
+:root[lang=es]{--localized-ground-floor:"Planta baja";--localized-properties:"Propiedades";--localized-delete:"Eliminar";--localized-locate:" · Localizar"}
+:root[lang=pt-BR]{--localized-ground-floor:"Térreo";--localized-properties:"Propriedades";--localized-delete:"Excluir";--localized-locate:" · Localizar"}
+#three-selected.locatable::after{content:var(--localized-locate)}
+@media(max-width:900px){.three-card:has(#three-selected[hidden])::before{content:var(--localized-ground-floor)}.view3d.needs-status .three-card:has(#three-selected[hidden])::before{content:none}.mobile-dock .tool-list .tool span:not(.key){max-width:100%;text-overflow:ellipsis;overflow:hidden}}
+@media(max-width:360px){.quick-delete #quick-delete-label:after{content:var(--localized-delete)}}
