@@ -508,6 +508,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function stopWalkingInput(){walkKeys.clear();if(walkFrame)cancelAnimationFrame(walkFrame);walkFrame=0;}
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopWalk();setPresentation(false);stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
+  function photoCameraState(){const target=walking?camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3())):controls.target;return {position:camera.position.toArray(),target:target.toArray(),fov:camera.fov,walking:!!walking};}
+  function releaseForPhoto(){dispose();renderer.forceContextLoss();}
   function dispose(){disposed=true;hide();ro.disconnect();controls.dispose();furniture.dispose();assets.dispose();details.dispose();environmentTarget?.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,placementAnchor,setRoomFocus,setGuides,startWalk,stopWalk,walkInput,walkKeyboard,stopWalkingInput,setLighting,goWalkRoom,setPresentation};
+  return {model,reset,zoom,show,hide,dispose,photoCameraState,releaseForPhoto,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,placementAnchor,setRoomFocus,setGuides,startWalk,stopWalk,walkInput,walkKeyboard,stopWalkingInput,setLighting,goWalkRoom,setPresentation};
 }

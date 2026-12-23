@@ -88,5 +88,5 @@ export function createDetailLibrary(T,{quality,onReady}={}){
    material.needsUpdate=true;onReady?.();
   }).catch(()=>{});
  }
- return {apply,dispose(){stopped=true;for(const p of cache.values())p.then(m=>Object.values(m).forEach(t=>t?.dispose()));cache.clear();}};
+ return {apply,ready:()=>Promise.all([...cache.values()]),dispose(){stopped=true;for(const p of cache.values())p.then(m=>Object.values(m).forEach(t=>t?.dispose()));cache.clear();}};
 }

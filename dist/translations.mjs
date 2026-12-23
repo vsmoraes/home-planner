@@ -561,4 +561,48 @@ Design variation created|Variante de diseño creada|Variação de design criada
 Enter a unique variation name.|Introduce un nombre único para la variante.|Informe um nome exclusivo para a variação.
 Invalid variation reference.|Referencia de variante no válida.|Referência de variação inválida.
 `;
-export const translations = Object.fromEntries([messages,feedback,products,version2].join('\n').trim().split('\n').filter(Boolean).map(line=>{const [key,es,pt]=line.split('|');return [key,{es,'pt-BR':pt}];}));
+const photoStudio = `
+Photo Studio|Estudio fotográfico|Estúdio fotográfico
+Generate realistic images of your design|Genera imágenes realistas de tu diseño|Gere imagens realistas do seu projeto
+‹ Back to planner|‹ Volver al planificador|‹ Voltar ao planejador
+Experimental|Experimental|Experimental
+Photographic preview|Vista previa fotográfica|Prévia fotográfica
+Rendered image|Imagen renderizada|Imagem renderizada
+Preparing studio…|Preparando el estudio…|Preparando o estúdio…
+Photo settings|Ajustes de fotografía|Configurações da foto
+Composition|Composición|Composição
+Whole home|Toda la vivienda|Toda a casa
+Current 3D camera|Cámara 3D actual|Câmera 3D atual
+Camera position|Posición de cámara|Posição da câmera
+Corner 1|Esquina 1|Canto 1
+Corner 2|Esquina 2|Canto 2
+Corner 3|Esquina 3|Canto 3
+Corner 4|Esquina 4|Canto 4
+Look direction|Dirección de la mirada|Direção do olhar
+Camera tilt|Inclinación de cámara|Inclinação da câmera
+Night|Noche|Noite
+Aspect ratio|Relación de aspecto|Proporção
+Landscape · 16:9|Horizontal · 16:9|Paisagem · 16:9
+Square · 1:1|Cuadrado · 1:1|Quadrado · 1:1
+Portrait · 4:5|Vertical · 4:5|Retrato · 4:5
+Resolution|Resolución|Resolução
+Exposure|Exposición|Exposição
+Generate photo|Generar foto|Gerar foto
+Cancel render|Cancelar renderizado|Cancelar renderização
+Save PNG|Guardar PNG|Salvar PNG
+Compose again|Volver a encuadrar|Enquadrar novamente
+Your plan is read-only. Photos are generated locally using your actual floor plan and furniture. Drag the overview to frame your image.|Tu plano es de solo lectura. Las fotos se generan localmente con tu plano y muebles reales. Arrastra la vista general para encuadrar la imagen.|Sua planta é somente leitura. As fotos são geradas localmente com a planta e os móveis do seu projeto. Arraste a vista geral para enquadrar a imagem.
+Photo studio is unavailable on this device. Your plan is safe.|El estudio fotográfico no está disponible en este dispositivo. Tu plano está a salvo.|O estúdio fotográfico não está disponível neste dispositivo. Sua planta está segura.
+No clear camera position in this room.|No hay una posición libre para la cámara en esta habitación.|Não há uma posição livre para a câmera neste cômodo.
+Rendering photo…|Renderizando foto…|Renderizando foto…
+Render cancelled|Renderizado cancelado|Renderização cancelada
+Assets changed during rendering. Generate the photo again.|Los recursos cambiaron durante el renderizado. Genera la foto de nuevo.|Os recursos mudaram durante a renderização. Gere a foto novamente.
+Photo ready|Foto lista|Foto pronta
+Photo composition preview|Vista previa de composición|Prévia da composição da foto
+Device-limited quality|Calidad limitada por dispositivo|Qualidade limitada pelo dispositivo
+samples|muestras|amostras
+Loading local materials and furniture…|Cargando materiales y muebles locales…|Carregando materiais e móveis locais…
+Ready to generate|Listo para generar|Pronto para gerar
+Unable to open Photo Studio safely. Export your project first.|No se puede abrir el estudio de forma segura. Exporta el proyecto primero.|Não foi possível abrir o estúdio com segurança. Exporte o projeto primeiro.
+`;
+export const translations = Object.fromEntries([messages,feedback,products,version2,photoStudio].join('\n').trim().split('\n').filter(Boolean).map(line=>{const [key,es,pt]=line.split('|');return [key,{es,'pt-BR':pt}];}));

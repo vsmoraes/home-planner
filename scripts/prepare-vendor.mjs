@@ -10,4 +10,9 @@ for(const [source,dest] of [
   ['node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','utils/BufferGeometryUtils.js'],
   ['node_modules/three/LICENSE','THREE-LICENSE.txt']
 ]) await copyFile(new URL(source,root),new URL(dest,vendor));
+// Photo Studio alone imports these optional postprocessing modules.
+for(const [dir,files] of Object.entries({postprocessing:['EffectComposer','GTAOPass','RenderPass','OutputPass','ShaderPass','MaskPass','Pass'],shaders:['CopyShader','GTAOShader','PoissonDenoiseShader','OutputShader'],math:['SimplexNoise']})){
+ await mkdir(new URL(dir+'/',vendor),{recursive:true});
+ for(const file of files)await copyFile(new URL('node_modules/three/examples/jsm/'+dir+'/'+file+'.js',root),new URL(dir+'/'+file+'.js',vendor));
+}
 console.log('Prepared local Three.js and OrbitControls assets.');
