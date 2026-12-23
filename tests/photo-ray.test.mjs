@@ -22,3 +22,34 @@ test('photo tracer is isolated from the editor and exports only traced output',(
  assert.match(read('photo.mjs'),/ray\.draw\(true\);ctx\.drawImage/);
  assert.match(read('photo-denoise.mjs'),/normalW\*depthW\*colorW/);
 });
+import * as T from 'three';
+import {PathTracingSceneGenerator} from 'three-gpu-pathtracer';
+import {splitTraceMesh,verifyTraceGeometry} from '../dist/photo-geometry.mjs';
+test('every traced face retains its exact material and transform, even after multi-material boxes',()=>{
+ const colors=[0xff0000,0x00ff00,0x0000ff,0xffff00,0xff00ff,0x00ffff];
+ const mats=colors.map(color=>new T.MeshStandardMaterial({color}));
+ const box=new T.Mesh(new T.BoxGeometry(2,2,2),mats);
+ box.position.set(1,1,1);box.rotation.y=.4;box.scale.set(1.3,.5,1.6);box.updateMatrixWorld(true);
+ const next=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshStandardMaterial({color:0x123456}));
+ next.position.set(10,0,0);next.updateMatrixWorld(true);
+ const original=new T.Scene();original.add(box,next);original.updateMatrixWorld(true);
+ const traced=new T.Scene(),parts=splitTraceMesh(T,box),second=splitTraceMesh(T,next);
+ assert.equal(parts.meshes.length,6);assert.equal(parts.meshes.reduce((n,m)=>n+m.geometry.index.count,0),box.geometry.index.count);
+ traced.add(...parts.meshes,...second.meshes);traced.updateMatrixWorld(true);
+ const generated=new PathTracingSceneGenerator(traced).generate();const {bvh,geometry,materials}=generated;
+ const camera=new T.PerspectiveCamera(45,1,.1,100);camera.position.set(1,1,7);camera.lookAt(box.position);camera.updateMatrixWorld(true);assert.ok(verifyTraceGeometry(T,traced,camera,generated)>0);
+ const correct=generated.materials;generated.materials=correct.map(()=>next.material);assert.throws(()=>verifyTraceGeometry(T,traced,camera,generated),/validation failed/);generated.materials=correct;
+ for(const [x,y,z] of [[1,0,0],[-1,0,0],[0,1,0],[0,-1,0],[0,0,1],[0,0,-1]]){
+   const direction=new T.Vector3(x,y,z).applyQuaternion(box.quaternion);
+   const origin=box.position.clone().addScaledVector(direction,5);
+   const ray=new T.Ray(origin,direction.clone().negate());
+   const expected=new T.Raycaster(ray.origin,ray.direction).intersectObjects(original.children)[0];
+   const actual=bvh.raycastFirst(ray,T.DoubleSide);assert.ok(actual);
+   assert.ok(actual.point.distanceTo(expected.point)<.00001);
+   assert.equal(materials[geometry.attributes.materialIndex.getX(actual.face.a)],mats[expected.face.materialIndex]);
+ }
+ const ray=new T.Ray(new T.Vector3(10,0,5),new T.Vector3(0,0,-1));
+ const hit=bvh.raycastFirst(ray,T.DoubleSide);
+ assert.equal(materials[geometry.attributes.materialIndex.getX(hit.face.a)],next.material);
+ parts.created.forEach(g=>g.dispose());geometry.dispose();
+});

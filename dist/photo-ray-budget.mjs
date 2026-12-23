@@ -2,7 +2,7 @@
 export function rayBudget(profile){
  const limits=profile.name==='desktop'?{maxEdge:1600,texture:512,maxTriangles:750000,maxTextures:160,maxAtlasBytes:112*1024**2,samples:{draft:16,balanced:96,fine:256},bounces:8}:
  profile.name==='mobile'?{maxEdge:960,texture:256,maxTriangles:350000,maxTextures:128,maxAtlasBytes:36*1024**2,samples:{draft:8,balanced:48,fine:128},bounces:6}:
- {maxEdge:640,texture:192,maxTriangles:220000,maxTextures:96,maxAtlasBytes:20*1024**2,samples:{draft:8,balanced:32,fine:64},bounces:5};
+ {maxEdge:640,texture:192,maxTriangles:350000,maxTextures:96,maxAtlasBytes:20*1024**2,samples:{draft:8,balanced:32,fine:64},bounces:5};
  return limits;
 }
 export function geometryBudget({triangles,textures},budget,cap){

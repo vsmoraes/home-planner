@@ -22,8 +22,8 @@ function preview(){
  try{const size=photoSize(900,$('#photo-format').value,profile),p=fitPixels(size.width,size.height),scale=Math.min(1,900/Math.max(p.width,p.height));result.hidden=true;$('#photo-compose').hidden=true;renderer.domElement.hidden=false;renderer.setSize(Math.max(1,Math.round(p.width*scale)),Math.max(1,Math.round(p.height*scale)),false);renderer.domElement.style.width=p.width+'px';renderer.domElement.style.height=p.height+'px';camera.aspect=size.width/size.height;camera.clearViewOffset();camera.updateProjectionMatrix();renderer.toneMappingExposure=Number($('#photo-exposure').value);world.visibility(camera,mode);world.lighting($('#photo-light').value,camera);world.sample();renderer.render(world.scene,camera);download.disabled=true;stage.dataset.preview='ready';}catch(e){fail(e);}
 }
 function overview(){const d=world.extent*1.02;camera.fov=42;camera.position.set(d*.68,d*.91,d*.76);controls.target.set(0,.65,0);controls.update();}
-function compose(){const selected=$('#photo-shot').value,interior=selected.startsWith('room:');mode=interior?'interior':selected==='current'?(session.camera.walking?'interior':'overview'):'overview';$('#interior-options').hidden=!interior;$('#room-limit').hidden=!interior||profile.name==='desktop';controls.enabled=mode==='overview';
- if(interior){const roomId=selected.slice(5),pose=photoCamera(project.levels[0],roomId,Number($('#photo-corner').value));if(!pose){say('No clear camera position in this room.');$('#photo-shot').value='overview';compose();return;}camera.position.fromArray(pose.position);camera.fov=72;const yaw=pose.yaw+Number($('#photo-yaw').value)*Math.PI/180,pitch=Number($('#photo-pitch').value)*Math.PI/180;camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))));}
+function compose(){const selected=$('#photo-shot').value,interior=selected.startsWith('room:');mode=interior?'interior':selected==='current'?(session.camera.walking?'interior':'overview'):'overview';$('#interior-options').hidden=!interior;controls.enabled=mode==='overview';
+ if(interior){const roomId=selected.slice(5),pose=photoCamera(project.levels[0],roomId,Number($('#photo-corner').value));if(!pose){say('No clear camera position in this room.');$('#photo-shot').value='overview';compose();return;}camera.position.fromArray(pose.position);camera.fov=50;const yaw=pose.yaw+Number($('#photo-yaw').value)*Math.PI/180,pitch=Number($('#photo-pitch').value)*Math.PI/180;camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))));}
  else if(selected==='current'&&validCamera(session.camera)){camera.position.fromArray(session.camera.position);camera.fov=session.camera.fov;controls.target.fromArray(session.camera.target);if(mode==='overview')controls.update();else camera.lookAt(controls.target);}
  else overview();camera.updateProjectionMatrix();invalidate();}
 async function renderPhoto(){
@@ -37,7 +37,7 @@ async function renderPhoto(){
  const roomId=$('#photo-shot').value.startsWith('room:')?$('#photo-shot').value.slice(5):null;
  trace=world.traceScene(camera,mode,$('#photo-light').value,roomId);activeTrace=trace;
  ray=await makeRayPhoto(THREE,renderer,trace.scene,camera,width,height,profile,{cancelled:()=>cancelled||closed});activeRay=ray;
- stage.dataset.renderer='path-tracing';stage.dataset.triangles=String(ray.stats.triangles);stage.dataset.textureSize=String(ray.stats.textureSize);
+ stage.dataset.renderer='path-tracing';stage.dataset.triangles=String(ray.stats.triangles);stage.dataset.textureSize=String(ray.stats.textureSize);stage.dataset.verifiedRays=String(ray.stats.verifiedRays);
  let last=0,start=performance.now(),stall=start;say('Tracing light paths…');
  while(ray.samples<goal){
    await nextFrame();if(cancelled||closed||contextLost)break;

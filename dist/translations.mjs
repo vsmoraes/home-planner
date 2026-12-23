@@ -613,9 +613,9 @@ Path tracing is not supported on this device.|El dispositivo no admite el trazad
 Scene exceeds the safe rendering budget. Select an individual room.|La escena supera el límite seguro. Selecciona una habitación.|A cena excede o limite seguro. Selecione um cômodo.
 Path tracing failed to start. Try a smaller room or resolution.|No se pudo iniciar el trazado. Prueba con una habitación o resolución menor.|Não foi possível iniciar o traçado. Tente um cômodo ou resolução menor.
 The path tracer returned an empty image.|El trazador devolvió una imagen vacía.|O renderizador retornou uma imagem vazia.
+Photo geometry validation failed|La validación de la geometría ha fallado|A validação da geometria falhou
 Photo rendering failed|Error de renderizado|Falha de renderização
 Composition preview — render to trace light|Vista previa de composición — renderiza para simular la luz|Prévia de composição — renderize para simular a luz
-Room shots on smaller devices limit geometry outside the room.|En dispositivos pequeños, las vistas de habitaciones limitan la geometría exterior.|Em dispositivos menores, as imagens de cômodos limitam a geometria externa.
 Ready to generate|Listo para generar|Pronto para gerar
 Unable to open Photo Studio safely. Export your project first.|No se puede abrir el estudio de forma segura. Exporta el proyecto primero.|Não foi possível abrir o estúdio com segurança. Exporte o projeto primeiro.
 `;

@@ -1,3 +1,4 @@
+import {splitTraceMesh} from './photo-geometry.mjs';
 import {sceneGeometry} from './geometry3d.mjs';
 import {bounds} from './model.mjs';
 import {exposedBoxFaces} from './surfaces.mjs';
@@ -60,19 +61,16 @@ export function createPhotoScene(T,renderer,level,quality,onReady){
  // The ray scene is built from the same world transforms. It never uses the
  // preview's contact decals, shadow maps or ambient-only illumination.
  function traceScene(camera,mode,preset,roomId){
-   const trace=new T.Scene(),owned=[],room=rooms.find(r=>r.id===roomId);
+   const trace=new T.Scene(),owned=[],traceGeometries=[],room=rooms.find(r=>r.id===roomId);
    trace.background=new T.Color(preset==='night'?0x394659:preset==='evening'?0xe6c6a5:0xb9cfe0);
    trace.environment=hdrSource;trace.environmentIntensity=preset==='night'?.06:preset==='evening'?.35:.65;
    const glass=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.045,metalness:0,transmission:.96,ior:1.45,thickness:.012,side:T.DoubleSide});
    owned.push(glass);visibility(camera,mode);contact.setVisible(false);scene.updateMatrixWorld(true);
    const roomBounds=room?{left:Math.min(...room.points.map(p=>p.x)),right:Math.max(...room.points.map(p=>p.x)),top:Math.min(...room.points.map(p=>p.y)),bottom:Math.max(...room.points.map(p=>p.y))}:null;
    const roomIds=room?new Set(level.furniture.filter(o=>containsPoint(room.points,o)).map(o=>o.id)):null;
-   // Low-end GPUs get a strictly scoped room render rather than silently
-   // degrading all scene materials or risking their graphics context.
-   const scoped=!!room&&quality.name!=='desktop';
-   try{scene.traverseVisible(o=>{if(!o.isMesh)return;if(scoped&&o.userData.kind==='furniture'&&!roomIds.has(o.userData.id))return;
-     if(scoped&&o.userData.kind!=='furniture'){const b=new T.Box3().setFromObject(o);if(b.max.x*1000+origin.x<roomBounds.left-250||b.min.x*1000+origin.x>roomBounds.right+250||b.max.z*1000+origin.z<roomBounds.top-250||b.min.z*1000+origin.z>roomBounds.bottom+250)return;}
-     const material=o.userData.photoKind==='glass'?glass:o.material;const mesh=new T.Mesh(o.geometry,material);mesh.matrix.copy(o.matrixWorld);mesh.matrixAutoUpdate=false;trace.add(mesh);
+   // Preserve the complete visible scene on all devices; reject over-budget scenes.
+   try{scene.traverseVisible(o=>{if(!o.isMesh)return;
+     const material=o.userData.photoKind==='glass'?glass:o.material;const split=splitTraceMesh(T,o,material);for(const mesh of split.meshes)trace.add(mesh);traceGeometries.push(...split.created);
    });}finally{contact.setVisible(true);}
    const day=preset==='day',night=preset==='night';
    if(mode==='overview'){
@@ -90,7 +88,7 @@ export function createPhotoScene(T,renderer,level,quality,onReady){
      }
    }
    for(const o of lamps){if(roomIds&&!roomIds.has(o.id))continue;if(!night&&day)continue;const l=new T.PointLight(0xffd2a2,night?30:14,0,2);l.position.set((o.x-origin.x)/1000,(o.elevation+o.height*.7)/1000,(o.y-origin.z)/1000);trace.add(l);}
-   return {scene:trace,scoped,dispose(){owned.forEach(m=>m.dispose());trace.clear();}};
+   return {scene:trace,dispose(){owned.forEach(m=>m.dispose());traceGeometries.forEach(g=>g.dispose());trace.clear();}};
  }
  return {scene,rooms,origin,extent,data,lighting,sample,visibility,traceScene,assetCount:furniture.assetCount,ready:Promise.all([hdrReady,modelsReady,details.ready()]),dispose(){if(closed)return;closed=true;furniture.dispose();assets.dispose();details.dispose();contact.dispose();env?.dispose();hdrSource?.dispose();sun.shadow.map?.dispose();for(const m of mats){m.map?.dispose();m.dispose();}for(const g of geos)g.dispose();scene.clear();}};
 }

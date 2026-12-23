@@ -1,3 +1,4 @@
+import {verifyTraceGeometry} from './photo-geometry.mjs';
 import {PathTracingRenderer,PathTracingSceneGenerator,GradientEquirectTexture} from './vendor/photo-pathtracer.js';
 import {createPhotoDenoiser} from './photo-denoise.mjs';
 import {geometryBudget,rayBudget} from './photo-ray-budget.mjs';
@@ -14,7 +15,7 @@ export async function makeRayPhoto(T,renderer,scene,camera,width,height,profile,
  let tracer,generated,background,denoiser,disposed=false;
  function dispose(){if(disposed)return;disposed=true;denoiser?.dispose();if(tracer){const m=tracer.material;for(const key of ['bvh','attributesArray','materialIndexAttribute','materials','textures','lights','iesProfiles','envMapInfo','stratifiedTexture','stratifiedOffsetTexture']){m[key]?.disposeTarget?.();m[key]?.dispose?.();}m.dispose();tracer._blendQuad?.material?.dispose();tracer.dispose();}background?.dispose();generated?.geometry?.dispose();renderer.setRenderTarget(null);}
  try{
- const gen=new PathTracingSceneGenerator(scene);gen.bvhOptions={maxLeafTris:4};generated=gen.generate();
+ const gen=new PathTracingSceneGenerator(scene);gen.bvhOptions={maxLeafTris:4};generated=gen.generate();const verifiedRays=verifyTraceGeometry(T,scene,camera,generated);
  if(cancelled())throw Error('Render cancelled');
  tracer=new PathTracingRenderer(renderer);const compileCamera=new T.OrthographicCamera(-1,1,1,-1,0,1);
  // Compile synchronously with a camera: queued compileAsync polling can outlive cancellation.
@@ -29,6 +30,6 @@ export async function makeRayPhoto(T,renderer,scene,camera,width,height,profile,
  material.envMapInfo.updateFrom(scene.environment||background);material.environmentIntensity=scene.environmentIntensity??.6;
  camera.updateMatrixWorld(true);tracer.setCamera(camera);tracer.setSize(width,height);tracer.reset();
  denoiser=createPhotoDenoiser(T,renderer,scene,camera,width,height);
- return {get samples(){return tracer.samples;},get compiling(){return tracer.isCompiling;},step(){tracer.update();},draw(denoise=true){denoiser.draw(tracer.target.texture,denoise,tracer.samples);},stats:{triangles,textures:textures.size,textureSize:dimension,bounces:budget.bounces},dispose};
+ return {get samples(){return tracer.samples;},get compiling(){return tracer.isCompiling;},step(){tracer.update();},draw(denoise=true){denoiser.draw(tracer.target.texture,denoise,tracer.samples);},stats:{triangles,textures:textures.size,textureSize:dimension,bounces:budget.bounces,verifiedRays},dispose};
  }catch(e){dispose();throw e;}
 }

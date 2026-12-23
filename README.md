@@ -312,6 +312,6 @@ Open **Project files → Photo Studio**. The editor saves its plan and undo hist
 
 - Frame an overview, current camera or room camera. Adjust direction, exposure, lighting and aspect ratio.
 - Choose Draft, Balanced or Fine. Desktop devices allow up to 1600 px, 256 samples; mobile and economy tiers use lower texture, triangle and output limits. Lower-resolution drafts can still exhibit noise and blur. Rendering speed depends on GPU; fine images may take minutes.
-- On smaller devices individual-room photos omit distant furniture and geometry to fit GPU memory. Full-home shots require the scene to fit the budget. The project is never changed.
+- The render keeps the complete visible scene on all devices. Scenes that exceed the memory budget are rejected instead of silently omitting objects. Per-face material assignments and world-space transforms are preserved before BVH generation, and camera rays are checked against the source scene. The project is never changed.
 - Compatible WebGL2 and floating-point render targets/blending are required. Unsupported devices get a clear error rather than a raster screenshot mislabeled as a rendered image. Cancellation and returning to the editor release GPU resources.
 - Run `npm test`, `npm run build`, and `node scripts/photo-ray-smoke.cjs` with Playwright/Chromium. Set `MOBILE_ONLY=1` for phone portrait and landscape. Software WebGL tests are not physical-phone stability or professional photorealism certification. The production branch and 1.5.0 rollback reference remain unchanged while this experiment is evaluated.
