@@ -1,7 +1,7 @@
 import {sceneGeometry} from './geometry3d.mjs';
 import {bounds} from './model.mjs';
 import {exposedBoxFaces} from './surfaces.mjs';
-import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
+import {detectRooms,wallFinish,floorFinish,columnFinish,containsPoint} from './interior.mjs';
 import {cutawayWalls,hiddenWalls} from './cutaway.mjs';
 import {skirtingFaces} from './render-detail.mjs';
 import {materialTexture} from './textures.mjs';
@@ -14,7 +14,7 @@ import {getProduct} from './furniture.mjs';
 export function createPhotoScene(T,renderer,level,quality,onReady){
  const scene=new T.Scene();scene.background=new T.Color(0xe4ded3);
  const data=sceneGeometry(level),{geometry,origin}=data,b=bounds(level),rooms=detectRooms(level),extent=Math.max(2,Math.hypot(b.width,b.height,data.height)/1000);
- const group=new T.Group();scene.add(group);const mats=new Set(),geos=new Set();let closed=false,env=null;
+ const group=new T.Group();scene.add(group);const mats=new Set(),geos=new Set();let closed=false,env=null,hdrSource=null;
  const assets=createAssetLibrary(T,{quality}),details=createDetailLibrary(T,{quality,onReady:()=>!closed&&onReady()});
  const furniture=furnitureLayer(T,scene,{assets,details,quality,onChange:()=>!closed&&onReady()});
  const contact=createContactShadows(T,scene);
@@ -29,7 +29,7 @@ export function createPhotoScene(T,renderer,level,quality,onReady){
  // UVs in exposedBoxFaces are normalized per box; use clones with dimension-correct repeats.
  const pair=[finish(wallFinish(w,'left'),true,o.width/1000,o.height/1000),finish(wallFinish(w,'right'),true,o.width/1000,o.height/1000)];m=[plain.wall,plain.wall,plain.wall,plain.wall,...pair];
  }else if(o.kind==='column')m=finish(columnFinish(level.columns.find(c=>c.id===o.id)),true,o.width/1000,o.height/1000);
- const mesh=new T.Mesh(g,m);mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;mesh.castShadow=!['glass','base'].includes(o.kind);mesh.receiveShadow=true;group.add(mesh);
+ const mesh=new T.Mesh(g,m);mesh.userData.photoKind=o.kind;mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;mesh.castShadow=!['glass','base'].includes(o.kind);mesh.receiveShadow=true;group.add(mesh);
  const host=o.kind==='wall'?o.id:hosts.get(o.id);if(host)wallMeshes.push({mesh,host});
  if(o.kind==='wall'&&faces){const f=skirtingFaces(o,faces);if(f.length){const g=faceGeo(f);geos.add(g);const trim=new T.Mesh(g,plain.trim);trim.castShadow=trim.receiveShadow=true;mesh.add(trim);}}
  }
@@ -55,7 +55,42 @@ export function createPhotoScene(T,renderer,level,quality,onReady){
  function sample(dx=0,dy=0){sun.position.copy(baseDir).normalize().add(new T.Vector3(dx*.035,0,dy*.035)).normalize().multiplyScalar(extent*1.6);renderer.shadowMap.needsUpdate=true;}
  function visibility(camera,mode){const direction=camera.position.clone();const hidden=hiddenWalls(cutaway,direction,{enabled:mode==='overview'});for(const {mesh,host} of wallMeshes)mesh.visible=!hidden.has(host);for(const ceiling of ceilings)ceiling.visible=mode==='interior';}
  // Local HDR only. Failure leaves a functional daylight setup.
- const hdrReady=quality.name==='economy'?Promise.resolve():import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,import.meta.url).href)).then(hdr=>{if(closed){hdr.dispose();return;}const pm=new T.PMREMGenerator(renderer);try{env=pm.fromEquirectangular(hdr);scene.environment=env.texture;onReady();}finally{hdr.dispose();pm.dispose();}}).catch(()=>{});
+ const hdrReady=import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,import.meta.url).href)).then(hdr=>{if(closed){hdr.dispose();return;}hdrSource=hdr;const pm=new T.PMREMGenerator(renderer);try{env=pm.fromEquirectangular(hdr);scene.environment=env.texture;onReady();}finally{pm.dispose();}}).catch(()=>{});
  const modelsReady=Promise.all(level.furniture.map(o=>assets.request(getProduct(o.product))));
- return {scene,rooms,origin,extent,data,lighting,sample,visibility,assetCount:furniture.assetCount,ready:Promise.all([hdrReady,modelsReady,details.ready()]),dispose(){if(closed)return;closed=true;furniture.dispose();assets.dispose();details.dispose();contact.dispose();env?.dispose();sun.shadow.map?.dispose();for(const m of mats){m.map?.dispose();m.dispose();}for(const g of geos)g.dispose();scene.clear();}};
+ // The ray scene is built from the same world transforms. It never uses the
+ // preview's contact decals, shadow maps or ambient-only illumination.
+ function traceScene(camera,mode,preset,roomId){
+   const trace=new T.Scene(),owned=[],room=rooms.find(r=>r.id===roomId);
+   trace.background=new T.Color(preset==='night'?0x394659:preset==='evening'?0xe6c6a5:0xb9cfe0);
+   trace.environment=hdrSource;trace.environmentIntensity=preset==='night'?.06:preset==='evening'?.35:.65;
+   const glass=new T.MeshPhysicalMaterial({color:0xffffff,roughness:.045,metalness:0,transmission:.96,ior:1.45,thickness:.012,side:T.DoubleSide});
+   owned.push(glass);visibility(camera,mode);contact.setVisible(false);scene.updateMatrixWorld(true);
+   const roomBounds=room?{left:Math.min(...room.points.map(p=>p.x)),right:Math.max(...room.points.map(p=>p.x)),top:Math.min(...room.points.map(p=>p.y)),bottom:Math.max(...room.points.map(p=>p.y))}:null;
+   const roomIds=room?new Set(level.furniture.filter(o=>containsPoint(room.points,o)).map(o=>o.id)):null;
+   // Low-end GPUs get a strictly scoped room render rather than silently
+   // degrading all scene materials or risking their graphics context.
+   const scoped=!!room&&quality.name!=='desktop';
+   try{scene.traverseVisible(o=>{if(!o.isMesh)return;if(scoped&&o.userData.kind==='furniture'&&!roomIds.has(o.userData.id))return;
+     if(scoped&&o.userData.kind!=='furniture'){const b=new T.Box3().setFromObject(o);if(b.max.x*1000+origin.x<roomBounds.left-250||b.min.x*1000+origin.x>roomBounds.right+250||b.max.z*1000+origin.z<roomBounds.top-250||b.min.z*1000+origin.z>roomBounds.bottom+250)return;}
+     const material=o.userData.photoKind==='glass'?glass:o.material;const mesh=new T.Mesh(o.geometry,material);mesh.matrix.copy(o.matrixWorld);mesh.matrixAutoUpdate=false;trace.add(mesh);
+   });}finally{contact.setVisible(true);}
+   const day=preset==='day',night=preset==='night';
+   if(mode==='overview'){
+     const area=new T.RectAreaLight(0xfff1df,2.1,extent*.85,extent*.85);area.position.set(extent*.48,extent*.9,extent*.30);area.lookAt(0,0,0);trace.add(area);
+   }else{
+     for(const o of level.openings.filter(o=>o.kind==='window')){
+       const w=level.walls.find(w=>w.id===o.wallId);if(!w)continue;
+       if(room&&!room.walls.some(r=>r.wallId===w.id)&&quality.name!=='desktop')continue;
+       const dx=w.b.x-w.a.x,dz=w.b.y-w.a.y,len=Math.hypot(dx,dz);if(!len)continue;
+       const x=w.a.x+dx*o.offset/len,z=w.a.y+dz*o.offset/len;
+       if(roomBounds&&(x<roomBounds.left-300||x>roomBounds.right+300||z<roomBounds.top-300||z>roomBounds.bottom+300))continue;
+       const normal=new T.Vector3(-dz/len,0,dx/len);if(room){const side=room.walls.find(r=>r.wallId===w.id)?.side;if(side==='right')normal.negate();}else if(normal.dot(new T.Vector3(camera.position.x-(x-origin.x)/1000,0,camera.position.z-(z-origin.z)/1000))<0)normal.negate();
+       const area=new T.RectAreaLight(night?0x9ebdff:day?0xfff0d7:0xffbd83,night?.08:day?6:3,Math.max(.05,(o.width-90)/1000),Math.max(.05,(o.height-90)/1000));
+       area.position.set((x-origin.x)/1000,(o.sill+o.height/2)/1000,(z-origin.z)/1000).addScaledVector(normal,w.thickness/2000+.015);area.lookAt(area.position.clone().add(normal));trace.add(area);
+     }
+   }
+   for(const o of lamps){if(roomIds&&!roomIds.has(o.id))continue;if(!night&&day)continue;const l=new T.PointLight(0xffd2a2,night?30:14,0,2);l.position.set((o.x-origin.x)/1000,(o.elevation+o.height*.7)/1000,(o.y-origin.z)/1000);trace.add(l);}
+   return {scene:trace,scoped,dispose(){owned.forEach(m=>m.dispose());trace.clear();}};
+ }
+ return {scene,rooms,origin,extent,data,lighting,sample,visibility,traceScene,assetCount:furniture.assetCount,ready:Promise.all([hdrReady,modelsReady,details.ready()]),dispose(){if(closed)return;closed=true;furniture.dispose();assets.dispose();details.dispose();contact.dispose();env?.dispose();hdrSource?.dispose();sun.shadow.map?.dispose();for(const m of mats){m.map?.dispose();m.dispose();}for(const g of geos)g.dispose();scene.clear();}};
 }

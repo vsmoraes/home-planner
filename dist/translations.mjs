@@ -602,6 +602,20 @@ Photo composition preview|Vista previa de composición|Prévia da composição d
 Device-limited quality|Calidad limitada por dispositivo|Qualidade limitada pelo dispositivo
 samples|muestras|amostras
 Loading local materials and furniture…|Cargando materiales y muebles locales…|Carregando materiais e móveis locais…
+Quality|Calidad|Qualidade
+Draft|Borrador|Rascunho
+Balanced|Equilibrada|Equilibrada
+Fine|Alta|Alta
+Render photo|Renderizar foto|Renderizar foto
+Preparing ray-traced scene…|Preparando escena con trazado de rayos…|Preparando cena com traçado de raios…
+Tracing light paths…|Simulando trayectorias de luz…|Simulando trajetórias de luz…
+Path tracing is not supported on this device.|El dispositivo no admite el trazado de rayos.|Este dispositivo não oferece suporte a traçado de raios.
+Scene exceeds the safe rendering budget. Select an individual room.|La escena supera el límite seguro. Selecciona una habitación.|A cena excede o limite seguro. Selecione um cômodo.
+Path tracing failed to start. Try a smaller room or resolution.|No se pudo iniciar el trazado. Prueba con una habitación o resolución menor.|Não foi possível iniciar o traçado. Tente um cômodo ou resolução menor.
+The path tracer returned an empty image.|El trazador devolvió una imagen vacía.|O renderizador retornou uma imagem vazia.
+Photo rendering failed|Error de renderizado|Falha de renderização
+Composition preview — render to trace light|Vista previa de composición — renderiza para simular la luz|Prévia de composição — renderize para simular a luz
+Room shots on smaller devices limit geometry outside the room.|En dispositivos pequeños, las vistas de habitaciones limitan la geometría exterior.|Em dispositivos menores, as imagens de cômodos limitam a geometria externa.
 Ready to generate|Listo para generar|Pronto para gerar
 Unable to open Photo Studio safely. Export your project first.|No se puede abrir el estudio de forma segura. Exporta el proyecto primero.|Não foi possível abrir o estúdio com segurança. Exporte o projeto primeiro.
 `;
