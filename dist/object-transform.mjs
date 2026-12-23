@@ -36,3 +36,12 @@ export function verticalObject(o,delta,{kind='height',step=10,proportional=false
  const scale=clamp(height/o.height,MIN_OBJECT_SIZE/Math.min(o.width,o.depth,o.height),MAX_OBJECT_SIZE/Math.max(o.width,o.depth,o.height));
  return {height:clamp(quantize(o.height*scale,step),MIN_OBJECT_SIZE,MAX_OBJECT_SIZE),width:clamp(quantize(o.width*scale,step),MIN_OBJECT_SIZE,MAX_OBJECT_SIZE),depth:clamp(quantize(o.depth*scale,step),MIN_OBJECT_SIZE,MAX_OBJECT_SIZE)};
 }
+
+/** Fit a selected object's bounding sphere in the shorter viewport dimension,
+ * with nearby context. Metres in the camera, millimetres in saved furniture. */
+export function objectFocusDistance(o,{aspect=1,fov=42,current=Infinity,min=.08,max=Infinity}={}){
+ const halfAngle=Math.atan(Math.tan(fov*Math.PI/360)*Math.min(1,Math.max(.05,aspect)));
+ const radius=Math.hypot(o.width,o.depth,o.height)/2000;
+ const fit=radius/Math.sin(halfAngle)*1.3;
+ return Math.min(max,Math.max(min,fit,Math.min(current,Math.max(3,fit*1.25))));
+}

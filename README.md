@@ -270,3 +270,9 @@ The feature set and mobile-first interface of 0.5.6 are promoted unchanged to th
 ### Initial renderer comparison (software WebGL)
 
 Chromium 158 with SwiftShader, 800 × 600, the same four packaged models, three architectural boxes, camera path and 1024-pixel shadow map; 8 warm-up frames and 30 measured synchronous frames (`gl.finish()`). Three.js 0.160.1: median 7.9 ms, p95 16.8 ms. Babylon.js 9.40.0: median 24.2 ms, p95 82.5 ms. Renderer material/lighting defaults and internal implementations differ; this is a small synthetic scene, not a mobile GPU measurement or an app-wide FPS claim. Keep the existing Three.js architecture; require real-device verification before merging to main.
+
+### Object insertion and Locate
+
+The catalog still adds an object with one tap. Its initial position prefers the room and area currently viewed, with compatible wall/fixture mounting, snapping and collision-free candidates where available. In a crowded room it can choose another available location; the camera immediately centers and frames the newly selected object with a small "New object" marker. The selected object's label doubles as Locate, allowing it to be recentered after navigating away. Duplicates receive the same reveal, Properties stays closed, and insertion is one undoable mutation. If no free candidate exists, the normal collision warning remains available. No changes were made to the project format or graphics pipeline.
+
+`node scripts/placement-smoke.cjs` checks the furnished 100 m² example at desktop, phone portrait and phone landscape sizes using local geometry fallback.

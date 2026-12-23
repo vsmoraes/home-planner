@@ -1,7 +1,7 @@
 import {qualityProfile,createAssetLibrary,createDetailLibrary} from './realistic-assets.mjs';
 import {REALISTIC_ASSETS} from './asset-manifest.mjs';
 import {createContactShadows} from './contact-shadows.mjs';
-import {resizeObject,rotateObject,verticalObject} from './object-transform.mjs';
+import {resizeObject,rotateObject,verticalObject,objectFocusDistance} from './object-transform.mjs';
 import {canElevate,furniturePatch} from './furniture.mjs';
 import {formatDistance} from './model.mjs';
 import {palettes} from './appearance.mjs';
@@ -208,7 +208,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function highlight(sel){
     if(handleDrag&&sel?.id!==handleDrag.original.id)stopHandle(true);
     furniture.highlight(sel?.kind==='furniture'?sel.id:null);
-    selection=sel;selectionOutline(sel);for(const mesh of pickables){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
+    if(sel?.id!==newObjectId)newObjectId=null;selection=sel;selectionOutline(sel);for(const mesh of pickables){const mats=Array.isArray(mesh.material)?mesh.material:[mesh.material];
       if(mesh.userData.kind==='wall'){for(let i=4;i<6;i++)mats[i].emissive.set(sel?.kind==='wall'&&sel.id===mesh.userData.id&&sel.side===(i===4?'left':'right')?0x123b35:0x000000);}
       else if(mesh.userData.kind==='column')mats[0].emissive.set(sel?.kind==='column'&&sel.id===mesh.userData.id?0x173c30:0x000000);
       else if(mesh.userData.kind==='floor')mats[0].emissive.set(sel?.kind==='floor'&&sel.id===mesh.userData.id?0x173c30:0x000000);
@@ -229,12 +229,19 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
    {kind:'elevation',label:'Change object elevation',glyph:'↕'}
   ];
   const handles=defs.map(d=>{const el=document.createElement('button');el.type='button';el.className='object-handle handle-'+d.kind;el.setAttribute('aria-label',d.label);el.title=d.label;el.textContent=d.glyph||'';el.hidden=true;overlay.append(el);return {...d,el};});
+  let newObjectId=null;
+  const placementMarker=document.createElement('div');placementMarker.className='placement-marker';placementMarker.textContent='New object';placementMarker.hidden=true;placementMarker.setAttribute('aria-hidden','true');overlay.append(placementMarker);
   const readout=document.createElement('div');readout.className='transform-readout';readout.hidden=true;overlay.append(readout);
   function selectedObject(){return selection?.kind==='furniture'?currentLevel?.furniture.find(o=>o.id===selection.id):null;}
   function worldPoint(o,x=0,z=0,y=o.elevation){const r=o.rotation*Math.PI/180;return new THREE.Vector3((o.x-last.origin.x+x*Math.cos(r)-z*Math.sin(r))/1000,y/1000,(o.y-last.origin.z+x*Math.sin(r)+z*Math.cos(r))/1000);}
   function screenPoint(p){const v=p.clone().project(camera);return {x:(v.x+1)*host.clientWidth/2,y:(1-v.y)*host.clientHeight/2,visible:v.z>=-1&&v.z<=1};}
   function updateHandles(){
    const o=handleDrag?.preview??(furnitureDrag?.moved?{...furnitureDrag.original,...furnitureDrag.next}:selectedObject());
+   placementMarker.hidden=true;
+   if(o&&last&&active&&o.id===newObjectId&&transformMode==='move'){
+    camera.updateMatrixWorld();const q=screenPoint(worldPoint(o,0,0,o.elevation+o.height));
+    if(q.visible&&q.x>0&&q.x<host.clientWidth&&q.y>0&&q.y<host.clientHeight){placementMarker.hidden=false;placementMarker.style.left=Math.max(54,Math.min(host.clientWidth-54,q.x))+'px';placementMarker.style.top=Math.max(34,q.y-10)+'px';}
+   }
    if(!o||!last||!active||transformMode==='move'){for(const h of handles)h.el.hidden=true;readout.hidden=true;return;}
    camera.updateMatrixWorld();const occupied=[];
    for(const h of handles){
@@ -261,15 +268,28 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
    if(!cancel&&d.moved&&d.patch&&o?.id===d.original.id)onFurnitureTransform?.(d.original.id,d.patch);
    status?.('Tap to select · drag elsewhere to orbit');render();
   }
-  function focusSelection(){
+  function placementAnchor(){
+    if(!active||!last)return null;
+    return modelPoint(controls.target);
+  }
+  function focusSelection({frame=false,markNew=false}={}){
     if(!active||!last||!selection)return;
     const o=selectedObject();if(!o)return;
-    const target=worldPoint(o,0,0,o.elevation+o.height/2),delta=target.clone().sub(controls.target);
-    controls.target.add(delta);camera.position.add(delta);controls.update();render();
+    // The catalog has just closed. Measure the reclaimed canvas before fitting.
+    if(frame)resize();
+    const target=worldPoint(o,0,0,o.elevation+o.height/2),offset=camera.position.clone().sub(controls.target);
+    if(frame){
+      const distance=objectFocusDistance(o,{aspect:camera.aspect,fov:camera.fov,current:offset.length(),min:controls.minDistance,max:controls.maxDistance});
+      // Preserve compass direction; prefer a slightly raised view of the item.
+      const orbit=new THREE.Spherical().setFromVector3(offset);
+      orbit.radius=distance;orbit.phi=Math.min(orbit.phi,Math.PI*.31);offset.setFromSpherical(orbit);
+    }
+    if(markNew)newObjectId=o.id;
+    controls.target.copy(target);camera.position.copy(target).add(offset);controls.update();render();return true;
   }
   function setTransformMode(mode,lock=false){
    if(transformMode!==mode&&handleDrag)stopHandle(true);
-   transformMode=['move','resize','rotate','elevation'].includes(mode)?mode:'move';proportional=!!lock;render();
+   transformMode=['move','resize','rotate','elevation'].includes(mode)?mode:'move';if(transformMode!=='move')newObjectId=null;proportional=!!lock;render();
   }
   function startHandle(e,h){
    if(!active||e.button!==0||handleDrag||pointers.size)return;
@@ -349,7 +369,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     const fd=furnitureDrag;
     if(fd&&fd.pid===e.pointerId){
       e.preventDefault();e.stopImmediatePropagation();
-      if(Math.hypot(e.clientX-fd.startX,e.clientY-fd.startY)>5)fd.moved=true;if(!fd.moved)return;
+      if(Math.hypot(e.clientX-fd.startX,e.clientY-fd.startY)>5)fd.moved=true;if(!fd.moved)return;newObjectId=null;
       const rect=canvas.getBoundingClientRect();camera.updateMatrixWorld();ray.setFromCamera(new THREE.Vector2((e.clientX-rect.left)/rect.width*2-1,-(e.clientY-rect.top)/rect.height*2+1),camera);
       const point=ray.ray.intersectPlane(fd.plane,new THREE.Vector3());if(point){
         const x=fd.original.x+(point.x-fd.point.x)*1000,y=fd.original.y+(point.z-fd.point.z)*1000;
@@ -378,5 +398,5 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function show(){active=true;controls.enabled=true;resize();render();}
   function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
   function dispose(){disposed=true;hide();ro.disconnect();controls.dispose();furniture.dispose();assets.dispose();details.dispose();environmentTarget?.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection};
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,placementAnchor};
 }

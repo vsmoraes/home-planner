@@ -677,3 +677,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
  .mobile-dock .tool-list{justify-content:flex-start}
  .mobile-dock .tools-panel.more-open .tool-list{bottom:calc(100% + 5px)}
 }
+
+/* An in-scene marker locates a newly inserted object without covering the canvas
+   or opening another panel. The existing selection label doubles as Locate. */
+#three-selected{border:0;background:transparent;padding:0;text-align:left;line-height:1.35;min-width:0;pointer-events:auto}
+#three-selected:disabled{opacity:1;cursor:default}
+#three-selected.locatable{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#three-selected.locatable::after{content:' · Locate';font-size:10px;font-weight:600;white-space:nowrap}
+#three-selected.locatable:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.placement-marker{position:absolute;transform:translate(-50%,-100%);background:var(--accent-dark);color:var(--panel);border:1px solid var(--panel);border-radius:8px;padding:5px 9px;font-size:12px;font-weight:700;white-space:nowrap;box-shadow:0 2px 6px #0004;pointer-events:none}
+.placement-marker::after{content:'';position:absolute;top:100%;left:50%;transform:translateX(-50%);border:6px solid transparent;border-top-color:var(--accent-dark)}
+.placement-marker[hidden]{display:none}

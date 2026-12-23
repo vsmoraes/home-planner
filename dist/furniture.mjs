@@ -174,31 +174,42 @@ export function insideRoom(p,poly){
  return hit;
 }
 const wallPreferred=new Set(['bed','bunk','wardrobe','drawers','cabinet','fridge','range','appliance','washer','sink','utility-sink','toilet','toilet-wall','bidet','shelf','cubes','desk','sofa','sectional','shower','shower-walkin','bath','pedestal','vanity-double']);
-export function findPlacement(l,product,rooms,center,grid=0){
+/** With nearView enabled, prefer the room under the camera and the nearest
+ * compatible free spot, rather than the first room or cabinet in storage order. */
+export function findPlacement(l,product,rooms,center,grid=0,{nearView=false}={}){
+ const distance=p=>Math.hypot(p.x-center.x,p.y-center.y);
+ const centroid=r=>({x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length});
+ const ordered=nearView?[...rooms].sort((a,b)=>Number(insideRoom(center,b.points))-Number(insideRoom(center,a.points))||distance(centroid(a))-distance(centroid(b))):rooms;
+ const inRoom=(item,room)=>!room||footprint(item).every(v=>insideRoom(v,room.points));
  if(product.mount==='wall'||(product.mount==='floor'&&wallPreferred.has(product.shape))){
-  for(const room of (rooms.length?rooms:[null]))for(const wall of l.walls){
-   const dx=wall.b.x-wall.a.x,dy=wall.b.y-wall.a.y,len=Math.hypot(dx,dy);if(len<product.width)continue;
-   const fractions=[.5,.25,.75,.1,.9];
-   // A through-wall can bound several rooms. Include candidate centres within
-   // each actual room segment, not just the midpoint of the entire wall.
-   for(const seg of room?.segments||[])if(seg.wallId===wall.id){
-    for(const f of [.5,.2,.8]){
-     const px=seg.a.x+(seg.b.x-seg.a.x)*f,py=seg.a.y+(seg.b.y-seg.a.y)*f;
-     fractions.unshift(((px-wall.a.x)*dx+(py-wall.a.y)*dy)/(len*len));
+  for(const room of (ordered.length?ordered:[null])){
+   const candidates=[];
+   for(const wall of l.walls){
+    const dx=wall.b.x-wall.a.x,dy=wall.b.y-wall.a.y,len=Math.hypot(dx,dy);if(len<product.width||!len)continue;
+    const fractions=[.5,.25,.75,.1,.9];
+    if(nearView)fractions.unshift(Math.max(product.width/2/len,Math.min(1-product.width/2/len,((center.x-wall.a.x)*dx+(center.y-wall.a.y)*dy)/(len*len))));
+    // Through-walls may bound multiple rooms; include each applicable segment.
+    for(const seg of room?.segments||[])if(seg.wallId===wall.id){
+     for(const f of [.5,.2,.8]){
+      const px=seg.a.x+(seg.b.x-seg.a.x)*f,py=seg.a.y+(seg.b.y-seg.a.y)*f;
+      fractions.unshift(((px-wall.a.x)*dx+(py-wall.a.y)*dy)/(len*len));
+     }
+    }
+    for(const t of fractions)for(const side of [1,-1]){
+     if(t*len<product.width/2-.001||(1-t)*len<product.width/2-.001)continue;
+     const clearance=wall.thickness/2+product.depth/2;
+     const x=wall.a.x+dx*t-dy/len*clearance*side,y=wall.a.y+dy*t+dx/len*clearance*side;
+     const rotation=Math.atan2(dy,dx)*180/Math.PI+(side===1?0:180),item={...createFurniture(product,x,y,'preview'),rotation};
+     if(inRoom(item,room))candidates.push(item);
     }
    }
-   for(const t of fractions)for(const side of [1,-1]){
-    if(t*len<product.width/2||(1-t)*len<product.width/2)continue;
-    const clearance=wall.thickness/2+product.depth/2;
-    const x=wall.a.x+dx*t-dy/len*clearance*side,y=wall.a.y+dy*t+dx/len*clearance*side;
-    const rotation=Math.atan2(dy,dx)*180/Math.PI+(side===1?0:180),item={...createFurniture(product,x,y,'preview'),rotation};
-    if(!collisions(l,item).length&&(!room||footprint(item).every(v=>insideRoom(v,room.points))))return {x,y,rotation};
-   }
+   if(nearView)candidates.sort((a,b)=>distance(a)-distance(b));
+   for(const item of candidates)if(!collisions(l,item).length)return {x:item.x,y:item.y,rotation:item.rotation};
   }
  }
- const fixturesOnHost=['countertop','inset'].includes(product.mount);
- if(fixturesOnHost){
-  for(const host of l.furniture||[]){
+ if(['countertop','inset'].includes(product.mount)){
+  const available=[...(l.furniture||[])];if(nearView)available.sort((a,b)=>distance(a)-distance(b));
+  for(const host of available){
    const hp=getProduct(host.product);if(!hosts.has(hp?.shape)||host.width<product.width||host.depth<product.depth)continue;
    if(['Kitchen','Bathroom','Laundry'].includes(product.category)&&hp.category!==product.category)continue;
    const o=createFurniture(product,host.x,host.y,'preview');
@@ -207,9 +218,15 @@ export function findPlacement(l,product,rooms,center,grid=0){
    if(!collisions(l,item).length)return {x:item.x,y:item.y,elevation,rotation:host.rotation};
   }
  }
- const candidates=[...rooms.map(r=>({x:r.points.reduce((s,p)=>s+p.x,0)/r.points.length,y:r.points.reduce((s,p)=>s+p.y,0)/r.points.length})),center];
+ const candidates=nearView?[center,...ordered.map(centroid)]:[...rooms.map(centroid),center];
  for(const p of candidates.slice()){for(let ring=1;ring<=4;ring++)for(let i=0;i<8;i++){const a=i*Math.PI/4;candidates.push({x:p.x+ring*500*Math.cos(a),y:p.y+ring*500*Math.sin(a)});}}
- for(const p of candidates){const o=createFurniture(product,p.x,p.y,'preview'),q=snapFurniture(l,o,p.x,p.y,grid);const item={...o,...q};if(!collisions(l,item).length&&(!rooms.length||rooms.some(r=>footprint(item).every(v=>insideRoom(v,r.points)))))return q;}
+ if(nearView)candidates.sort((a,b)=>distance(a)-distance(b));
+ // Avoid leaving the currently viewed room just to save a few centimetres.
+ const focused=nearView?ordered.find(r=>insideRoom(center,r.points)):null;
+ for(const room of focused?[focused,null]:[null])for(const p of candidates){
+  const o=createFurniture(product,p.x,p.y,'preview'),q=snapFurniture(l,o,p.x,p.y,grid),item={...o,...q};
+  if((room?inRoom(item,room):!rooms.length||rooms.some(r=>inRoom(item,r)))&&!collisions(l,item).length)return q;
+ }
  return center;
 }
 /** Normalized procedural parts; all dimensions stay within the editable envelope. */

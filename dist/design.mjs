@@ -10,7 +10,7 @@ const COLORS=['#f5f2e9','#e9e6db','#ded6c7','#c7b7a3','#b5b4ae','#9da991','#6584
 export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle,grid,snap}){
   const $=s=>document.querySelector(s),panel=$('#design-inspector'),props=$('#design-properties'),view=$('#view3d'),catalogPanel=$('.object-panel'),catalogProps=$('#object-catalog');
   const esc=v=>String(v??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  let selection=null,lastKey='',catalogOpen=false,query='',category='All',catalogKey='',categoryKey='',transformMode='move',proportional=false;
+  let selection=null,lastKey='',catalogOpen=false,query='',category='All',catalogKey='',categoryKey='',transformMode='move',proportional=false,pendingReveal=null;
   const section=(name,body)=>'<div class="property-section"><h3 class="section-title">'+name+'</h3>'+body+'</div>';
   const desc=t=>'<p class="property-description">'+esc(t)+'</p>';
   const field=(id,label,value,type='number',canonical=null)=>{
@@ -39,7 +39,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   bindSheetGrip(panel,setSheet,()=>panel.dataset.sheet||'compact');bindSheetGrip(catalogPanel,setCatalogSheet,()=>catalogPanel.dataset.sheet||'compact');
   $('#catalog-expand').onclick=()=>setCatalogSheet(catalogPanel.classList.contains('expanded')?'compact':'expanded');
   function close(){catalogOpen=false;lastKey='';expand(false);panel.classList.remove('open');view.classList.remove('design-open');$('#three-properties').setAttribute('aria-expanded','false');}
-  function reset(){close();selection=null;transformMode='move';render();}
+  function reset(){close();pendingReveal=null;selection=null;transformMode='move';render();}
   function select(kind,id,side='left',keepPanel=false){
     if(!id){reset();return;}
     const changed=selection?.kind!==kind||selection?.id!==id||(kind==='wall'&&selection?.side!==side);
@@ -82,11 +82,13 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   catalogPanel.addEventListener('keydown',e=>{if(e.key==='Escape'){e.preventDefault();e.stopPropagation();catalogOpen=false;renderCatalog();$('#furniture-catalog').focus();}});
   catalogPanel.addEventListener('click',e=>{const b=e.target.closest('[data-product]');if(b){const p=F.getProduct(b.dataset.product);if(p)addFurniture(p);}else if(e.target.closest('#clear-catalog-search,#catalog-show-all')){if(e.target.closest('#catalog-show-all'))category='All';query='';renderCatalog();$('#furniture-search').focus();}});
   function addFurniture(product){
-    const l=level(),b=M.bounds(l),all=rooms(),preferred=({'Home office':'office','Living room':'living','Dining room':'dining','Bathroom':'bath','Bedroom':'bedroom','Kitchen':'kitchen','Laundry':'laundry'})[product.category]||'living';
-    const matching=all.filter(r=>r.name.toLowerCase().includes(preferred));
-    const pos=F.findPlacement(l,product,[...matching,...all.filter(r=>!matching.includes(r))],{x:b.x+b.width/2,y:b.y+b.height/2},snap()?grid():0);
+    const l=level(),b=M.bounds(l),all=rooms(),v=viewer(),anchor=v?.placementAnchor()??{x:b.x+b.width/2,y:b.y+b.height/2};
+    const pos=F.findPlacement(l,product,all,anchor,snap()?grid():0,{nearView:true});
     const o={...F.createFurniture(product,pos.x,pos.y,M.uid()),...pos};close();transformMode='move';selection={kind:'furniture',id:o.id};
-    mutate(()=>l.furniture.push(o));render();
+    pendingReveal=o.id;
+    if(mutate(()=>l.furniture.push(o))){render();
+      const hits=F.collisions(l,o);if(hits.length)toast('Added '+o.name+' · Possible overlap: '+hits.join(', '));
+    }else pendingReveal=null;
   }
   function transformFurniture(id,patch){
     const o=level().furniture.find(f=>f.id===id);
@@ -99,7 +101,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   function moveFurniture(id,pos){transformFurniture(id,pos);}
   function duplicateFurniture(){
     const l=level(),f=l.furniture.find(f=>f.id===selection?.id);if(!f)return;
-    const copy={...f,id:M.uid(),x:f.x+f.width+100};close();transformMode='move';selection={kind:'furniture',id:copy.id};mutate(()=>l.furniture.push(copy));
+    const copy={...f,id:M.uid(),x:f.x+f.width+100};close();transformMode='move';selection={kind:'furniture',id:copy.id};pendingReveal=copy.id;if(!mutate(()=>l.furniture.push(copy)))pendingReveal=null;
   }
   function addCutout(){
     const l=level(),w=l.walls.find(w=>w.id===selection?.id);if(!w)return;
@@ -125,7 +127,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const current=selection?.kind==='floor'?rooms().find(r=>r.id===selection.id):selection?M.findElement(level(),selection.id):null;
     if(selection&&!current){selection=null;close();}
     const cue=$('#three-selected'),del=$('#three-quick-delete'),prop=$('#three-properties');
-    cue.hidden=!selection;cue.textContent=selection?(selection.kind==='furniture'?current.name:selection.kind==='floor'?current.name+' floor':selection.kind[0].toUpperCase()+selection.kind.slice(1))+' selected':'';
+    cue.hidden=!selection;cue.disabled=selection?.kind!=='furniture';cue.classList.toggle('locatable',selection?.kind==='furniture');cue.title=selection?.kind==='furniture'?'Locate selected object':'';cue.setAttribute('aria-label',selection?.kind==='furniture'?'Locate '+current.name:'Selected element');cue.textContent=selection?(selection.kind==='furniture'?current.name:selection.kind==='floor'?current.name+' floor':selection.kind[0].toUpperCase()+selection.kind.slice(1))+' selected':'';
     del.hidden=!['furniture','cutout'].includes(selection?.kind);del.setAttribute('aria-label',selection?'Delete '+selection.kind:'Delete selection');
     const label=selection?(selection.kind==='furniture'?current.name:selection.kind[0].toUpperCase()+selection.kind.slice(1))+' properties':'Project properties';$('#three-properties-label').textContent=label;prop.setAttribute('aria-label',label);renderCatalog();
     const furniture=selection?.kind==='furniture',surface=['floor','wall','column'].includes(selection?.kind);
@@ -137,6 +139,8 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     $('#proportional-resize').setAttribute('aria-pressed',String(proportional));
     document.querySelectorAll('[data-transform]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.transform===transformMode)));
     viewer()?.highlight(selection);viewer()?.setTransformMode(transformMode,proportional);
+    if(pendingReveal&&selection?.id!==pendingReveal)pendingReveal=null;
+    if(pendingReveal&&viewer()?.focusSelection({frame:true,markNew:true}))pendingReveal=null;
 
     if(!panel.classList.contains('open'))return;
     const l=level(),f=selection?.kind==='furniture'?l.furniture.find(o=>o.id===selection.id):null,rs=rooms(),w=selection?.kind==='wall'?l.walls.find(w=>w.id===selection.id):null,r=selection?.kind==='floor'?rs.find(r=>r.id===selection.id):null,c=selection?.kind==='column'?l.columns.find(c=>c.id===selection.id):null,o=['window','cutout','door'].includes(selection?.kind)?l.openings.find(o=>o.id===selection.id&&o.kind===selection.kind):null;
@@ -213,6 +217,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   $('#proportional-resize').onclick=()=>{proportional=!proportional;render();};
   $('#design-close').onclick=()=>{close();render();};
   $('#three-quick-delete').onclick=deleteSelection;
+  $('#three-selected').onclick=()=>viewer()?.focusSelection({frame:true});
   $('#furniture-catalog').onclick=showCatalog;$('#catalog-close').onclick=()=>{catalogOpen=false;renderCatalog();$('#furniture-catalog').focus();};
   function showProperties(){if(panel.classList.contains('open')){close();render();return;}catalogOpen=false;open();render();if(innerWidth<=900)viewer()?.focusSelection();}
   function dismiss(){if(catalogOpen){catalogOpen=false;renderCatalog();$('#furniture-catalog').focus();return;}if(panel.classList.contains('open')){close();render();$('#three-properties').focus();return;}reset();}
