@@ -295,3 +295,13 @@ This is the stable rollback baseline for Home Planner. For future emergency roll
 - Drawing tools, contextual properties, precision controls, catalog names and categories, material names, help, notifications and accessible control labels are localized. Catalog search accepts English, Spanish and Portuguese with accent-insensitive matching.
 - Stored measurements, product IDs, project file compatibility, and project names are unchanged. Standard room and furniture labels are translated at display time.
 - Run `npm test` and `node scripts/i18n-smoke.cjs` after building to exercise language changes, search and persistence on desktop, mobile portrait and mobile landscape.
+
+## 2.0.0 — Immersive interior planning
+
+Home Planner remains a single-floor planner. Use **View** in 3D to choose daylight or evening lighting, enter an immersive orbit view, or start a walkthrough. Drag to look, use WASD/arrow keys or the touch movement pad, and use the room picker to reposition. The walkthrough uses an approximate human-sized collision footprint, avoids walls, columns and furniture, and respects passable openings; it does not edit the project. Exiting restores the orbit camera. Light and trim improvements use the existing real-time Three.js pipeline and local assets, with capped lighting on mobile and no extra local lights in economy mode.
+
+Select a compatible cabinet, wardrobe, shelving or laundry module and use **Extend modules** to connect another catalog variant to either side. Modular magnets align compatible side faces during dragging; Shift bypasses them. Select contiguous base units together to add a continuous countertop. Placements and countertop insertion reject overlapping obstacles and remain undoable.
+
+Open Project files → **Design variations** to create and switch independent saved copies of a plan. The original, its variants and their names are retained in the local project library; switching variants starts a separate undo history. These copies are local, not cloud-synchronized. Old project files remain readable. All new controls are translated into Spanish and Brazilian Portuguese.
+
+`npm test` includes walkthrough, modular join, countertop, variant-copy and visual trim geometry regressions. Run `node scripts/version2-smoke.cjs` with Playwright and Chromium after the build to exercise the 2.0 workflow in desktop, phone portrait and phone landscape viewports. Software WebGL browser checks do not replace testing on physical phones. The v1.5.0 stable rollback reference remains unchanged.

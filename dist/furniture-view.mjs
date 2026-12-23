@@ -32,9 +32,9 @@ export function furnitureLayer(THREE,scene,{assets=null,details=null,quality=nul
   const group=new THREE.Group(),materials=[],meshes=[],product=getProduct(o.product);
   for(const [role,geometry] of geometryFor(product)){
    const finish=furnitureFinish(o,role),map=acquireMap(finish.texture);
-   const physical=quality?.physical&&['fabric','ceramic','leather'].includes(finish.finish);const Material=physical?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
+   const physical=quality?.physical&&['fabric','ceramic','leather','stone','wood'].includes(finish.finish);const Material=physical?THREE.MeshPhysicalMaterial:THREE.MeshStandardMaterial;
    const material=new Material({color:finish.color,map,roughness:finish.roughness,metalness:finish.metalness,transparent:finish.transparent,opacity:finish.transparent?.38:1,depthWrite:!finish.transparent});
-   if(physical){if(finish.finish==='fabric'){material.sheen=.7;material.sheenColor.set(finish.color);material.sheenRoughness=.7;}else material.clearcoat=finish.finish==='ceramic'?.22:.1;}
+   if(physical){if(finish.finish==='fabric'){material.sheen=.7;material.sheenColor.set(finish.color);material.sheenRoughness=.7;}else {material.clearcoat=finish.finish==='ceramic'?.30:finish.finish==='stone'?.24:.12;material.clearcoatRoughness=finish.finish==='stone'?.24:.40;}}
    if(finish.texture)details?.apply(material,finish.texture,finish.color);
    material.userData.texture=map?finish.texture:null;
    // Luminous lamp diffusers without adding dozens of scene lights or GPU passes.

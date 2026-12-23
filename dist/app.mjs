@@ -1,3 +1,4 @@
+import {createVariation,relatedVariations,variationRoot} from './variations.mjs';
 import {installLocalization,t,getLocale,originalText} from './i18n.mjs';
 import {bindSheetGrip,installMobileLayout,sheetLevel} from './mobile-layout.mjs';
 import {appearanceKey,normalizeAppearance,resolveAppearance,palettes,themeDrawing} from './appearance.mjs';
@@ -37,7 +38,8 @@ let project;
 try{const stored=localStorage.getItem(storageKey);project=stored?M.validateProject(JSON.parse(stored)):M.furnishedSample();}catch(e){project=M.furnishedSample();}
 let tool='select',selected=null,draft=null,hover=null,undoStack=[],redoStack=[],camera={x:0,y:0,s:.06},space=false,drag=null,toastTimer,defaultOpening={door:900,window:1200},defaultColumn={width:350,depth:350},wallDraw={x:0,y:0,length:3000,angle:0};
 const level=()=>project.levels[project.activeLevel];
-let viewMode='2d',viewer=null,viewerPromise=null;
+let viewMode='2d',viewer=null,viewerPromise=null,walking=false,immersive=false;
+let lighting='day';try{lighting=localStorage.getItem('home-planner.lighting.v1')==='evening'?'evening':'day';}catch{}
 const updateMobileLayout=installMobileLayout({getMode:()=>viewMode});
 const systemAppearance=matchMedia('(prefers-color-scheme: dark)');
 let appearance='system';try{appearance=normalizeAppearance(localStorage.getItem(appearanceKey));}catch{}
@@ -54,9 +56,10 @@ systemAppearance.addEventListener('change',()=>{if(appearance==='system')applyAp
 
 const design=createDesign({level,unit:()=>project.unit,mutate,viewer:()=>viewer,toast,projectProperties:()=>generalProperties("3d-"),updateProjectField,updateProjectToggle,grid:()=>project.grid,snap:()=>project.snap});
 function viewStatus(message){$('#three-status').textContent=message;$('#view3d').classList.toggle('needs-status',!/^Tap to select/.test(message));}
-function viewButtons(){['three-cutaway','three-top','three-reset','three-minus','three-plus'].forEach(id=>$('#'+id).disabled=!viewer);}
+function viewButtons(){['three-cutaway','three-top','three-reset','three-minus','three-plus','walk-start','immersive-start'].forEach(id=>$('#'+id).disabled=!viewer);}
 async function setView(mode) {
   if(!['2d','3d'].includes(mode))return;
+  if(mode==='2d'){viewer?.stopWalk();setImmersive(false);closeViewOptions();}
   if(mode!==viewMode){if(drag?.before)project=drag.before;drag=null;draft=null;hover=null;pointers.clear();pinch=null;svg.classList.remove('panning');}
   viewMode=mode;
   try{localStorage.setItem('custom-home.view.v1',mode);}catch{}
@@ -73,14 +76,14 @@ async function setView(mode) {
   if(!viewer){
     viewStatus('Preparing 3D renderer…');viewButtons();
     try{
-      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,onFurnitureTransform:design.transformFurniture,getUnit:()=>project.unit,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap}));
+      viewerPromise??=import('./view3d.mjs').then(m=>m.makeViewer($('#three-canvas'),{status:viewStatus,onPick:design.pick,onElevation:design.editElevation,onFurnitureMove:design.moveFurniture,onFurnitureTransform:design.transformFurniture,getUnit:()=>project.unit,getMoveStep:()=>M.moveStep(project.unit),getMagnets:()=>project.snap,onWalkChange:walkChanged}));
       viewer=await viewerPromise;viewButtons();
     }catch(error){
       viewerPromise=null;viewStatus('3D is unavailable on this device. Return to 2D to edit your plan.');console.error('3D viewer:',error);return;
     }
   }
   if(viewMode!=='3d'){viewer.hide();return;}
-  viewer.setAppearance(resolvedAppearance);viewer.show();viewer.model(level());design.render();
+  viewer.setAppearance(resolvedAppearance);viewer.setLighting(lighting);viewer.show();viewer.model(level());design.render();
 }
 $$('[data-view]').forEach(b=>b.onclick=()=>setView(b.dataset.view));
 $('#three-properties').onclick=design.showProperties;
@@ -89,6 +92,29 @@ $('#three-reset').onclick=()=>viewer?.reset();
 $('#three-top').onclick=()=>viewer?.reset(true);
 $('#three-minus').onclick=()=>viewer?.zoom(1.22);
 $('#three-plus').onclick=()=>viewer?.zoom(.82);
+function closeViewOptions(){$('#view-options-panel').hidden=true;$('#view-options').setAttribute('aria-expanded','false');}
+$('#view-options').onclick=()=>{const open=$('#view-options-panel').hidden;design.close();design.render();$('#view-options-panel').hidden=!open;$('#view-options').setAttribute('aria-expanded',String(open));};
+$('#view-options-close').onclick=closeViewOptions;
+function renderLighting(){for(const b of $$('[data-lighting]'))b.setAttribute('aria-pressed',String(b.dataset.lighting===lighting));viewer?.setLighting(lighting);}
+$$('[data-lighting]').forEach(b=>b.onclick=()=>{lighting=b.dataset.lighting;try{localStorage.setItem('home-planner.lighting.v1',lighting);}catch{}renderLighting();});renderLighting();
+function walkChanged(value){walking=value;$('#app').classList.toggle('walking',value);$('#walk-toolbar').hidden=!value;if(value){$('#walk-room').innerHTML='<option value="">Go to room</option>'+detectRooms(level()).map((r,i)=>'<option value="'+safe(r.id)+'">'+safe(r.name||'Room '+(i+1))+'</option>').join('');}else $('#walk-room').value='';}
+$('#walk-start').onclick=()=>{closeViewOptions();design.reset();if(!viewer?.startWalk())toast('Draw a room with clear walking space first.');};
+$('#walk-exit').onclick=()=>viewer?.stopWalk();
+$('#walk-room').onchange=e=>{if(e.target.value&&!viewer?.goWalkRoom(e.target.value))toast('No clear walking space in this room.');e.target.value='';};
+for(const b of $$('[data-walk]')){
+ b.addEventListener('pointerdown',e=>{e.preventDefault();b.setPointerCapture(e.pointerId);viewer?.walkInput(b.dataset.walk,true);});
+ for(const name of ['pointerup','pointercancel','lostpointercapture'])b.addEventListener(name,()=>viewer?.walkInput(b.dataset.walk,false));
+ b.addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();viewer?.walkInput(b.dataset.walk,true);}});
+ b.addEventListener('keyup',e=>{if(e.key===' '||e.key==='Enter')viewer?.walkInput(b.dataset.walk,false);});
+}
+function setImmersive(value){immersive=!!value;$('#app').classList.toggle('immersive',immersive);$('#immersive-exit').hidden=!immersive;viewer?.setPresentation(immersive);}
+$('#immersive-start').onclick=()=>{closeViewOptions();design.reset();setImmersive(true);};
+$('#immersive-exit').onclick=()=>setImmersive(false);
+document.addEventListener('keydown',e=>{if(walking){if(!e.target.matches('input,textarea,select')&&viewer?.walkKeyboard(e,true))e.preventDefault();e.stopPropagation();}else if(immersive){if(e.key==='Escape'){e.preventDefault();setImmersive(false);}e.stopPropagation();}else if(e.key==='Escape'&&!$('#view-options-panel').hidden){closeViewOptions();e.stopPropagation();}},true);
+document.addEventListener('pointerdown',e=>{if(!$('#view-options-panel').hidden&&!e.target.closest('#view-options-panel,#view-options'))closeViewOptions();});
+document.addEventListener('keyup',e=>{if(walking&&viewer?.walkKeyboard(e,false)){e.preventDefault();e.stopImmediatePropagation();}},true);
+window.addEventListener('blur',()=>viewer?.stopWalkingInput());
+document.addEventListener('visibilitychange',()=>{if(document.hidden)viewer?.stopWalkingInput();});
 let initialized=false, oldSize={w:0,h:0}; const pointers=new Map();let pinch=null;
 function size(){return {w:Math.max(1,svg.clientWidth),h:Math.max(1,svg.clientHeight)};}
 function catalog(){try{const value=JSON.parse(localStorage.getItem(catalogKey)||'[]');return Array.isArray(value)?value:[];}catch{return [];}}
@@ -371,7 +397,15 @@ function option(id,title,desc,icon){return '<button class="menu-option" id="'+id
 function rename(){modal('Rename project','<div class="field"><label for="project-input">Project name</label><input id="project-input" type="text" maxlength="80" value="'+safe(project.name)+'"></div>','<button class="button subtle" id="cancel">Cancel</button><button class="button primary" id="save-name">Save name</button>');$('#cancel').onclick=()=>$('#modal').close();$('#save-name').onclick=()=>{const name=$('#project-input').value.trim();if(name){mutate(()=>project.name=name);$('#modal').close();}};$('#project-input').select();}
 $('#title-btn').onclick=()=>{if(viewMode==='2d')rename();};
 function newProject(useExample=false){modal(useExample?'Load example plan?':'Start a blank floor plan?',(useExample?'<p>Explore a fully furnished 100 m² home with two bedrooms, two bathrooms, a home office, an open living and kitchen area, and laundry.</p>':'')+'<p>Your current plan stays saved on this device. Export its JSON if you want a portable backup.</p>','<button id="backup" class="button subtle">Export current</button><button id="confirm-new" class="button primary">'+(useExample?'Load example':'Create blank plan')+'</button>');$('#backup').onclick=()=>exportJSON();$('#confirm-new').onclick=()=>{const before=snapshot(),u=project.unit;project=useExample?M.furnishedSample():M.blank();project.unit=u;remember(before);selected=null;draft=null;tool='select';svg.dataset.tool=tool;$('#modal').close();panel2D(false);design.reset();renderAll();fit();if(viewMode==='3d')viewer?.reset();toast(useExample?'Furnished 100 m² example loaded':'Blank plan created');};}
-$('#project-btn').onclick=()=>{modal('Project files',option('new','New blank plan','Start with an empty drawing','plus')+option('import','Open JSON file','Restore a saved floor plan','upload')+option('example','Load example','Explore a fully furnished 100 m² home with eight spaces','layers')+option('rename','Rename project','Change the current project name','file')+savedPlans());$('#new').onclick=()=>newProject();$('#example').onclick=()=>newProject(true);$('#import').onclick=()=>{$('#modal').close();$('#import-file').click();};$('#rename').onclick=rename;$$('[data-saved-plan]').forEach(b=>b.onclick=()=>{try{const entry=catalog().find(e=>e.id===b.dataset.savedPlan);const next=M.validateProject(entry.project);const before=snapshot();project=next;remember(before);selected=null;setTool('select');$('#modal').close();fit();toast('Plan opened');}catch{toast('Unable to open the saved plan.');}});};
+$('#project-btn').onclick=()=>{modal('Project files',option('new','New blank plan','Start with an empty drawing','plus')+option('import','Open JSON file','Restore a saved floor plan','upload')+option('example','Load example','Explore a fully furnished 100 m² home with eight spaces','layers')+option('variations','Design variations','Explore alternatives without changing the original','copy')+option('rename','Rename project','Change the current project name','file')+savedPlans());$('#new').onclick=()=>newProject();$('#example').onclick=()=>newProject(true);$('#import').onclick=()=>{$('#modal').close();$('#import-file').click();};$('#rename').onclick=rename;$('#variations').onclick=showVariations;$$('[data-saved-plan]').forEach(b=>b.onclick=()=>{try{const entry=catalog().find(e=>e.id===b.dataset.savedPlan);const next=M.validateProject(entry.project);const before=snapshot();project=next;remember(before);selected=null;setTool('select');$('#modal').close();fit();toast('Plan opened');}catch{toast('Unable to open the saved plan.');}});};
+function switchVariation(next){save();project=M.validateProject(next);undoStack=[];redoStack=[];selected=null;draft=null;tool='select';svg.dataset.tool=tool;design.reset();panel2D(false);save();$('#modal').close();renderAll();fit();if(viewMode==='3d')viewer?.reset();}
+function showVariations(){
+  const entries=relatedVariations(project,catalog());
+  const list=entries.map(e=>'<button class="menu-option" data-variation-id="'+safe(e.id)+'" '+(e.id===project.id?'disabled':'')+'>'+I(e.id===variationRoot(project)?'file':'copy')+'<span><b data-i18n-skip>'+safe(e.project.name)+'</b><small>'+(e.id===project.id?'Current design':e.id===variationRoot(project)?'Original design':'Design variation')+'</small></span></button>').join('');
+  modal('Design variations','<p>Each variation is a separate saved plan. Changes never modify the original.</p>'+list+'<div class="field"><label for="variation-name">New variation name</label><input id="variation-name" type="text" maxlength="80" placeholder="E.g. Warm kitchen"></div>','<button id="create-variation" class="button primary">Create variation</button>');
+  $('#create-variation').onclick=()=>{try{const next=createVariation(project,M.uid(),$('#variation-name').value);if(entries.some(e=>e.project.name===next.name))throw Error('Enter a unique variation name.');switchVariation(next);toast('Design variation created');}catch(e){toast(e.message);}};
+  $$('[data-variation-id]').forEach(b=>b.onclick=()=>{const entry=entries.find(e=>e.id===b.dataset.variationId);if(entry)switchVariation(entry.project);});
+}
 function savedPlans(){const entries=catalog().filter(e=>e.id!==project.id);if(!entries.length)return '';return '<h3 class="section-title">Saved on this device</h3>'+entries.map(e=>'<button class="menu-option" data-saved-plan="'+safe(e.id)+'">'+I('file')+'<span><b>'+safe(e.project?.name||'Untitled plan')+'</b><small>'+safe(new Date(e.updatedAt).toLocaleDateString(getLocale()))+'</small></span></button>').join('');}
 $('#import-file').addEventListener('change',async e=>{const file=e.target.files[0];if(!file)return;try{const p=M.validateProject(JSON.parse(await file.text()));modal('Open floor plan?','<p>Open <b>'+safe(p.name)+'</b>? Your existing plan remains saved on this device.</p>','<button class="button subtle" id="backup">Export current</button><button class="button primary" id="confirm-import">Open plan</button>');$('#backup').onclick=exportJSON;$('#confirm-import').onclick=()=>{const before=snapshot();project=p;remember(before);selected=null;setTool('select');$('#modal').close();fit();toast('Plan imported');};}catch(err){toast(err.message||'Unable to import this file.');}e.target.value='';});
 const filename=()=>project.name.toLowerCase().replace(/[^a-z0-9]+/g,'-').replace(/^-|-$/g,'')||'floor-plan';

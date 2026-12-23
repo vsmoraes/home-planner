@@ -1,3 +1,4 @@
+import {moduleFamily,moduleProducts,extendModule,countertopForRun} from './modular.mjs';
 import {getLocale,originalText} from './i18n.mjs';
 import {groupIds,toggleIds,selectedFurniture,translationPatches,rotationPatches,alignmentPatches,roomContains,planarBounds} from './precision-design.mjs';
 import {bindSheetGrip,sheetLevel} from './mobile-layout.mjs';
@@ -169,7 +170,7 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     const label=selection?(selection.kind==='furniture'?current.name:selection.kind[0].toUpperCase()+selection.kind.slice(1))+' properties':'Project properties';$('#three-properties-label').textContent=label;prop.setAttribute('aria-label',label);renderCatalog();
     const furniture=selection?.kind==='furniture',surface=['floor','wall','column'].includes(selection?.kind);
     view.classList.toggle('has-selection',!!selection);
-    $('#transform-actions').hidden=!furniture||locked;$('#surface-actions').hidden=!surface;
+    $('#quick-module').hidden=!furniture||multiple||locked||!moduleFamily(current?.product);$('#transform-actions').hidden=!furniture||locked;$('#surface-actions').hidden=!surface;
     $('[data-transform="elevation"]').hidden=!furniture||multiple||!F.canElevate(current);
     $('[data-transform="resize"]').hidden=multiple; $('[data-transform="rotate"]').hidden=multiple;
     $('#quick-cutout').hidden=selection?.kind!=='wall';$('#quick-focus-room').hidden=selection?.kind!=='floor';
@@ -259,8 +260,21 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
     $('#precision-toggle').textContent=multiMode?'Multi-select':'Precision';$('#precision-multi').setAttribute('aria-pressed',String(multiMode));$('#precision-guides').setAttribute('aria-pressed',String(guides));$('#precision-selected-tools').hidden=!selected.length;
     $('#precision-lock').textContent=locked?'Unlock':'Lock';$('#precision-group').disabled=selected.length<2||locked;$('#precision-ungroup').disabled=!selected.some(o=>o.groupId)||locked;$('#precision-align').hidden=selected.length<2;
     document.querySelectorAll('[data-nudge],[data-turn],[data-align]').forEach(b=>b.disabled=locked||!selected.length);
+    const host=selected.length===1&&!locked?selected[0]:null,family=moduleFamily(host?.product);
+    $('#module-tools').hidden=!family;$('#module-countertop').hidden=selected.length<2||locked||selected.some(o=>moduleFamily(o.product)!=='base');
+    if(family){const el=$('#module-product'),key=host.product;if(el.dataset.host!==key){el.dataset.host=key;el.innerHTML=moduleProducts(host.product).map(p=>'<option value="'+esc(p.id)+'">'+esc(p.name)+'</option>').join('');el.value=host.product;}}
     $('#precision-step').textContent='Nudge '+M.formatDistance(M.moveStep(unit()),unit());viewer()?.setGuides(guides);
   }
+  function extend(side){
+    const l=level(),host=items()[0];if(!host||items().length!==1)return;
+    const o=extendModule(l,host,$('#module-product').value,side,M.uid());
+    if(!o){toast('No clear space to extend this module.');return;}
+    selection={kind:'furniture',id:o.id,ids:[o.id]};transformMode='move';pendingReveal=o.id;
+    if(!mutate(()=>l.furniture.push(o)))pendingReveal=null;
+  }
+  $('#module-countertop').onclick=()=>{const l=level(),list=items(),o=countertopForRun(l,list,M.uid());if(!o){toast('Select a connected, level cabinet run with clear space above.');return;}selection={kind:'furniture',id:o.id,ids:[o.id]};transformMode='move';pendingReveal=o.id;if(!mutate(()=>l.furniture.push(o)))pendingReveal=null;};
+  $('#module-left').onclick=()=>extend('left');$('#module-right').onclick=()=>extend('right');
+  $('#quick-module').onclick=()=>{close();setPrecision(true);renderPrecision();$('#module-tools').scrollIntoView({block:'nearest'});};
   function lockSelection(){const list=items(),locked=list.some(o=>o.locked);if(list.length)mutate(()=>list.forEach(o=>{if(locked)delete o.locked;else o.locked=true;}));}
   function groupSelection(){const list=items();if(list.length<2||list.some(o=>o.locked))return;const id=M.uid();mutate(()=>list.forEach(o=>o.groupId=id));multiMode=false;render();}
   function ungroupSelection(){const list=items();if(list.some(o=>o.locked))return;const groups=new Set(list.map(o=>o.groupId).filter(Boolean));if(groups.size)mutate(()=>level().furniture.forEach(o=>{if(groups.has(o.groupId))delete o.groupId;}));}

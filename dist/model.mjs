@@ -183,6 +183,7 @@ export function bounds(l,{includeFurniture=true}={}) {
 export function validateProject(raw) {
   const p=clone(raw), positive=n=>Number.isFinite(n)&&n>0, point=q=>q&&Number.isFinite(q.x)&&Number.isFinite(q.y);
   if(!p||p.version!==VERSION||typeof p.name!=='string'||!['metric','imperial'].includes(p.unit)||!positive(p.grid)||!Array.isArray(p.levels)||p.levels.length!==1||p.activeLevel!==0) throw Error('Unsupported or invalid floor plan file.');
+  if(p.variationOf!==undefined&&(typeof p.variationOf!=='string'||!p.variationOf||p.variationOf===p.id))throw Error('Invalid variation reference.');
   if(!positive(p.defaultWallThickness)||!positive(p.defaultHeight))throw Error('Invalid project defaults.');
   const l=p.levels[0]; const ids=new Set();
   for(const key of ['walls','openings','columns','labels','dimensions']) {

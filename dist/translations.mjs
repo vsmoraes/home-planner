@@ -516,4 +516,49 @@ Panel radiator|Radiador de panel|Radiador de painel
 Flush ceiling light|Plafón|Plafon de teto
 Fixed shower screen|Mampara de ducha fija|Divisória fixa de chuveiro
 `;
-export const translations = Object.fromEntries([messages,feedback,products].join('\n').trim().split('\n').filter(Boolean).map(line=>{const [key,es,pt]=line.split('|');return [key,{es,'pt-BR':pt}];}));
+const version2 = `
+View|Vista|Vista
+View options|Opciones de vista|Opções de visualização
+Close view options|Cerrar opciones de vista|Fechar opções de visualização
+Walkthrough|Recorrido virtual|Passeio virtual
+Immersive view|Vista inmersiva|Vista imersiva
+Exit walkthrough|Salir del recorrido|Sair do passeio
+← Exit walkthrough|← Salir del recorrido|← Sair do passeio
+← Exit immersive view|← Salir de vista inmersiva|← Sair da vista imersiva
+Daylight|Luz de día|Luz do dia
+Evening|Atardecer|Anoitecer
+Go to room|Ir a habitación|Ir para cômodo
+Drag to look around · WASD / arrow keys to walk|Arrastra para mirar · WASD / flechas para caminar|Arraste para olhar · WASD / setas para caminhar
+Walk controls|Controles del recorrido|Controles do passeio
+Walk forward|Caminar hacia delante|Andar para frente
+Walk backward|Caminar hacia atrás|Andar para trás
+Walk left|Caminar a la izquierda|Andar para a esquerda
+Walk right|Caminar a la derecha|Andar para a direita
+Draw a room with clear walking space first.|Dibuja primero una habitación con espacio libre para caminar.|Desenhe primeiro um cômodo com espaço livre para andar.
+No clear walking space in this room.|No hay espacio libre para caminar en esta habitación.|Não há espaço livre para andar neste cômodo.
+Modular furniture|Muebles modulares|Móveis modulares
+Extend module|Ampliar módulo|Estender módulo
+Extend|Ampliar|Estender
+Extend left|Ampliar a la izquierda|Estender à esquerda
+Extend right|Ampliar a la derecha|Estender à direita
+Create continuous countertop|Crear encimera continua|Criar bancada contínua
+Select a connected, level cabinet run with clear space above.|Selecciona muebles bajos unidos, nivelados y con espacio libre encima.|Selecione armários inferiores unidos, nivelados e com espaço livre acima.
+No clear space to extend this module.|No hay espacio libre para ampliar este módulo.|Não há espaço livre para estender este módulo.
+Base cabinet 40 cm|Mueble bajo de 40 cm|Armário inferior de 40 cm
+Base cabinet 80 cm|Mueble bajo de 80 cm|Armário inferior de 80 cm
+Wall cabinet 40 cm|Armario alto de 40 cm|Armário aéreo de 40 cm
+Wall cabinet 80 cm|Armario alto de 80 cm|Armário aéreo de 80 cm
+Design variations|Variantes de diseño|Variações de design
+Explore alternatives without changing the original|Explora alternativas sin cambiar el original|Explore alternativas sem alterar o original
+Each variation is a separate saved plan. Changes never modify the original.|Cada variante es un plano independiente. Los cambios nunca modifican el original.|Cada variação é uma planta independente. As alterações nunca modificam o original.
+Current design|Diseño actual|Design atual
+Original design|Diseño original|Design original
+Design variation|Variante de diseño|Variação de design
+New variation name|Nombre de nueva variante|Nome da nova variação
+E.g. Warm kitchen|P. ej. Cocina cálida|Ex.: Cozinha aconchegante
+Create variation|Crear variante|Criar variação
+Design variation created|Variante de diseño creada|Variação de design criada
+Enter a unique variation name.|Introduce un nombre único para la variante.|Informe um nome exclusivo para a variação.
+Invalid variation reference.|Referencia de variante no válida.|Referência de variação inválida.
+`;
+export const translations = Object.fromEntries([messages,feedback,products,version2].join('\n').trim().split('\n').filter(Boolean).map(line=>{const [key,es,pt]=line.split('|');return [key,{es,'pt-BR':pt}];}));

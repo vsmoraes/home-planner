@@ -21,6 +21,10 @@ export function visualParts(product){
   }
   for(const x of [-.44,.44])rounded(x,.405,.16,.038,.045,.62,'linenEdge');
   rounded(0,.395,.45,.90,.09,.07,'linenEdge');
+  // Folded throw, hem and fine tuft lines retain the canonical mattress footprint.
+  rounded(0,.455,.34,.92,.035,.23,'linenEdge');
+  for(const x of [-.40,-.20,0,.20,.40])rounded(x,.477,.34,.018,.012,.20,'linen');
+
   if(shape==='bunk'){
    rounded(0,.795,.12,.92,.07,.65,'linen');rounded(0,.835,-.29,.72,.10,.24,'pillow');
    for(const x of [-.47,.47])add(x,.91,0,.03,.065,.88,'body');
@@ -53,7 +57,7 @@ export function visualParts(product){
   p=p.filter(a=>!(a.role==='dark'&&a.z>.47));
   p=p.map(a=>a.role==='body'&&a.z>.40?{...a,z:a.z-.016}:a);
   const vertical=!['drawers','fridge'].includes(shape);
-  if(id==='wardrobe-narrow'){p=p.filter(a=>!(a.role==='body'&&a.z>.40));add(0,.5,.445,.95,.90,.062,'body');}
+  if(id==='wardrobe-narrow'||id==='cabinet-wall-400'){p=p.filter(a=>!(a.role==='body'&&a.z>.40));add(0,.5,.445,.95,.90,.062,'body');}
   if(id==='wardrobe-wide'){
    p=p.filter(a=>!(a.role==='body'&&a.z>.40));
    for(const x of [-.33,0,.33])add(x,.50,.445,.32,.88,.062,'body');
@@ -63,10 +67,17 @@ export function visualParts(product){
    add(.23,.82,.496,.14,.075,.008,'screen');
    for(let i=0;i<5;i++)add(0,.025+i*.009,.475,.45,.004,.012,'dark');
   }else if(vertical){
-   for(const x of (id==='wardrobe-wide'?[-.40,-.07,.26]:id==='wardrobe-narrow'?[.36]:[-.16,.16]))rounded(x,.58,.491,.022,.13,.018,'metal');
+   for(const x of (id==='wardrobe-wide'?[-.40,-.07,.26]:(id==='wardrobe-narrow'||id==='cabinet-wall-400')?[.36]:[-.16,.16]))rounded(x,.58,.491,.022,.13,.018,'metal');
   }else for(let i=0;i<4;i++)rounded(0,.145+i*.225,.491,.25,.026,.018,'metal');
   if(['cabinet','island','sink','vanity-double'].includes(shape)){
    add(0,.027,.455,.94,.054,.045,'dark');
+   if(['cabinet-base','cabinet-base-400','cabinet-base-800'].includes(id)){
+    // Cabinet width variants have proportionate drawer fronts and a recessed finger rail.
+    p=p.filter(a=>!(a.role==='body'&&a.z>.40)&&!(a.role==='metal'&&a.z>.47));
+    const n=id==='cabinet-base-400'?1:2;
+    for(let i=0;i<n;i++){const x=(i-(n-1)/2)*.96/n;rounded(x,.50,.455,.96/n-.012,.78,.062,'body');rounded(x,.875,.455,.96/n-.012,.11,.062,'body');add(x,.802,.488,.92/n,.016,.018,'dark');}
+   }
+   if(shape==='cabinet'&&id!=='tv-console'&&id!=='sideboard')add(0,.949,.496,.98,.014,.006,'stone');
    if(shape==='sink'){
     p=p.filter(a=>!(a.role==='stone'&&a.w>.95));
     for(const x of [-.42,.42])add(x,.92,0,.16,.06,1,'stone');

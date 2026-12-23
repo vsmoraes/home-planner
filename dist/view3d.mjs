@@ -1,3 +1,6 @@
+import {skirtingFaces} from './render-detail.mjs';
+import {walkWorld,walkSpawn,walkClear,walkMove,walkDelta,EYE_HEIGHT} from './walkthrough.mjs';
+import {modularSnap} from './modular.mjs';
 import {clearanceGuides,precisionMove,surfaceMount,roomContains,planarBounds,selectedFurniture} from './precision-design.mjs';
 import {qualityProfile,createAssetLibrary,createDetailLibrary} from './realistic-assets.mjs';
 import {REALISTIC_ASSETS} from './asset-manifest.mjs';
@@ -18,7 +21,7 @@ import {detectRooms,wallFinish,floorFinish,columnFinish} from './interior.mjs';
 import {materialTexture} from './textures.mjs';
 
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
-export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets}={}) {
+export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,onFurnitureMove,onFurnitureTransform,getUnit,getMagnets,onWalkChange}={}) {
   const [THREE,{OrbitControls}]=await Promise.all([import('three'),import('./vendor/OrbitControls.js')]);
   const scene=new THREE.Scene();
   const quality=qualityProfile({coarse:matchMedia('(pointer:coarse)').matches,memory:navigator.deviceMemory??8,cores:navigator.hardwareConcurrency??8,dpr:window.devicePixelRatio||1});
@@ -52,6 +55,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   controls.screenSpacePanning=true;
   controls.rotateSpeed=.75;
   let cutaway=true,cutawayData=[],hidden=new Set(),roomFocusId=null,roomFocus=null,roomWallIds=new Set(),modelRooms=[],guidesEnabled=true,guideKey='',cachedGuides=[],alignmentGuides=[];
+  let presentation=false,walking=null,walkFrame=0,walkKeys=new Set(),walkPointer=null,lighting='day',lightFixtures=[],walkClock=0;
   let active=true,modelGroup=new THREE.Group(),last=null,extent=10,aspect=1,pickables=[],dynamic=[],selection=null,currentLevel=null,openingDrag=null,furnitureDrag=null,proxies=new Map(),lastKey=null,frame=0,lastWidth=0,lastHeight=0;
   const hemi=new THREE.HemisphereLight(0xfff8ee,0x92816f,1.35);scene.add(modelGroup,hemi);
   const sun=new THREE.DirectionalLight(0xfff1db,2.25);sun.position.set(5,9,7);scene.add(sun,sun.target);
@@ -62,14 +66,33 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   let disposed=false,environmentTarget=null;
   if(quality.physical&&REALISTIC_ASSETS.environment)import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,import.meta.url).href)).then(hdr=>{
     if(disposed){hdr.dispose();return;}const pmrem=new THREE.PMREMGenerator(renderer);
-    try{environmentTarget=pmrem.fromEquirectangular(hdr);scene.environment=environmentTarget.texture;hemi.intensity=.85;sun.intensity=2;render();}finally{hdr.dispose();pmrem.dispose();}
+    try{environmentTarget=pmrem.fromEquirectangular(hdr);scene.environment=environmentTarget.texture;applyLighting();render();}finally{hdr.dispose();pmrem.dispose();}
   }).catch(()=>{});
   const fill=new THREE.DirectionalLight(0xe4eeff,.85);fill.position.set(-7,5,-4);scene.add(fill);
+  // Bounded real-time local lights: no shadow maps per lamp, no extra render pass.
+  const roomLights=Array.from({length:quality.name==='desktop'?3:1},()=>{const l=new THREE.PointLight(0xffd5a5,0,5,2);return l;});
+  function applyLighting(){
+    const evening=lighting==='evening';
+    hemi.color.set(evening?0xffe2c4:0xfff8ee);hemi.groundColor.set(evening?0x756173:0x92816f);
+    hemi.intensity=evening?1.05:(scene.environment?.isTexture? .9:1.35);
+    for(const l of roomLights){if(evening&&quality.physical){if(!l.parent)scene.add(l);}else if(l.parent)scene.remove(l);}
+    sun.color.set(evening?0xffc28c:0xfff1db);sun.intensity=evening?.48:2.25;
+    fill.color.set(evening?0xc0c8ff:0xe4eeff);fill.intensity=evening?.42:.85;
+    renderer.toneMappingExposure=evening?1.15:1.05;
+    dirtyShadows();
+  }
+  function updateRoomLights(){
+    if(lighting!=='evening'||!quality.physical)return;
+    const target=walking?camera.position:controls.target,near=[...lightFixtures].sort((a,b)=>a.position.distanceToSquared(target)-b.position.distanceToSquared(target));
+    roomLights.forEach((l,i)=>{const f=near[i];l.intensity=lighting==='evening'&&f?(quality.physical?24:12):0;if(f)l.position.copy(f.position);});
+  }
+  function setLighting(value){lighting=value==='evening'?'evening':'day';host.dataset.lighting=lighting;applyLighting();render();}
   const materials={
     wall:new THREE.MeshStandardMaterial({color:0xe9e6db,roughness:.92}),
     column:new THREE.MeshStandardMaterial({color:0x7d9196,roughness:.83}),
     frame:new THREE.MeshStandardMaterial({color:0x514b43,roughness:.58,metalness:.18}),
-    glass:new THREE.MeshStandardMaterial({color:0x88cbd4,transparent:true,opacity:.32,depthWrite:false,roughness:.28}),
+    glass:new THREE.MeshStandardMaterial({color:0xd9e8e8,transparent:true,opacity:.25,depthWrite:false,roughness:.17,metalness:.08}),
+    trim:new THREE.MeshStandardMaterial({color:0xf0ede5,roughness:.56}),
     door:new THREE.MeshStandardMaterial({color:0xa7794c,roughness:.72}),
     base:new THREE.MeshStandardMaterial({color:0xd6d0c0,roughness:1})
   };
@@ -79,9 +102,9 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     frame=requestAnimationFrame(()=>{
       frame=0;if(!active)return;
       const depth=camera.getWorldDirection(new THREE.Vector3()).dot(camera.position.clone().negate());
-      const {near,far}=clipRange(extent,depth);
+      const {near,far}=walking?{near:.045,far:Math.max(30,extent*3)}:clipRange(extent,depth);
       if(camera.near!==near||camera.far!==far){camera.near=near;camera.far=far;camera.updateProjectionMatrix();}
-      updateCutaway();
+      updateCutaway();updateRoomLights();
       try{renderer.render(scene,camera);}catch(error){if(!renderer.shadowMap.enabled&&!scene.environment)throw error;renderer.shadowMap.enabled=false;sun.castShadow=false;scene.environment=null;renderer.render(scene,camera);}
       host.dataset.triangles=String(renderer.info.render.triangles);updateHandles();
     });
@@ -91,7 +114,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   const ro=new ResizeObserver(resize);ro.observe(host);
   function clear(){cutawayData=[];hidden=new Set();outlineKey='';clearSpecial();outline.visible=false;pickables=[];proxies.clear();for(const m of dynamic){m.map?.dispose();m.dispose();}dynamic=[];modelGroup.traverse(o=>{if(o.geometry)o.geometry.dispose();if(o.isGridHelper){const materials=Array.isArray(o.material)?o.material:[o.material];materials.forEach(m=>m.dispose());}});scene.remove(modelGroup);modelGroup=new THREE.Group();scene.add(modelGroup);}
   function reset(top=false){
-    if(!last)return;
+    if(!last||walking)return;
     const halfY=extent*.60,vertical=Math.tan(THREE.MathUtils.degToRad(camera.fov/2)),distance=halfY/(vertical*Math.min(1,aspect))*1.12;
     controls.target.set(0,last.height/2000,0);
     const v=top?new THREE.Vector3(0,1,.015):new THREE.Vector3(.92,.9,1.05).normalize();
@@ -107,7 +130,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     dynamic.push(m);return m;
   }
   function model(level,{preserveCamera=false}={}){
-    currentLevel=level;
+    if(walking)stopWalk();currentLevel=level;
     const key=sceneKey(level);
     if(key===lastKey){syncFurniture(level);if(!preserveCamera)reset();highlight(selection);return;}
     clear();lastKey=key;last=sceneGeometry(level);const {geometry,bounds:b,origin,height}=last;
@@ -142,6 +165,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       if(o.kind==='wall')mesh.userData={kind:'wall',id:o.id};else if(['column','door'].includes(o.kind))mesh.userData={kind:o.kind,id:o.id};else if(['glass','frame'].includes(o.kind))mesh.userData={kind:'window',id:o.id};else mesh.userData={kind:'occluder'};mesh.userData.wallId=o.kind==='wall'?o.id:hosts.get(o.id);pickables.push(mesh);
       mesh.position.set((o.x-origin.x)/1000,o.y/1000,(o.z-origin.z)/1000);mesh.rotation.y=o.rotation;
       modelGroup.add(mesh);
+      if(quality.physical&&faces&&o.kind==='wall'){const trim=skirtingFaces(o,faces);if(trim.length){const detail=new THREE.Mesh(surfaceGeometry(trim),materials.trim);detail.receiveShadow=true;mesh.add(detail);}}
     };
     if(geometry.length){
       addBox({kind:'base',x:origin.x,z:origin.z,y:-85,width:b.width+300,height:130,depth:b.height+300,rotation:0});
@@ -175,7 +199,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function updateCutaway(){
     const keep=selection?.kind==='wall'?selection.id:currentLevel?.openings.find(o=>o.id===selection?.id)?.wallId;
     const roomCutaway=roomFocus?cutawayWalls(currentLevel.walls,[roomFocus],last.origin):cutawayData;
-    const next=hiddenWalls(roomCutaway,camera.position.clone().sub(controls.target),{enabled:cutaway,keep});if(next.size!==hidden.size||[...next].some(id=>!hidden.has(id)))dirtyShadows();hidden=next;
+    const next=hiddenWalls(roomCutaway,camera.position.clone().sub(controls.target),{enabled:cutaway&&!walking,keep});if(next.size!==hidden.size||[...next].some(id=>!hidden.has(id)))dirtyShadows();hidden=next;
     for(const mesh of pickables){
       const data=mesh.userData;
       let show=!data.wallId||!hidden.has(data.wallId)&&(!data.proxy||(selection?.id===data.id&&selection?.kind===data.kind));
@@ -190,7 +214,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   }
   function applyRoomVisibility(){
     const visible=roomFocus?currentLevel.furniture.filter(o=>roomContains(roomFocus,o)).map(o=>o.id):null; furniture.setVisibleIds(visible);host.dataset.roomFocus=roomFocusId||"";host.dataset.visibleFurniture=String(visible?.length??currentLevel.furniture.length);
-    modelGroup.traverse(o=>{if(o.isGridHelper)o.visible=!roomFocus;});
+    modelGroup.traverse(o=>{if(o.isGridHelper)o.visible=!roomFocus&&!walking;});
     contactShadows.setVisible(!roomFocus);dirtyShadows();guideKey='';
   }
   function setRoomFocus(id,{frame=false}={}){
@@ -213,6 +237,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   }
   function setCutaway(enabled){cutaway=!!enabled;render();}
   function syncFurniture(level){
+    lightFixtures=level.furniture.filter(o=>['pendant','ceiling-light','floor-lamp','table-lamp'].includes(o.product)).map(o=>({position:new THREE.Vector3((o.x-last.origin.x)/1000,(o.elevation+o.height*.65)/1000,(o.y-last.origin.z)/1000)}));
     furniture.sync(level.furniture||[],last.origin);guideKey='';host.dataset.realisticAssets=String(furniture.assetCount());
     if(contactShadowsEnabled){try{contactShadows.sync(level,last.origin,last.bounds);}catch(error){contactShadowsEnabled=false;contactShadows.clear();console.warn('Contact shadows disabled:',error);}}
     extent=Math.max(2,Math.hypot(last.bounds.width,last.bounds.height,last.height)/1000,...(level.furniture||[]).map(o=>2*Math.hypot(o.x-last.origin.x,o.y-last.origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000));
@@ -278,6 +303,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     if(clearanceOverlay.innerHTML!==markup)clearanceOverlay.innerHTML=markup;
   }
   function updateHandles(){
+   if(walking||presentation){clearanceOverlay.replaceChildren();placementMarker.hidden=true;readout.hidden=true;for(const h of handles)h.el.hidden=true;return;}
    const o=handleDrag?.preview??(furnitureDrag?.moved?{...furnitureDrag.original,...furnitureDrag.next}:selectedObject());
    drawGuides(o);placementMarker.hidden=true;
    if(o&&last&&active&&o.id===newObjectId&&transformMode==='move'){
@@ -389,6 +415,8 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   // Capture before OrbitControls only when the user drags an already selected opening.
   canvas.addEventListener('pointerdown',e=>{
     if(!active)return;
+    if(walking){e.preventDefault();e.stopImmediatePropagation();if(e.button===0){walkPointer={id:e.pointerId,x:e.clientX,y:e.clientY};canvas.setPointerCapture(e.pointerId);}return;}
+    if(presentation)return;
     if(openingDrag)stopDrag(true);if(furnitureDrag)stopFurniture(true);
     const hit=e.button===0?hitAt(e):null,kind=hit?.object.userData.kind,id=hit?.object.userData.id;
     if(!pointers.size&&kind==='furniture'&&selectionIds().includes(id)&&transformMode==='move'&&!e.ctrlKey&&!e.metaKey){
@@ -410,6 +438,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     pointers.add(e.pointerId);if(pointers.size===1&&e.button===0&&!e.shiftKey)tap={id:e.pointerId,x:e.clientX,y:e.clientY,additive:e.ctrlKey||e.metaKey};else tap=null;
   },true);
   canvas.addEventListener('pointermove',e=>{
+    if(walking){if(walkPointer?.id===e.pointerId){e.preventDefault();e.stopImmediatePropagation();walking.yaw+=(e.clientX-walkPointer.x)*.004;walking.pitch=THREE.MathUtils.clamp(walking.pitch+(e.clientY-walkPointer.y)*.003,-1.15,1.15);walkPointer.x=e.clientX;walkPointer.y=e.clientY;pointWalkCamera();}return;}
     const fd=furnitureDrag;
     if(fd&&fd.pid===e.pointerId){
       e.preventDefault();e.stopImmediatePropagation();
@@ -418,7 +447,10 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
       const point=ray.ray.intersectPlane(fd.plane,new THREE.Vector3());if(point){
         const x=fd.original.x+(point.x-fd.point.x)*1000,y=fd.original.y+(point.z-fd.point.z)*1000;
         const magnet=!!getMagnets?.()&&!e.shiftKey,result=precisionMove(currentLevel,fd.original,x,y,{step:getMoveStep?.()??10,magnet,exclude:fd.originals.map(o=>o.id)});
-        fd.next=fd.originals.length===1?surfaceMount(currentLevel,fd.original,result.patch,{magnet}):result.patch;alignmentGuides=result.guides;
+        const modular=fd.originals.length===1?modularSnap(currentLevel,fd.original,{x,y},{magnet}):null;
+        fd.next=modular?.patch??(fd.originals.length===1?surfaceMount(currentLevel,fd.original,result.patch,{magnet}):result.patch);alignmentGuides=result.guides;
+        const magnetKey=modular?.host??(magnet&&Math.hypot(result.patch.x-x,result.patch.y-y)>12?'snap':'');
+        if(magnetKey!==fd.magnetKey){if(magnetKey&&e.pointerType==='touch')try{navigator.vibrate?.(9);}catch{}fd.magnetKey=magnetKey;}
         const dx=fd.next.x-fd.original.x,dy=fd.next.y-fd.original.y,previews=fd.originals.map(o=>({...o,x:o.x+dx,y:o.y+dy,...(fd.originals.length===1?fd.next:{})}));
         for(const preview of previews)furniture.preview(preview,last.origin);dirtyShadows();const hits=[...new Set(previews.flatMap(o=>collisions({...currentLevel,furniture:currentLevel.furniture.filter(f=>!fd.originals.some(p=>p.id===f.id))},o)))];status?.(hits.length?'Possible overlap: '+hits.join(', '):'Moving furniture · release to save');render();
       }return;
@@ -430,20 +462,52 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
     }
     if(tap&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8)tap=null;
   },true);
-  canvas.addEventListener('pointercancel',e=>{pointers.delete(e.pointerId);tap=null;if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);},true);
-  canvas.addEventListener('lostpointercapture',e=>{if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);});
+  canvas.addEventListener('pointercancel',e=>{if(walkPointer?.id===e.pointerId)walkPointer=null;pointers.delete(e.pointerId);tap=null;if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);},true);
+  canvas.addEventListener('lostpointercapture',e=>{if(walkPointer?.id===e.pointerId)walkPointer=null;if(openingDrag?.pid===e.pointerId)stopDrag(true);if(furnitureDrag?.pid===e.pointerId)stopFurniture(true);});
   canvas.addEventListener('pointerup',e=>{
+    if(walking){walkPointer=null;return;}
     if(furnitureDrag?.pid===e.pointerId){pointers.delete(e.pointerId);stopFurniture();return;}
     if(openingDrag?.pid===e.pointerId){pointers.delete(e.pointerId);stopDrag();return;}
     pointers.delete(e.pointerId);if(!active||!tap||tap.id!==e.pointerId)return;const moved=Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>8;const additive=tap.additive;tap=null;if(moved)return;
     const hit=hitAt(e),data=hit?.object.userData;if(!data||data.kind==='occluder'){onPick?.(null);return;}
     onPick?.({...data,additive,side:data.kind==='wall'?(hit.face?.normal.z<0?'right':'left'):undefined});
   },true);
-  function zoom(factor){const offset=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(offset.setLength(d));controls.update();render();}
-  function key(e){if(!active)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.82);}else if(e.key==='-'){e.preventDefault();zoom(1.22);}else if(e.key==='Home'){e.preventDefault();reset();}}
+  function zoom(factor){if(walking)return;const offset=camera.position.clone().sub(controls.target);const d=THREE.MathUtils.clamp(offset.length()*factor,controls.minDistance,controls.maxDistance);camera.position.copy(controls.target).add(offset.setLength(d));controls.update();render();}
+  function key(e){if(!active||walking)return;if(e.key==='+'||e.key==='='){e.preventDefault();zoom(.82);}else if(e.key==='-'){e.preventDefault();zoom(1.22);}else if(e.key==='Home'){e.preventDefault();reset();}}
   renderer.domElement.addEventListener('keydown',key);
+  function pointWalkCamera(){
+    if(!walking||!last)return;
+    const {position:p,yaw,pitch}=walking;camera.position.set((p.x-last.origin.x)/1000,EYE_HEIGHT/1000,(p.y-last.origin.z)/1000);
+    camera.lookAt(camera.position.clone().add(new THREE.Vector3(Math.sin(yaw)*Math.cos(pitch),-Math.sin(pitch),-Math.cos(yaw)*Math.cos(pitch))));
+    host.dataset.walkPosition=JSON.stringify(p);render();
+  }
+  function walkTick(now){
+    walkFrame=0;if(!walking||!walkKeys.size)return;
+    const forward=Number(walkKeys.has('forward'))-Number(walkKeys.has('back')),strafe=Number(walkKeys.has('right'))-Number(walkKeys.has('left'));
+    const delta=walkDelta(walking.yaw,forward,strafe,walkClock? (now-walkClock)/1000:.016);walkClock=now;
+    walking.position=walkMove(walking.world,walking.position,delta.x,delta.y);pointWalkCamera();walkFrame=requestAnimationFrame(walkTick);
+  }
+  function walkInput(direction,down){if(!walking)return;if(down)walkKeys.add(direction);else walkKeys.delete(direction);if(walkKeys.size&&!walkFrame){walkClock=0;walkFrame=requestAnimationFrame(walkTick);}else if(!walkKeys.size&&walkFrame){cancelAnimationFrame(walkFrame);walkFrame=0;}}
+  const keyDirection={w:'forward',arrowup:'forward',s:'back',arrowdown:'back',a:'left',arrowleft:'left',d:'right',arrowright:'right'};
+  function walkKeyboard(e,down){if(!walking)return false;const k=e.key.toLowerCase();if(k==='escape'&&down){stopWalk();return true;}if(!keyDirection[k])return false;walkInput(keyDirection[k],down);return true;}
+  function startWalk(){
+    if(walking)return true;if(!last||!currentLevel?.walls.length)return false;
+    const world=walkWorld(currentLevel),position=walkSpawn(world,placementAnchor());if(!position)return false;
+    const target=controls.target.clone(),saved={position:camera.position.clone(),target,fov:camera.fov};
+    stopHandle(true);stopFurniture(true);stopDrag(true);pointers.clear();tap=null;
+    walking={world,position,yaw:0,pitch:0,saved};controls.enabled=false;camera.fov=65;camera.updateProjectionMatrix();highlight(null);
+    modelGroup.traverse(o=>{if(o.isGridHelper)o.visible=false;});host.dataset.walking='true';pointWalkCamera();onWalkChange?.(true);return true;
+  }
+  function stopWalk(){
+    if(!walking)return;const {saved}=walking;walking=null;walkKeys.clear();walkPointer=null;if(walkFrame)cancelAnimationFrame(walkFrame);walkFrame=0;
+    camera.position.copy(saved.position);controls.target.copy(saved.target);camera.fov=saved.fov;camera.updateProjectionMatrix();controls.enabled=active;controls.update();
+    modelGroup.traverse(o=>{if(o.isGridHelper)o.visible=!roomFocus;});host.dataset.walking='false';delete host.dataset.walkPosition;onWalkChange?.(false);render();
+  }
+  function goWalkRoom(id){if(!walking)return false;const room=walking.world.rooms.find(r=>r.id===id);if(!room)return false;const center={x:room.points.reduce((n,p)=>n+p.x,0)/room.points.length,y:room.points.reduce((n,p)=>n+p.y,0)/room.points.length};const p=walkSpawn({...walking.world,rooms:[room]},center);if(!p)return false;walking.position=p;walking.yaw=Math.hypot(center.x-p.x,center.y-p.y)>60?Math.atan2(center.x-p.x,-(center.y-p.y)):0;walking.pitch=0;pointWalkCamera();return true;}
+  function setPresentation(value){presentation=!!value;tap=null;pointers.clear();if(presentation)highlight(null);render();}
+  function stopWalkingInput(){walkKeys.clear();if(walkFrame)cancelAnimationFrame(walkFrame);walkFrame=0;}
   function show(){active=true;controls.enabled=true;resize();render();}
-  function hide(){stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
+  function hide(){stopWalk();setPresentation(false);stopHandle(true);stopFurniture(true);stopDrag(true);active=false;if(frame){cancelAnimationFrame(frame);frame=0;}controls.enabled=false;pointers.clear();tap=null;}
   function dispose(){disposed=true;hide();ro.disconnect();controls.dispose();furniture.dispose();assets.dispose();details.dispose();environmentTarget?.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
-  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,placementAnchor,setRoomFocus,setGuides};
+  return {model,reset,zoom,show,hide,dispose,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,placementAnchor,setRoomFocus,setGuides,startWalk,stopWalk,walkInput,walkKeyboard,stopWalkingInput,setLighting,goWalkRoom,setPresentation};
 }

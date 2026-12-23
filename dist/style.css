@@ -719,3 +719,28 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 #three-selected.locatable::after{content:var(--localized-locate)}
 @media(max-width:900px){.three-card:has(#three-selected[hidden])::before{content:var(--localized-ground-floor)}.view3d.needs-status .three-card:has(#three-selected[hidden])::before{content:none}.mobile-dock .tool-list .tool span:not(.key){max-width:100%;text-overflow:ellipsis;overflow:hidden}}
 @media(max-width:360px){.quick-delete #quick-delete-label:after{content:var(--localized-delete)}}
+
+/* V2: optional presentation controls, never another permanent toolbar. */
+.view-options-panel{z-index:10}
+.view-options-panel>.button{width:100%;min-height:44px}
+#module-tools{display:grid;gap:6px;border-top:1px solid var(--line);padding-top:7px}
+#module-tools[hidden],.walk-toolbar[hidden],.immersive-exit[hidden]{display:none!important}
+#app.walking .topbar,#app.walking .contextbar,#app.walking .mobile-dock,#app.walking .statusbar,#app.walking .three-top,#app.walking .three-bottom,#app.walking .design-inspector,#app.walking .object-panel,
+#app.immersive .topbar,#app.immersive .contextbar,#app.immersive .mobile-dock,#app.immersive .statusbar,#app.immersive .three-top,#app.immersive .three-bottom,#app.immersive .design-inspector,#app.immersive .object-panel{display:none!important}
+#app.walking .three-canvas,#app.immersive .three-canvas{right:0!important;bottom:0!important;left:0!important;top:0!important}
+.walk-toolbar{position:absolute;inset:10px;display:flex;flex-direction:column;justify-content:space-between;align-items:center;pointer-events:none;z-index:12}
+.walk-header{display:flex;justify-content:space-between;width:100%;gap:8px;align-items:center}
+.walk-header button,.walk-header select,.walk-pad button,.immersive-exit{pointer-events:auto;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);min-height:44px;padding:8px 12px}
+.walk-header select{max-width:48%;font-size:13px}
+.walk-hint{position:absolute;top:58px;background:var(--panel);color:var(--muted);padding:6px 12px;border-radius:20px;font-size:12px;max-width:90%;text-align:center}
+.walk-pad{display:grid;grid-template-columns:repeat(3,54px);grid-template-rows:repeat(2,54px);gap:4px;align-self:flex-start;touch-action:none;user-select:none;pointer-events:none;margin:0 6px 12px}
+.walk-pad button{font-size:23px;font-weight:650;padding:0;touch-action:none;user-select:none;opacity:.87}
+.walk-pad button:active{background:var(--accent);color:white;opacity:1}
+.walk-pad [data-walk=forward]{grid-column:2;grid-row:1}
+.walk-pad [data-walk=left]{grid-column:1;grid-row:2}
+.walk-pad [data-walk=back]{grid-column:2;grid-row:2}
+.walk-pad [data-walk=right]{grid-column:3;grid-row:2}
+.immersive-exit{position:absolute;top:12px;left:12px;z-index:12}
+@media(min-width:901px){.walk-pad{opacity:.68}.walk-pad:hover{opacity:1}}
+@media(max-height:500px) and (orientation:landscape){.walk-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);margin-bottom:3px}.walk-toolbar{inset:6px}.walk-hint{top:48px}}
+@media(max-width:900px){.three-card:has(#view-options){max-width:72%}.precision-shortcuts{gap:4px}}
