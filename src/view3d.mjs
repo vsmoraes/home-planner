@@ -64,7 +64,7 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function dirtyShadows(){renderer.shadowMap.needsUpdate=true;}
   function shadowBounds(){sun.position.set(.65,1,.48).normalize().multiplyScalar(extent*1.5);const c=sun.shadow.camera,r=extent*.73;Object.assign(c,{left:-r,right:r,top:r,bottom:-r,near:.1,far:extent*3});c.updateProjectionMatrix();dirtyShadows();}
   let disposed=false,environmentTarget=null;
-  if(quality.physical&&REALISTIC_ASSETS.environment)import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,import.meta.url).href)).then(hdr=>{
+  if(quality.physical&&REALISTIC_ASSETS.environment)import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,document.baseURI).href)).then(hdr=>{
     if(disposed){hdr.dispose();return;}const pmrem=new THREE.PMREMGenerator(renderer);
     try{environmentTarget=pmrem.fromEquirectangular(hdr);scene.environment=environmentTarget.texture;applyLighting();render();}finally{hdr.dispose();pmrem.dispose();}
   }).catch(()=>{});
@@ -513,3 +513,4 @@ export async function makeViewer(host, {status,onPick,onElevation,getMoveStep,on
   function dispose(){disposed=true;hide();ro.disconnect();controls.dispose();furniture.dispose();assets.dispose();details.dispose();environmentTarget?.dispose();contactShadows.dispose();renderer.domElement.removeEventListener('keydown',key);clear();scene.remove(outline);selectionEdges.dispose();selectMat.dispose();Object.values(materials).forEach(m=>m.dispose());renderer.dispose();host.replaceChildren();}
   return {model,reset,zoom,show,hide,dispose,photoCameraState,releaseForPhoto,highlight,setCutaway,setAppearance,setTransformMode,focusSelection,placementAnchor,setRoomFocus,setGuides,startWalk,stopWalk,walkInput,walkKeyboard,stopWalkingInput,setLighting,goWalkRoom,setPresentation};
 }
+

@@ -1,5 +1,5 @@
 import {mkdir,copyFile,readFile,writeFile} from 'node:fs/promises';
-const root=new URL('../',import.meta.url),vendor=new URL('dist/vendor/',root);
+const root=new URL('../',import.meta.url),vendor=new URL('src/vendor/',root);
 await mkdir(vendor,{recursive:true});
 await mkdir(new URL('loaders/',vendor),{recursive:true});await mkdir(new URL('utils/',vendor),{recursive:true});
 for(const [source,dest] of [
@@ -30,3 +30,9 @@ const tracerSource=await readFile(tracerFile,'utf8');
 const marker='this.texture.setTextures = ( ...args ) => {';
 if(tracerSource.split(marker).length!==2)throw new Error('Review path tracer texture target lifecycle after upgrade');
 await writeFile(tracerFile,tracerSource.replace(marker,'this.texture.disposeTarget = () => this.dispose();\n\t\t'+marker));
+
+
+// Preserve third-party license notices alongside the bundled distribution.
+const licenses=new URL("public/vendor-licenses/",root);
+await mkdir(licenses,{recursive:true});
+for(const name of ["THREE-LICENSE.txt","PHOTO-PATHTRACER-LICENSE.txt","PHOTO-BVH-LICENSE.txt"]) await copyFile(new URL(name,vendor),new URL(name,licenses));

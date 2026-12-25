@@ -5,8 +5,8 @@
 <meta name="theme-color" content="#f7f5ef"><title>Home Planner — Floor plan editor</title>
 <meta name="description" content="Draw accurate residential floor plans on mobile and desktop.">
 <script>try{const p=localStorage.getItem('home-planner.appearance.v1');document.documentElement.dataset.appearance=p==='dark'||(p!=='light'&&matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}catch{}</script>
-<link rel="stylesheet" href="./style.css">
-<script type="importmap">{"imports":{"three":"./vendor/three.module.js"}}</script>
+<link rel="stylesheet" href="./src/style.css">
+
 </head>
 <body>
 <div id="app">
@@ -79,5 +79,6 @@
 <input type="file" id="import-file" accept=".json,application/json" hidden>
 <div id="toast" class="toast" role="status"></div>
 </div>
-<script type="module" src="./app.mjs"></script>
+<script type="module" src="./src/app.mjs"></script>
 </body></html>
+

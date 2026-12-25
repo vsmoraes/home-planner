@@ -1,6 +1,6 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import {canDragSelection,planGesture,previewEndpoints} from '../dist/interactions.mjs';
+import {canDragSelection,planGesture,previewEndpoints} from '../src/interactions.mjs';
 import {readFileSync} from 'node:fs';
 
 test('movement requires matching prior selection; unselected objects cannot move',()=>{
@@ -25,7 +25,7 @@ test('wall preview and release share snapped endpoints, with optional previous t
  assert.deepEqual(previewEndpoints({draft:{x:250,y:250},start:{x:500,y:600},end:{x:990,y:520},snap,shift:true}),{a:{x:250,y:250},b:{x:1000,y:250}});
 });
 test('properties are explicitly opened and new placement returns to Select without opening',()=>{
- const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8'),design=readFileSync(new URL('../dist/design.mjs',import.meta.url),'utf8'),viewer=readFileSync(new URL('../dist/view3d.mjs',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8'),design=readFileSync(new URL('../src/design.mjs',import.meta.url),'utf8'),viewer=readFileSync(new URL('../src/view3d.mjs',import.meta.url),'utf8');
  assert.match(app,/function placed\(id\)\{tool='select';selected=id;draft=null;hover=null;svg.dataset.tool=tool;panel2D\(false\)/);
  for(const id of ['w','o','c','a','d'])assert.match(app,new RegExp('placed\\('+id+'\\.id\\)'));
  assert.match(app,/data-draw-preview/);assert.match(app,/pointercancel.*finishDrag\(e,true\)/);assert.match(app,/lostpointercapture/);
@@ -34,3 +34,4 @@ test('properties are explicitly opened and new placement returns to Select witho
  assert.match(design,/function showProperties\(\)/);
  assert.match(viewer,/kind==='furniture'&&selectionIds\(\).includes\(id\)/);
 });
+

@@ -1,11 +1,11 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {CATALOG,createFurniture,getProduct,furnitureParts,searchCatalog} from '../dist/furniture.mjs';
-import {visualParts,furnitureFinish} from '../dist/furniture-visuals.mjs';
-import {createFurnitureGeometries,mergePartGeometries} from '../dist/furniture-geometry.mjs';
-import {furnitureLayer} from '../dist/furniture-view.mjs';
-import {furnishedSample,validateProject} from '../dist/model.mjs';
+import {CATALOG,createFurniture,getProduct,furnitureParts,searchCatalog} from '../src/furniture.mjs';
+import {visualParts,furnitureFinish} from '../src/furniture-visuals.mjs';
+import {createFurnitureGeometries,mergePartGeometries} from '../src/furniture-geometry.mjs';
+import {furnitureLayer} from '../src/furniture-view.mjs';
+import {furnishedSample,validateProject} from '../src/model.mjs';
 const eps=1e-5;
 test('every refined product is finite, uses existing primitives and stays inside its saved footprint',()=>{
  const geos=createFurnitureGeometries(T);
@@ -49,6 +49,7 @@ test('catalog synonyms and additions remain compatible with existing selection a
  for(const id of ['laptop','radiator','towel-rack','ceiling-light','shower-screen'])assert.notEqual(getProduct(id).mount,'floor');
 });
 test('interactive viewer retains one renderer; photo context release only on explicit navigation',async()=>{
- const {readFile}=await import('node:fs/promises');const view=await readFile(new URL('../dist/view3d.mjs',import.meta.url),'utf8');
+ const {readFile}=await import('node:fs/promises');const view=await readFile(new URL('../src/view3d.mjs',import.meta.url),'utf8');
  assert.equal((view.match(/new THREE\.WebGLRenderer/g)||[]).length,1);assert.doesNotMatch(view,/path-trac|compatibility3d|createRenderSession/);assert.equal((view.match(/forceContextLoss/g)||[]).length,1);assert.match(view,/function releaseForPhoto\(\)\{dispose\(\);renderer.forceContextLoss\(\);\}/);
 });
+

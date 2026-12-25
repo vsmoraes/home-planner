@@ -1,7 +1,7 @@
-import {test} from 'node:test';
+import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
 test('measurement controls belong to both properties panels, not the top bar',()=>{
   const header=html.slice(0,html.indexOf('<main'));
@@ -26,8 +26,8 @@ test('each mode has both view buttons immediately alongside its zoom controls',(
 });
 
 test('3D has no global object chooser and uses the same general properties as 2D',()=>{
-  const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
-  const design=readFileSync(new URL('../dist/design.mjs',import.meta.url),'utf8');
+  const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8');
+  const design=readFileSync(new URL('../src/design.mjs',import.meta.url),'utf8');
   assert.doesNotMatch(html,/surface-picker|Choose object/);
   assert.doesNotMatch(design,/object-choice|surface-picker/);
   assert.match(app,/projectProperties:\(\)=>generalProperties/);
@@ -37,8 +37,8 @@ test('3D has no global object chooser and uses the same general properties as 2D
 });
 
 test('measurement choices are restricted to project inspector context and elevation buttons removed',()=>{
- const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
- const design=readFileSync(new URL('../dist/design.mjs',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8');
+ const design=readFileSync(new URL('../src/design.mjs',import.meta.url),'utf8');
  assert.match(app,/measurement-settings'\)\.hidden=title!=='Project properties'/);
  assert.match(design,/measurement-settings'\)\.hidden=!!selection/);
  assert.doesNotMatch(design,/raise-opening|lower-opening/);
@@ -46,7 +46,7 @@ test('measurement choices are restricted to project inspector context and elevat
 });
 
 test('2D selected-element deletion is visible directly on the canvas and undoable',()=>{
- const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8');
  assert.match(html,/id="quick-delete"[^>]*hidden/);
  assert.match(app,/\$\('#quick-delete'\).hidden=!obj/);
  assert.match(app,/\$\('#quick-delete'\).onclick=deleteSelected/);
@@ -54,8 +54,8 @@ test('2D selected-element deletion is visible directly on the canvas and undoabl
 });
 
 test('3D has a single catalog launcher in the context bar and no permanent selection dock',()=>{
- const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
- const design=readFileSync(new URL('../dist/design.mjs',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+ const design=readFileSync(new URL('../src/design.mjs',import.meta.url),'utf8');
  const context=html.slice(html.indexOf('<div class="contextbar">'),html.indexOf('<main'));
  assert.match(context,/id="furniture-catalog"[^>]*aria-expanded="false"[^>]*aria-controls="object-panel"/);
  assert.equal([...html.matchAll(/id="furniture-catalog"/g)].length,1);
@@ -67,3 +67,4 @@ test('3D has a single catalog launcher in the context bar and no permanent selec
  assert.match(design,/catalogPanel\.classList\.toggle\('catalog-open',catalogOpen\)/);
  assert.match(design,/\$\('#catalog-close'\)\.onclick=\(\)=>\{catalogOpen=false;renderCatalog\(\)/);
 });
+

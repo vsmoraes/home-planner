@@ -1,7 +1,7 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {wallGeometry,sceneGeometry} from '../dist/geometry3d.mjs';
+import * as M from '../src/model.mjs';
+import {wallGeometry,sceneGeometry} from '../src/geometry3d.mjs';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test('wall solid uses exact millimetre height, thickness and flush centreline ends',()=>{
  const w=M.wall({x:100,y:200},{x:4100,y:200},150,3100);
@@ -37,3 +37,4 @@ test('columns use saved position, depth, width, rotation and height; projection 
  assert.deepEqual(sceneGeometry(l),result);
 });
 test('blank plan renders safely without building geometry',()=>{const r=sceneGeometry(M.blank().levels[0]);assert.equal(r.geometry.length,0);assert.equal(r.height,0);assert.ok(r.bounds.width>0);});
+

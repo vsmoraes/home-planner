@@ -1,9 +1,9 @@
 /** Bake real mesh triangles with a depth buffer and studio lighting into offline catalog PNGs.
  * This renderer is intentionally independent of WebGL. It uses exactly the live unit meshes. */
 import * as T from 'three';
-import {CATALOG} from '../dist/furniture.mjs';
-import {visualParts,furnitureFinish} from '../dist/furniture-visuals.mjs';
-import {createFurnitureGeometries} from '../dist/furniture-geometry.mjs';
+import {CATALOG} from '../src/furniture.mjs';
+import {visualParts,furnitureFinish} from '../src/furniture-visuals.mjs';
+import {createFurnitureGeometries} from '../src/furniture-geometry.mjs';
 import {mkdir,writeFile} from 'node:fs/promises';
 import {deflateSync} from 'node:zlib';
 const geos=createFurnitureGeometries(T);
@@ -37,6 +37,7 @@ export function renderProduct(product){
  }
  return png(pixels);
 }
-const dir=new URL('../dist/catalog/',import.meta.url);await mkdir(dir,{recursive:true});
+const dir=new URL('../public/catalog/',import.meta.url);await mkdir(dir,{recursive:true});
 for(const p of CATALOG)await writeFile(new URL(p.id+'.png',dir),renderProduct(p));
 console.log('Prepared '+CATALOG.length+' local catalog previews.');
+

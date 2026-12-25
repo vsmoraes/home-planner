@@ -1,0 +1,32 @@
+# Fail closed: never targets main, and remains disabled unless the owner explicitly
+# opts in after reviewing branch protection, required CI, and Vercel production mapping.
+name: Guarded dependency auto-merge
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: write
+  pull-requests: write
+jobs:
+  queue:
+    if: >-
+      vars.ENABLE_REFACTOR_DEPENDENCY_AUTOMERGE == 'true' &&
+      github.event.pull_request.user.login == 'dependabot[bot]' &&
+      github.event.pull_request.base.ref == 'refactor/typescript' &&
+      github.event.pull_request.head.repo.full_name == github.repository
+    runs-on: ubuntu-latest
+    steps:
+      - name: Queue only the grouped development patch PR
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR: ${{ github.event.pull_request.number }}
+          REPO: ${{ github.repository }}
+        run: |
+          set -euo pipefail
+          # Never check out or execute PR code in this privileged workflow.
+          gh pr view "$PR" --repo "$REPO" --json title,files,baseRefName,author,isDraft > pr.json
+          jq -e '.baseRefName == "refactor/typescript" and .author.login == "dependabot[bot]" and (.isDraft|not) and (.title|test("^Bump the development-patches group")) and ([.files[].path] | all(. == "package.json" or . == "package-lock.json"))' pr.json
+          # --auto relies on required branch checks; do not enable the variable until
+          # those are enforced and production deploys are independently gated.
+          gh pr checks "$PR" --repo "$REPO" --required --watch --fail-fast
+          gh pr merge "$PR" --repo "$REPO" --auto --squash

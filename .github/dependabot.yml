@@ -1,0 +1,21 @@
+version: 2
+updates:
+  - package-ecosystem: npm
+    directory: /
+    target-branch: refactor/typescript
+    schedule:
+      interval: weekly
+    open-pull-requests-limit: 5
+    groups:
+      development-patches:
+        dependency-type: development
+        update-types: [patch]
+    ignore:
+      - dependency-name: three
+      - dependency-name: three-gpu-pathtracer
+      - dependency-name: three-mesh-bvh
+  - package-ecosystem: github-actions
+    directory: /
+    target-branch: refactor/typescript
+    schedule:
+      interval: weekly

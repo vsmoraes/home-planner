@@ -1,9 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {wallFootprints,polygonArea,wallConflict,snapWallPoint,ownedWallRun,endCaps,wallPlacementError} from '../dist/wall-junctions.mjs';
-import {sceneGeometry} from '../dist/geometry3d.mjs';
-import {exposedBoxFaces} from '../dist/surfaces.mjs';
+import * as M from '../src/model.mjs';
+import {wallFootprints,polygonArea,wallConflict,snapWallPoint,ownedWallRun,endCaps,wallPlacementError} from '../src/wall-junctions.mjs';
+import {sceneGeometry} from '../src/geometry3d.mjs';
+import {exposedBoxFaces} from '../src/surfaces.mjs';
 const w=(ax,ay,bx,by,t=200)=>M.wall({x:ax,y:ay},{x:bx,y:by},t);
 const sumArea=pieces=>pieces.reduce((s,p)=>s+polygonArea(p),0);
 const near=(a,b)=>assert.ok(Math.abs(a-b)<1e-4,a+' != '+b);
@@ -54,3 +54,4 @@ test('legacy saved plans remain readable and invalid overlaps are rendered only 
  const pieces=wallFootprints([a,b]);near([...pieces.values()].flat().reduce((s,x)=>s+polygonArea(x),0),800000);
  assert.ok(!M.canPlaceWall(p.levels[0],w(0,0,4000,0)));
 });
+

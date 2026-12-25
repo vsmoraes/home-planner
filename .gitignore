@@ -1,14 +1,15 @@
 node_modules/
-.DS_Store
+dist/
+src/vendor/
+public/catalog/
+coverage/
+playwright-report/
+test-results/
 *.log
-.openai/credentials*
-
-# Generated from the pinned npm dependency
-dist/vendor/
-
-# Generated from the shared catalog geometry
-dist/catalog/
-
-.research-assets/
-.research-tools/
-dist/benchmark/
+.ray-*.png
+.fidelity-*.png
+.env*
+.DS_Store
+public/vendor-licenses/
+.pw-browsers/
+tmp/

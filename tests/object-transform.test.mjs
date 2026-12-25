@@ -1,8 +1,8 @@
-import {test} from 'node:test';
+import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {resizeObject,rotateObject,verticalObject,MIN_OBJECT_SIZE,MAX_OBJECT_SIZE} from '../dist/object-transform.mjs';
-import {getProduct,createFurniture,furniturePatch,footprint,collisions} from '../dist/furniture.mjs';
-import {blank,validateProject} from '../dist/model.mjs';
+import {resizeObject,rotateObject,verticalObject,MIN_OBJECT_SIZE,MAX_OBJECT_SIZE} from '../src/object-transform.mjs';
+import {getProduct,createFurniture,furniturePatch,footprint,collisions} from '../src/furniture.mjs';
+import {blank,validateProject} from '../src/model.mjs';
 const obj={...createFurniture(getProduct('bed-double'),1000,2000,'f'),rotation:0};
 test('resize anchored local corner and 10 mm increments',()=>{
  const next={...obj,...resizeObject(obj,127,253,{a:1,b:1,step:10})};
@@ -41,3 +41,4 @@ test('resized furniture validates in persisted projects and updates footprints a
  l.furniture[0]=changed;assert.ok(collisions(l,changed).includes('furniture'));
  const restored=validateProject(JSON.parse(JSON.stringify(p)));assert.deepEqual(restored.levels[0].furniture[0],changed);
 });
+

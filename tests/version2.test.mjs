@@ -1,12 +1,12 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {getProduct,createFurniture,collisions} from '../dist/furniture.mjs';
-import {walkWorld,walkSpawn,walkClear,walkMove,walkDelta} from '../dist/walkthrough.mjs';
-import {moduleProducts,adjacentModule,modularSnap,extendModule,countertopForRun} from '../dist/modular.mjs';
-import {createVariation,relatedVariations} from '../dist/variations.mjs';
-import {exposedBoxFaces} from '../dist/surfaces.mjs';
-import {skirtingFaces} from '../dist/render-detail.mjs';
+import * as M from '../src/model.mjs';
+import {getProduct,createFurniture,collisions} from '../src/furniture.mjs';
+import {walkWorld,walkSpawn,walkClear,walkMove,walkDelta} from '../src/walkthrough.mjs';
+import {moduleProducts,adjacentModule,modularSnap,extendModule,countertopForRun} from '../src/modular.mjs';
+import {createVariation,relatedVariations} from '../src/variations.mjs';
+import {exposedBoxFaces} from '../src/surfaces.mjs';
+import {skirtingFaces} from '../src/render-detail.mjs';
 const product=(id,x=0,y=0,key='a')=>createFurniture(getProduct(id),x,y,key);
 const room=()=>{const p=M.blank(),l=p.levels[0],point=(x,y)=>({x,y});l.walls=[M.wall(point(0,0),point(6000,0)),M.wall(point(6000,0),point(6000,4000)),M.wall(point(6000,4000),point(0,4000)),M.wall(point(0,4000),point(0,0)),M.wall(point(3000,0),point(3000,4000))];return l;};
 test('walkthrough spawns clear and cannot tunnel through walls; passes a floor-level opening',()=>{
@@ -46,3 +46,4 @@ test('skirting lies just above the floor on exposed wall faces, not across openi
  assert.equal(trim.length,2);for(const f of trim)for(const v of f.vertices){assert.ok(v.position[1]+box.y<=72.0001);assert.ok(Math.abs(v.position[2])===78);}
  assert.equal(skirtingFaces({...box,y:2000,height:300},faces).length,0);
 });
+

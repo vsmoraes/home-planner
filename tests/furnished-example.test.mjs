@@ -1,9 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import * as I from '../dist/interior.mjs';
-import * as F from '../dist/furniture.mjs';
-import {sceneGeometry} from '../dist/geometry3d.mjs';
+import * as M from '../src/model.mjs';
+import * as I from '../src/interior.mjs';
+import * as F from '../src/furniture.mjs';
+import {sceneGeometry} from '../src/geometry3d.mjs';
 import {readFileSync} from 'node:fs';
 
 const expected={
@@ -61,7 +61,7 @@ test('new sample projects have independent identities and are used by Load examp
  assert.notEqual(a.id,b.id);assert.notEqual(a.levels[0].walls[0].id,b.levels[0].walls[0].id);
  assert.notEqual(a.levels[0].furniture[0].id,b.levels[0].furniture[0].id);
  a.levels[0].furniture[0].x+=100;assert.notEqual(a.levels[0].furniture[0].x,b.levels[0].furniture[0].x);
- const app=readFileSync(new URL('../dist/app.mjs',import.meta.url),'utf8');
+ const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8');
  assert.match(app,/project=useExample\?M\.furnishedSample\(\):M\.blank\(\)/);
  assert.match(app,/stored\?M\.validateProject\(JSON\.parse\(stored\)\):M\.furnishedSample\(\)/);
 });
@@ -74,3 +74,4 @@ test('wall-backed furnishings in the example make exact rear contact with an inn
   assert.ok(l.walls.some(w=>back.every(pt=>Math.abs(M.projectPoint(w,pt).distance-w.thickness/2)<.001)), f.product+' has a rear gap');
  }
 });
+

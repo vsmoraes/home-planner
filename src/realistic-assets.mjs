@@ -1,6 +1,6 @@
 import {REALISTIC_ASSETS} from './asset-manifest.mjs';
 import {MATERIAL_PROFILES} from './furniture-visuals.mjs';
-const local=file=>new URL('./assets/'+file,import.meta.url).href;
+const local=file=>new URL('./assets/'+file,document.baseURI).href;
 export const assetFor=id=>REALISTIC_ASSETS.models[id]||null;
 export const assetPreview=id=>assetFor(id)?.preview?'./assets/'+assetFor(id).preview:null;
 export function qualityProfile({coarse=false,memory=8,cores=8,dpr=1}={}){
@@ -90,3 +90,4 @@ export function createDetailLibrary(T,{quality,onReady}={}){
  }
  return {apply,ready:()=>Promise.all([...cache.values()]),dispose(){stopped=true;for(const p of cache.values())p.then(m=>Object.values(m).forEach(t=>t?.dispose()));cache.clear();}};
 }
+
