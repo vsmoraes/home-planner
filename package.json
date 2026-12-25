@@ -11,7 +11,7 @@
     "prepare:catalog": "node --import tsx scripts/prepare-catalog.mjs",
     "build": "npm run typecheck && npm run prepare:assets && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "typecheck": "tsc --noEmit",
+    "typecheck": "npm run prepare:vendor && tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,mts,json,yml,yaml,md}\"",
     "format:check": "prettier --check \"**/*.{ts,mts,json,yml,yaml,md}\"",

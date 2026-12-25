@@ -8,7 +8,7 @@ export function photoProfile({ coarse = false, memory = 8, cores = 8 } = {}) {
   const low = coarse && (memory <= 3 || cores <= 4);
   return low
     ? {
-        name: 'economy',
+        name: 'economy' as const,
         maxEdge: 960,
         samples: 4,
         shadow: 512,
@@ -18,7 +18,7 @@ export function photoProfile({ coarse = false, memory = 8, cores = 8 } = {}) {
       }
     : coarse
       ? {
-          name: 'mobile',
+          name: 'mobile' as const,
           maxEdge: 1600,
           samples: 8,
           shadow: 1024,
@@ -27,7 +27,7 @@ export function photoProfile({ coarse = false, memory = 8, cores = 8 } = {}) {
           physical: true,
         }
       : {
-          name: 'desktop',
+          name: 'desktop' as const,
           maxEdge: 2560,
           samples: 16,
           shadow: 2048,

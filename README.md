@@ -54,7 +54,8 @@ dist/           Generated deployment output (not committed)
 
 - [x] Establish the immutable v2.0.0 rollback checkpoint.
 - [x] Introduce Vite, strict TypeScript for core geometry, domain, walkthrough and photo camera modules, and Vitest.
-- [ ] Complete strict typing of editor, project state, import/export, scene and Photo Studio modules; remove the JavaScript migration bridge.
+- [x] Migrate canonical project state, furniture, materials, dimensions and Photo Studio to strict TypeScript.
+- [ ] Migrate the remaining editor, design and interactive 3D controllers; remove the JavaScript migration bridge.
 - [ ] Verify desktop/mobile browser and GPU regressions against the stable release; expand coverage with measured baselines.
 - [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.
 - [ ] Separate domain, persistence, rendering and UI responsibilities into feature boundaries after compatibility tests are established.

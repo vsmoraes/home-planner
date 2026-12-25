@@ -42,11 +42,14 @@ test('coordinate, angular and texture pattern ranges accommodate imported values
 });
 
 test('pointer input updates once per frame and one history boundary per gesture',()=>{
- const old={document:globalThis.document,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
+ const old={Element:globalThis.Element,HTMLInputElement:globalThis.HTMLInputElement,document:globalThis.document,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
  const listeners=new Map(),docListeners=new Map(),frames=new Map();let seq=0,starts=0,ends=0,committed=[],renders=0;
  const root={addEventListener:(name,fn)=>listeners.set(name,fn)};
- const field={value:'',dataset:{},dispatchEvent(){committed.push({value:this.value,canonical:Number(this.dataset.sliderCanonical)});}};
- const el={value:'200',min:'0',max:'1000',dataset:{rangeFor:'width',quantum:'50',angle:'false'},closest(){return this;}};
+ class FakeElement {}
+ class FakeInput extends FakeElement {}
+ globalThis.Element=FakeElement;globalThis.HTMLInputElement=FakeInput;
+ const field=Object.assign(new FakeInput(),{value:'',dataset:{},dispatchEvent(){committed.push({value:this.value,canonical:Number(this.dataset.sliderCanonical)});}});
+ const el=Object.assign(new FakeInput(),{value:'200',min:'0',max:'1000',dataset:{rangeFor:'width',quantum:'50',angle:'false'},closest(){return this;}});
  globalThis.document={getElementById:()=>field,addEventListener:(name,fn)=>docListeners.set(name,fn)};
  globalThis.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq;};globalThis.cancelAnimationFrame=id=>frames.delete(id);
  try{

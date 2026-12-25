@@ -17,9 +17,9 @@ test('ray tracing quality and memory adapt to GPU/device profile',()=>{
 test('photo tracer is isolated from the editor and exports only traced output',()=>{
  const read=p=>readFileSync(new URL(p.endsWith('.html')?'../'+p:'../src/'+p,import.meta.url),'utf8');
  for(const path of ['index.html','app.mjs','view3d.mjs'])assert.doesNotMatch(read(path),/photo-ray\.mjs|photo-pathtracer\.js/);
- assert.match(read('photo-ray.mjs'),/new PathTracingRenderer/);
- assert.match(read('photo.mjs'),/await import\('\.\/photo-ray\.mjs'\)/);
- assert.match(read('photo.mjs'),/ray\.draw\(true\);ctx\.drawImage/);
- assert.match(read('photo-denoise.mjs'),/normalW\*depthW\*colorW/);
+ assert.match(read('photo-ray.mts'),/new PathTracingRenderer/);
+ assert.match(read('photo.mts'),/await import\('\.\/photo-ray\.mjs'\)/);
+ assert.match(read('photo.mts'),/ray\.draw\(true\);\s*ctx\.drawImage/);
+ assert.match(read('photo-denoise.mts'),/normalW\*depthW\*colorW/);
 });
 
