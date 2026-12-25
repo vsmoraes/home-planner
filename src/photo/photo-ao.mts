@@ -10,16 +10,16 @@ export async function makePhotoAO(
   if (!renderer.capabilities.isWebGL2 || !renderer.extensions.has('EXT_color_buffer_float'))
     return null;
   const [{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }] = await Promise.all([
-    import('./vendor/postprocessing/EffectComposer.js') as Promise<
+    import('../vendor/postprocessing/EffectComposer.js') as Promise<
       Pick<typeof import('three/examples/jsm/postprocessing/EffectComposer.js'), 'EffectComposer'>
     >,
-    import('./vendor/postprocessing/RenderPass.js') as Promise<
+    import('../vendor/postprocessing/RenderPass.js') as Promise<
       Pick<typeof import('three/examples/jsm/postprocessing/RenderPass.js'), 'RenderPass'>
     >,
-    import('./vendor/postprocessing/GTAOPass.js') as Promise<
+    import('../vendor/postprocessing/GTAOPass.js') as Promise<
       Pick<typeof import('three/examples/jsm/postprocessing/GTAOPass.js'), 'GTAOPass'>
     >,
-    import('./vendor/postprocessing/OutputPass.js') as Promise<
+    import('../vendor/postprocessing/OutputPass.js') as Promise<
       Pick<typeof import('three/examples/jsm/postprocessing/OutputPass.js'), 'OutputPass'>
     >,
   ]);

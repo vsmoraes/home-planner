@@ -1,7 +1,7 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalizeAppearance,resolveAppearance,palettes,themeDrawing} from '../src/appearance.mjs';
+import {normalizeAppearance,resolveAppearance,palettes,themeDrawing} from '../src/ui/appearance.mjs';
 test('appearance supports light, dark and automatic system preferences',()=>{
  assert.equal(normalizeAppearance('unexpected'),'system');
  assert.equal(resolveAppearance('system',true),'dark');

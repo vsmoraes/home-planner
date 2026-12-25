@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import {planLayerKeys,geometryMemo,frameScheduler} from '../src/plan-render.mjs';
-import {furnishedSample} from '../src/model.mjs';
+import {planLayerKeys,geometryMemo,frameScheduler} from '../src/ui/plan-render.mjs';
+import {furnishedSample} from '../src/domain/model.mjs';
 
 const settings={scale:.06,appearance:'light',selected:null,unit:'metric',showDimensions:true,tool:'select',grid:250,snap:true};
 test('80-object furnished plan retains layer keys during camera translation and furniture during zoom',()=>{

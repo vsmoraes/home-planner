@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import {t,fold,normalizeLocale,setLocale,getLocale} from '../src/i18n.mjs';
-import {CATALOG,searchCatalog} from '../src/furniture.mjs';
-import {translations} from '../src/translations.mjs';
+import {t,fold,normalizeLocale,setLocale,getLocale} from '../src/i18n/i18n.mjs';
+import {CATALOG,searchCatalog} from '../src/domain/furniture.mjs';
+import {translations} from '../src/i18n/translations.mjs';
 test('every catalog product and category has Spanish and Brazilian Portuguese translations',()=>{
  for(const item of CATALOG)for(const lang of ['es','pt-BR']){
   assert.ok(translations[item.name]?.[lang],item.name);

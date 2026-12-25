@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import {planWallPlacement,snapDrawingEnd,junctionOptions,resizeJunction} from '../src/wall-drawing.mjs';
-import {detectRooms} from '../src/interior.mjs';
-import {clearWallSpan} from '../src/room-measurements.mjs';
+import * as M from '../src/domain/model.mjs';
+import {planWallPlacement,snapDrawingEnd,junctionOptions,resizeJunction} from '../src/domain/wall-drawing.mjs';
+import {detectRooms} from '../src/domain/interior.mjs';
+import {clearWallSpan} from '../src/domain/room-measurements.mjs';
 const p=(x,y)=>({x,y});
 const near=(x,y)=>assert.ok(Math.abs(x-y)<.001,`${x} != ${y}`);
 function add(l,a,dx,dy,length=5000,thickness=150){

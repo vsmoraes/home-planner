@@ -1,4 +1,4 @@
-import type { Segment, RoomWall, CameraDirection } from './domain-types';
+import type { Segment, RoomWall, CameraDirection } from '../domain/domain-types';
 interface Wall extends Segment {
   id: string;
 }

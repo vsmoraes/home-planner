@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import {moveWall,moveRect,moveOpening,wallConnections,moveStep,precisionDelta} from '../src/precision.mjs';
-import {dimensionRange} from '../src/dimensions.mjs';
+import * as M from '../src/domain/model.mjs';
+import {moveWall,moveRect,moveOpening,wallConnections,moveStep,precisionDelta} from '../src/domain/precision.mjs';
+import {dimensionRange} from '../src/ui/dimensions.mjs';
 const p=(x,y)=>({x,y});
 const level=()=>M.blank().levels[0];
 test('drag steps are exactly one hundredth of the active unit independent of magnets',()=>{

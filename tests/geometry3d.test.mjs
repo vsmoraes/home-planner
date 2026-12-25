@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import {wallGeometry,sceneGeometry} from '../src/geometry3d.mjs';
+import * as M from '../src/domain/model.mjs';
+import {wallGeometry,sceneGeometry} from '../src/domain/geometry3d.mjs';
 const close=(a,b)=>assert.ok(Math.abs(a-b)<1e-6,`${a} != ${b}`);
 test('wall solid uses exact millimetre height, thickness and flush centreline ends',()=>{
  const w=M.wall({x:100,y:200},{x:4100,y:200},150,3100);

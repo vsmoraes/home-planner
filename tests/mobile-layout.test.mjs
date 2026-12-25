@@ -1,9 +1,9 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {sheetLevel,nextSheetLevel} from '../src/mobile-layout.mjs';
-import {contactShadowPlan} from '../src/contact-shadows.mjs';
-import {furnishedSample} from '../src/model.mjs';
-import {sceneGeometry} from '../src/geometry3d.mjs';
+import {sheetLevel,nextSheetLevel} from '../src/ui/mobile-layout.mjs';
+import {contactShadowPlan} from '../src/rendering/contact-shadows.mjs';
+import {furnishedSample} from '../src/domain/model.mjs';
+import {sceneGeometry} from '../src/domain/geometry3d.mjs';
 test('drawer detents clamp and move exactly one level per swipe',()=>{
  assert.equal(sheetLevel('invalid'),'compact');assert.equal(nextSheetLevel('collapsed',-1),'collapsed');
  assert.equal(nextSheetLevel('collapsed',1),'compact');assert.equal(nextSheetLevel('compact',1),'expanded');
@@ -17,7 +17,7 @@ test('contact shadow geometry is bounded, non-mutating and ignores suspended dec
  assert.equal(JSON.stringify(level),before);
 });
 test('contact shadow layer builds one reusable mesh without a WebGL renderer',async()=>{
- const THREE=await import('three');const {createContactShadows}=await import('../src/contact-shadows.mjs');
+ const THREE=await import('three');const {createContactShadows}=await import('../src/rendering/contact-shadows.mjs');
  const previous=globalThis.document;let canvases=0;
  const noop=()=>{};globalThis.document={createElement:()=>{canvases++;return {getContext:()=>({scale:noop,translate:noop,beginPath:noop,moveTo:noop,lineTo:noop,stroke:noop,save:noop,restore:noop,rotate:noop,fillRect:noop,createRadialGradient:()=>({addColorStop:noop})})};}};
  try{

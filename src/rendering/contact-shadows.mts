@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import type { Level, Point } from './domain-types';
+import type { Level, Point } from '../domain/domain-types';
 type Origin = { x: number; z: number };
 type Bounds = Point & { width: number; height: number };
 // A single CPU-baked contact-shadow texture, not a render pass or shadow map.

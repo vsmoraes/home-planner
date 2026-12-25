@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import type { WallFinish } from './domain-types';
+import type { WallFinish } from '../domain/domain-types';
 /** Deterministic locally generated textures. No remote images, GPU render
  * passes, environment maps or normal-map allocations in the live editor. */
 export function materialCanvas(finish: WallFinish, { size = 256 } = {}) {

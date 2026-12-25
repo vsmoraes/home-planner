@@ -1,8 +1,8 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {cutawayWalls,hiddenWalls} from '../src/cutaway.mjs';
-import {detectRooms} from '../src/interior.mjs';
-import {planGesture} from '../src/interactions.mjs';
+import {cutawayWalls,hiddenWalls} from '../src/rendering/cutaway.mjs';
+import {detectRooms} from '../src/domain/interior.mjs';
+import {planGesture} from '../src/ui/interactions.mjs';
 import {readFileSync} from 'node:fs';
 const w=(id,ax,az,bx,bz)=>({id,a:{x:ax,y:az},b:{x:bx,y:bz}});
 const walls=[w('north',0,0,4000,0),w('east',4000,0,4000,4000),w('south',4000,4000,0,4000),w('west',0,4000,0,0)];

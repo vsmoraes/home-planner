@@ -1,19 +1,19 @@
-import {PHOTO_SESSION} from './photo-core.mjs';
-import {createVariation,relatedVariations,variationRoot} from './variations.mjs';
-import {installLocalization,t,getLocale,originalText} from './i18n.mjs';
-import {bindSheetGrip,installMobileLayout,sheetLevel} from './mobile-layout.mjs';
-import {appearanceKey,normalizeAppearance,resolveAppearance,palettes,themeDrawing} from './appearance.mjs';
-import {planWallPlacement,snapDrawingEnd,junctionOptions,resizeJunction} from './wall-drawing.mjs';
-import {detectRooms} from './interior.mjs';
-import {clearWallSpan,snapMeasurement} from './room-measurements.mjs';
-import {moveWall,moveRect,moveOpening,precisionDelta,wallConnections,movePoint} from './precision.mjs';
-import {snapWallPoint,wallPlacementError,wallFootprints,wallPolygon} from './wall-junctions.mjs';
-import {planGesture,previewEndpoints} from './interactions.mjs';
-import {footprint} from './furniture.mjs';
-import {sliderMarkup,patchProperties,bindSliders} from './dimensions.mjs';
-import * as M from './model.mjs';
+import {PHOTO_SESSION} from './photo/photo-core.mjs';
+import {createVariation,relatedVariations,variationRoot} from './domain/variations.mjs';
+import {installLocalization,t,getLocale,originalText} from './i18n/i18n.mjs';
+import {bindSheetGrip,installMobileLayout,sheetLevel} from './ui/mobile-layout.mjs';
+import {appearanceKey,normalizeAppearance,resolveAppearance,palettes,themeDrawing} from './ui/appearance.mjs';
+import {planWallPlacement,snapDrawingEnd,junctionOptions,resizeJunction} from './domain/wall-drawing.mjs';
+import {detectRooms} from './domain/interior.mjs';
+import {clearWallSpan,snapMeasurement} from './domain/room-measurements.mjs';
+import {moveWall,moveRect,moveOpening,precisionDelta,wallConnections,movePoint} from './domain/precision.mjs';
+import {snapWallPoint,wallPlacementError,wallFootprints,wallPolygon} from './domain/wall-junctions.mjs';
+import {planGesture,previewEndpoints} from './ui/interactions.mjs';
+import {footprint} from './domain/furniture.mjs';
+import {sliderMarkup,patchProperties,bindSliders} from './ui/dimensions.mjs';
+import * as M from './domain/model.mjs';
 import {createDesign} from './design.mjs';
-import {planLayerKeys,geometryMemo,frameScheduler} from './plan-render.mjs';
+import {planLayerKeys,geometryMemo,frameScheduler} from './ui/plan-render.mjs';
 const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)], svg=$('#plan'), storageKey='custom-home.project.v1', catalogKey='custom-home.catalog.v1';
 const icons={
  vertical:'<path d="M12 3v18M8 7l4-4 4 4m-8 10 4 4 4-4"/>',lock:'<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',

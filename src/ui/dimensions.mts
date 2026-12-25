@@ -1,4 +1,4 @@
-import type { Level, PlanElement, Unit } from './domain-types';
+import type { Level, PlanElement, Unit } from '../domain/domain-types';
 interface SliderRange {
   min: number;
   max: number;
@@ -25,10 +25,10 @@ interface BindingOptions {
   unit: () => Unit;
   render: () => void;
 }
-import { MIN_OBJECT_SIZE, MAX_OBJECT_SIZE } from './object-transform.mjs';
-import { clearWallSpan } from './room-measurements.mjs';
-import { wallConnections, openingBounds, columnContacts } from './precision.mjs';
-import * as M from './model.mjs';
+import { MIN_OBJECT_SIZE, MAX_OBJECT_SIZE } from '../rendering/object-transform.mjs';
+import { clearWallSpan } from '../domain/room-measurements.mjs';
+import { wallConnections, openingBounds, columnContacts } from '../domain/precision.mjs';
+import * as M from '../domain/model.mjs';
 const esc = (v: unknown) =>
   String(v).replace(
     /[&<>"']/g,

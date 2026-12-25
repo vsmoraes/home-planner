@@ -41,7 +41,12 @@ Install browser binaries with `npx playwright install chromium firefox webkit` b
 ## Directory structure
 
 ```text
-src/            Application modules and styles
+src/            App entry points, controllers and styles
+src/domain/     Project model, geometry, precision and furniture catalog
+src/rendering/  Shared Three.js assets, materials and rendering helpers
+src/photo/      Photo Studio scene, camera and path tracing
+src/ui/         DOM, layout, controls and interaction helpers
+src/i18n/       Translations and localization
 public/assets/  Versioned models, textures and other static assets
 scripts/        Asset generation and extended browser diagnostics
 tests/          Unit and browser regression tests
@@ -58,7 +63,8 @@ dist/           Generated deployment output (not committed)
 - [ ] Migrate the remaining editor, design and interactive 3D controllers; remove the JavaScript migration bridge.
 - [ ] Verify desktop/mobile browser and GPU regressions against the stable release; expand coverage with measured baselines.
 - [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.
-- [ ] Separate domain, persistence, rendering and UI responsibilities into feature boundaries after compatibility tests are established.
+- [x] Organize application modules into domain, rendering, Photo Studio, UI and localization directories.
+- [ ] Extract the remaining editor state, persistence and UI controller responsibilities behind typed interfaces.
 - [ ] Review protected-branch and dependency automation settings before enabling automatic merges.
 
 ## Project compatibility

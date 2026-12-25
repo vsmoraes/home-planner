@@ -16,8 +16,8 @@ interface FurnitureLevel {
   furniture?: Furniture[];
 }
 type CatalogRow = [string, string, string, string, number, number, number, string, string, number?];
-import { fold, searchTerms } from './i18n.mjs';
-import { MIN_OBJECT_SIZE, MAX_OBJECT_SIZE } from './object-transform.mjs';
+import { fold, searchTerms } from '../i18n/i18n.mjs';
+import { MIN_OBJECT_SIZE, MAX_OBJECT_SIZE } from '../rendering/object-transform.mjs';
 /** Original parametric furniture catalog, dimensions in millimetres. No brand assets. */
 const rows: CatalogRow[] = [
   ['bed-single', 'Single bed', 'Bedroom', 'bed', 1000, 2050, 950, '#d7c6ab', 'wood'],

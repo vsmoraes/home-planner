@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import {dimensionRange,normalizeSlider,sliderMarkup,bindSliders} from '../src/dimensions.mjs';
+import * as M from '../src/domain/model.mjs';
+import {dimensionRange,normalizeSlider,sliderMarkup,bindSliders} from '../src/ui/dimensions.mjs';
 test('opening sliders stay within wall and neighbouring openings; arches retain geometry',()=>{
  const l=M.blank().levels[0],w=M.wall({x:0,y:0},{x:6000,y:0},150,2700);l.walls.push(w);
  const o={...M.createOpening(w,'cutout',2500,1000),height:1000,sill:600,shape:'arch'};

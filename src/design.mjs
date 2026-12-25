@@ -1,13 +1,13 @@
-import {moduleFamily,moduleProducts,extendModule,countertopForRun} from './modular.mjs';
-import {getLocale,originalText} from './i18n.mjs';
-import {groupIds,toggleIds,selectedFurniture,translationPatches,rotationPatches,alignmentPatches,roomContains,planarBounds} from './precision-design.mjs';
-import {bindSheetGrip,sheetLevel} from './mobile-layout.mjs';
-import * as F from './furniture.mjs';
-import {furnitureThumbnail} from './furniture-view.mjs';
-import {sliderMarkup,patchProperties} from './dimensions.mjs';
-import * as M from './model.mjs';
-import * as I from './interior.mjs';
-import {materialCanvas} from './textures.mjs';
+import {moduleFamily,moduleProducts,extendModule,countertopForRun} from './domain/modular.mjs';
+import {getLocale,originalText} from './i18n/i18n.mjs';
+import {groupIds,toggleIds,selectedFurniture,translationPatches,rotationPatches,alignmentPatches,roomContains,planarBounds} from './domain/precision-design.mjs';
+import {bindSheetGrip,sheetLevel} from './ui/mobile-layout.mjs';
+import * as F from './domain/furniture.mjs';
+import {furnitureThumbnail} from './rendering/furniture-view.mjs';
+import {sliderMarkup,patchProperties} from './ui/dimensions.mjs';
+import * as M from './domain/model.mjs';
+import * as I from './domain/interior.mjs';
+import {materialCanvas} from './rendering/textures.mjs';
 const COLORS=['#f5f2e9','#e9e6db','#ded6c7','#c7b7a3','#b5b4ae','#9da991','#658471','#829fb6','#49677c','#bf8e78','#9b6656','#434343'];
 /** Contextual 3D inspector; each completed change is one undoable project mutation. */
 export function createDesign({level,unit,mutate,viewer,toast,projectProperties,updateProjectField,updateProjectToggle,grid,snap}){
@@ -301,3 +301,4 @@ export function createDesign({level,unit,mutate,viewer,toast,projectProperties,u
   function dismiss(){if(precisionOpen){setPrecision(false);return;}if(catalogOpen){catalogOpen=false;renderCatalog();$('#furniture-catalog').focus();return;}if(panel.classList.contains('open')){close();render();$('#three-properties').focus();return;}if(selection)clearSelection();else if(roomFocusId)focusRoom('');else reset();}
   return {render,pick,close,reset,dismiss,editElevation,showProperties,moveFurniture,transformFurniture,keyboard};
 }
+

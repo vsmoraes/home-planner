@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import * as I from '../src/interior.mjs';
-import * as F from '../src/furniture.mjs';
-import {sceneGeometry} from '../src/geometry3d.mjs';
+import * as M from '../src/domain/model.mjs';
+import * as I from '../src/domain/interior.mjs';
+import * as F from '../src/domain/furniture.mjs';
+import {sceneGeometry} from '../src/domain/geometry3d.mjs';
 import {readFileSync} from 'node:fs';
 
 const expected={

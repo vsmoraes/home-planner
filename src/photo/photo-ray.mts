@@ -6,8 +6,8 @@ import type {
 } from 'three-gpu-pathtracer';
 import type { DeviceProfile } from './photo-ray-budget.mjs';
 import type { PhotoScene } from './photo-scene.mjs';
-import { isMesh, isTexture } from './renderer-types';
-import * as vendor from './vendor/photo-pathtracer.js';
+import { isMesh, isTexture } from '../rendering/renderer-types';
+import * as vendor from '../vendor/photo-pathtracer.js';
 // The pinned path tracer exposes an internal renderer not covered by its published declarations.
 // Keep this boundary explicit and version-specific; the GPU smoke test exercises this API.
 interface Resource {

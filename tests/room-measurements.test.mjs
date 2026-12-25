@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import {detectRooms} from '../src/interior.mjs';
-import {clearWallSpan,exactClearEndpoint,snapMeasurement} from '../src/room-measurements.mjs';
-import {dimensionRange} from '../src/dimensions.mjs';
+import * as M from '../src/domain/model.mjs';
+import {detectRooms} from '../src/domain/interior.mjs';
+import {clearWallSpan,exactClearEndpoint,snapMeasurement} from '../src/domain/room-measurements.mjs';
+import {dimensionRange} from '../src/ui/dimensions.mjs';
 const p=(x,y)=>({x,y});
 const w=(ax,ay,bx,by,t=150)=>M.wall(p(ax,ay),p(bx,by),t);
 function rectangle(width,height,t=150){const l=M.blank().levels[0];l.walls=[w(0,0,width,0,t),w(width,0,width,height,t),w(width,height,0,height,t),w(0,height,0,0,t)];return l;}

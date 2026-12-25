@@ -1,8 +1,8 @@
-import type { Point } from './domain-types';
-import type { WalkLevel } from './walkthrough.mjs';
-import { walkWorld, walkSpawn, walkClear } from './walkthrough.mjs';
-import { sceneGeometry } from './geometry3d.mjs';
-import { containsPoint } from './interior.mjs';
+import type { Point } from '../domain/domain-types';
+import type { WalkLevel } from '../domain/walkthrough.mjs';
+import { walkWorld, walkSpawn, walkClear } from '../domain/walkthrough.mjs';
+import { sceneGeometry } from '../domain/geometry3d.mjs';
+import { containsPoint } from '../domain/interior.mjs';
 export const PHOTO_SESSION = 'home-planner.photo-session.v1';
 export function photoProfile({ coarse = false, memory = 8, cores = 8 } = {}) {
   const low = coarse && (memory <= 3 || cores <= 4);

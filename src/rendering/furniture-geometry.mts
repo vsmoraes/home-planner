@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import type { FurniturePart } from './domain-types';
+import type { FurniturePart } from '../domain/domain-types';
 interface RoleBuffer {
   positions: number[];
   normals: number[];

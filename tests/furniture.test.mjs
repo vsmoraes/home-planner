@@ -1,12 +1,12 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
-import * as M from '../src/model.mjs';
-import * as F from '../src/furniture.mjs';
-import {furnitureLayer} from '../src/furniture-view.mjs';
-import {sceneKey} from '../src/surfaces.mjs';
-import {sceneGeometry} from '../src/geometry3d.mjs';
-import {detectRooms} from '../src/interior.mjs';
+import * as M from '../src/domain/model.mjs';
+import * as F from '../src/domain/furniture.mjs';
+import {furnitureLayer} from '../src/rendering/furniture-view.mjs';
+import {sceneKey} from '../src/rendering/surfaces.mjs';
+import {sceneGeometry} from '../src/domain/geometry3d.mjs';
+import {detectRooms} from '../src/domain/interior.mjs';
 const make=(id,x=0,y=0,key='f')=>F.createFurniture(F.getProduct(id),x,y,key);
 test('99 catalog items cover nine categories, searchable and distinct original models within editable bounds',()=>{
  assert.equal(F.CATALOG.length,99);assert.equal(F.CATEGORIES.length,9);assert.equal(new Set(F.CATALOG.map(p=>p.id)).size,99);

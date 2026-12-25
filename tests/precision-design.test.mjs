@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import * as F from '../src/furniture.mjs';
-import {groupIds,toggleIds,translationPatches,rotationPatches,alignmentPatches,clearanceGuides,precisionMove,surfaceMount,roomContains} from '../src/precision-design.mjs';
+import * as M from '../src/domain/model.mjs';
+import * as F from '../src/domain/furniture.mjs';
+import {groupIds,toggleIds,translationPatches,rotationPatches,alignmentPatches,clearanceGuides,precisionMove,surfaceMount,roomContains} from '../src/domain/precision-design.mjs';
 const level=()=>M.blank().levels[0];
 const item=(id,x,y,product='dining-chair')=>F.createFurniture(F.getProduct(product),x,y,id);
 test('clearances measure actual wall face and neighboring furniture in millimeters',()=>{

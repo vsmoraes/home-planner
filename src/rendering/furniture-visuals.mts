@@ -1,10 +1,10 @@
-import type { Product, Furniture } from './domain-types';
+import type { Product, Furniture } from '../domain/domain-types';
 interface MaterialProfile {
   texture?: string;
   roughness: number;
   metalness: number;
 }
-import { furnitureParts, ROLE_COLORS } from './furniture.mjs';
+import { furnitureParts, ROLE_COLORS } from '../domain/furniture.mjs';
 
 // The same product-specific parts feed both the editor and offline previews.
 // Coordinates remain normalized inside the original millimetre envelope.

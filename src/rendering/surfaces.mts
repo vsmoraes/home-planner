@@ -1,4 +1,4 @@
-import type { Box, Level } from './geometry3d.mjs';
+import type { Box, Level } from '../domain/geometry3d.mjs';
 import type { Face } from './render-detail.mjs';
 type Vector = number[];
 interface Plane {

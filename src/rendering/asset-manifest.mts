@@ -1,4 +1,4 @@
-import type { AssetManifest } from './domain-types';
+import type { AssetManifest } from '../domain/domain-types';
 export const REALISTIC_ASSETS: AssetManifest = Object.freeze({
   license: 'CC0-1.0',
   source: 'https://polyhaven.com/license',

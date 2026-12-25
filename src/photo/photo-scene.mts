@@ -1,23 +1,29 @@
 import type * as Three from 'three';
-import type { Level, WallFinish } from './domain-types';
-import type { Box } from './geometry3d.mjs';
-import type { Face } from './render-detail.mjs';
-import type { RenderQuality } from './renderer-types';
-import { isMesh, isStandardMaterial } from './renderer-types';
+import type { Level, WallFinish } from '../domain/domain-types';
+import type { Box } from '../domain/geometry3d.mjs';
+import type { Face } from '../rendering/render-detail.mjs';
+import type { RenderQuality } from '../rendering/renderer-types';
+import { isMesh, isStandardMaterial } from '../rendering/renderer-types';
 export type PhotoMode = 'overview' | 'interior';
 export type PhotoScene = Three.Scene & { environmentIntensity?: number };
-import { sceneGeometry } from './geometry3d.mjs';
-import { bounds } from './model.mjs';
-import { exposedBoxFaces } from './surfaces.mjs';
-import { detectRooms, wallFinish, floorFinish, columnFinish, containsPoint } from './interior.mjs';
-import { cutawayWalls, hiddenWalls } from './cutaway.mjs';
-import { skirtingFaces } from './render-detail.mjs';
-import { materialTexture } from './textures.mjs';
-import { createAssetLibrary, createDetailLibrary } from './realistic-assets.mjs';
-import { furnitureLayer } from './furniture-view.mjs';
-import { createContactShadows } from './contact-shadows.mjs';
-import { REALISTIC_ASSETS } from './asset-manifest.mjs';
-import { getProduct } from './furniture.mjs';
+import { sceneGeometry } from '../domain/geometry3d.mjs';
+import { bounds } from '../domain/model.mjs';
+import { exposedBoxFaces } from '../rendering/surfaces.mjs';
+import {
+  detectRooms,
+  wallFinish,
+  floorFinish,
+  columnFinish,
+  containsPoint,
+} from '../domain/interior.mjs';
+import { cutawayWalls, hiddenWalls } from '../rendering/cutaway.mjs';
+import { skirtingFaces } from '../rendering/render-detail.mjs';
+import { materialTexture } from '../rendering/textures.mjs';
+import { createAssetLibrary, createDetailLibrary } from '../rendering/realistic-assets.mjs';
+import { furnitureLayer } from '../rendering/furniture-view.mjs';
+import { createContactShadows } from '../rendering/contact-shadows.mjs';
+import { REALISTIC_ASSETS } from '../rendering/asset-manifest.mjs';
+import { getProduct } from '../domain/furniture.mjs';
 /** Independent photographic scene. Uses canonical exposed faces and exactly the same asset envelopes as the editor. */
 export function createPhotoScene(
   T: typeof Three,
@@ -291,7 +297,7 @@ export function createPhotoScene(
   }
   // Local HDR only. Failure leaves a functional daylight setup.
   const hdrReady = (
-    import('./vendor/loaders/RGBELoader.js') as Promise<
+    import('../vendor/loaders/RGBELoader.js') as Promise<
       Pick<typeof import('three/examples/jsm/loaders/RGBELoader.js'), 'RGBELoader'>
     >
   )

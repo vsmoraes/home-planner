@@ -1,7 +1,7 @@
 import * as T from 'three';
 import {GLTFLoader} from '../../src/vendor/loaders/GLTFLoader.js';
 import {objects,boxes,camera,target,measure} from './scene.mjs';
-import {normalizeAsset} from '../../src/realistic-assets.mjs';
+import {normalizeAsset} from '../../src/rendering/realistic-assets.mjs';
 const canvas=document.querySelector('canvas'),r=new T.WebGLRenderer({canvas,antialias:true});r.setSize(800,600);r.shadowMap.enabled=true;r.shadowMap.type=T.PCFSoftShadowMap;r.toneMapping=T.ACESFilmicToneMapping;
 const s=new T.Scene();s.background=new T.Color('#eee9df');const c=new T.PerspectiveCamera(42,4/3,.1,100);c.position.set(...camera);c.lookAt(...target);
 s.add(new T.HemisphereLight(0xfff8ee,0x92816f,1.35));const sun=new T.DirectionalLight(0xfff1db,2.25);sun.position.set(5,9,7);sun.castShadow=true;sun.shadow.mapSize.set(1024,1024);s.add(sun);

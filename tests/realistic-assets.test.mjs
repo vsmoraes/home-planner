@@ -2,9 +2,9 @@ import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 import * as T from 'three';
-import {assetFor,assetPreview,qualityProfile,normalizeAsset,createAssetLibrary} from '../src/realistic-assets.mjs';
-import {REALISTIC_ASSETS} from '../src/asset-manifest.mjs';
-import {getProduct,createFurniture} from '../src/furniture.mjs';
+import {assetFor,assetPreview,qualityProfile,normalizeAsset,createAssetLibrary} from '../src/rendering/realistic-assets.mjs';
+import {REALISTIC_ASSETS} from '../src/rendering/asset-manifest.mjs';
+import {getProduct,createFurniture} from '../src/domain/furniture.mjs';
 test('all mapped catalog IDs and local GLB files are valid and self-contained',async()=>{
  assert.ok(Object.keys(REALISTIC_ASSETS.models).length>=15);
  for(const [id,spec] of Object.entries(REALISTIC_ASSETS.models)){

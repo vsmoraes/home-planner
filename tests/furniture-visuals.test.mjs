@@ -1,11 +1,11 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as T from 'three';
-import {CATALOG,createFurniture,getProduct,furnitureParts,searchCatalog} from '../src/furniture.mjs';
-import {visualParts,furnitureFinish} from '../src/furniture-visuals.mjs';
-import {createFurnitureGeometries,mergePartGeometries} from '../src/furniture-geometry.mjs';
-import {furnitureLayer} from '../src/furniture-view.mjs';
-import {furnishedSample,validateProject} from '../src/model.mjs';
+import {CATALOG,createFurniture,getProduct,furnitureParts,searchCatalog} from '../src/domain/furniture.mjs';
+import {visualParts,furnitureFinish} from '../src/rendering/furniture-visuals.mjs';
+import {createFurnitureGeometries,mergePartGeometries} from '../src/rendering/furniture-geometry.mjs';
+import {furnitureLayer} from '../src/rendering/furniture-view.mjs';
+import {furnishedSample,validateProject} from '../src/domain/model.mjs';
 const eps=1e-5;
 test('every refined product is finite, uses existing primitives and stays inside its saved footprint',()=>{
  const geos=createFurnitureGeometries(T);

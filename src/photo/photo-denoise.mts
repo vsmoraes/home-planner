@@ -1,6 +1,6 @@
 import type * as Three from 'three';
-import { isMesh } from './renderer-types';
-import { FullScreenQuad } from './vendor/postprocessing/Pass.js';
+import { isMesh } from '../rendering/renderer-types';
+import { FullScreenQuad } from '../vendor/postprocessing/Pass.js';
 /** Geometry-guided a-trous denoising in linear HDR, before tone mapping.
  * Progressive, bounded passes preserve silhouettes using depth and surface normals. */
 export function createPhotoDenoiser(

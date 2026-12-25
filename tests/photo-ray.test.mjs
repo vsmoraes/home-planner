@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {geometryBudget,rayBudget} from '../src/photo-ray-budget.mjs';
+import {geometryBudget,rayBudget} from '../src/photo/photo-ray-budget.mjs';
 test('ray tracing quality and memory adapt to GPU/device profile',()=>{
  const d=rayBudget({name:'desktop'}),m=rayBudget({name:'mobile'}),e=rayBudget({name:'economy'});
  assert.ok(d.maxEdge>m.maxEdge&&m.maxEdge>e.maxEdge);assert.ok(d.samples.fine>d.samples.balanced&&d.samples.balanced>d.samples.draft);
@@ -17,9 +17,9 @@ test('ray tracing quality and memory adapt to GPU/device profile',()=>{
 test('photo tracer is isolated from the editor and exports only traced output',()=>{
  const read=p=>readFileSync(new URL(p.endsWith('.html')?'../'+p:'../src/'+p,import.meta.url),'utf8');
  for(const path of ['index.html','app.mjs','view3d.mjs'])assert.doesNotMatch(read(path),/photo-ray\.mjs|photo-pathtracer\.js/);
- assert.match(read('photo-ray.mts'),/new PathTracingRenderer/);
- assert.match(read('photo.mts'),/await import\('\.\/photo-ray\.mjs'\)/);
+ assert.match(read('photo/photo-ray.mts'),/new PathTracingRenderer/);
+ assert.match(read('photo.mts'),/await import\('\.\/photo\/photo-ray\.mjs'\)/);
  assert.match(read('photo.mts'),/ray\.draw\(true\);\s*ctx\.drawImage/);
- assert.match(read('photo-denoise.mts'),/normalW\*depthW\*colorW/);
+ assert.match(read('photo/photo-denoise.mts'),/normalW\*depthW\*colorW/);
 });
 

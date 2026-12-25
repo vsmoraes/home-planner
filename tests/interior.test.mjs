@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import * as I from '../src/interior.mjs';
-import {wallGeometry,sceneGeometry} from '../src/geometry3d.mjs';
+import * as M from '../src/domain/model.mjs';
+import * as I from '../src/domain/interior.mjs';
+import {wallGeometry,sceneGeometry} from '../src/domain/geometry3d.mjs';
 const roomWalls=(x=0,y=0,w=6000,h=4000)=>[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
 test('room recognition splits T junctions, sample has five named rooms',()=>{
  const l=M.sample().levels[0],rs=I.detectRooms(l);

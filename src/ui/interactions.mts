@@ -1,4 +1,4 @@
-import type { EntityRef, Point } from './domain-types';
+import type { EntityRef, Point } from '../domain/domain-types';
 /** Shared gesture rules. Selection is a precondition, not a side effect of movement. */
 export function canDragSelection(selection: EntityRef | null, hit: EntityRef | null) {
   return (

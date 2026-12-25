@@ -1,8 +1,8 @@
 import type * as Three from 'three';
 import type { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
-import type { Project } from './domain-types';
-import type { PhotoMode } from './photo-scene.mjs';
-import type { makeRayPhoto } from './photo-ray.mjs';
+import type { Project } from './domain/domain-types';
+import type { PhotoMode } from './photo/photo-scene.mjs';
+import type { makeRayPhoto } from './photo/photo-ray.mjs';
 interface PhotoSession {
   projectId: string;
   camera: unknown;
@@ -47,8 +47,8 @@ function readSession(value: unknown): PhotoSession {
 function walking(camera: unknown) {
   return !!camera && typeof camera === 'object' && 'walking' in camera && Boolean(camera.walking);
 }
-import { rayBudget } from './photo-ray-budget.mjs';
-import { validateProject } from './model.mjs';
+import { rayBudget } from './photo/photo-ray-budget.mjs';
+import { validateProject } from './domain/model.mjs';
 import {
   PHOTO_SESSION,
   photoProfile,
@@ -56,9 +56,9 @@ import {
   photoCamera,
   safePhotoFilename,
   validCamera,
-} from './photo-core.mjs';
-import { localizeTree, t, getLocale } from './i18n.mjs';
-import { createPhotoScene } from './photo-scene.mjs';
+} from './photo/photo-core.mjs';
+import { localizeTree, t, getLocale } from './i18n/i18n.mjs';
+import { createPhotoScene } from './photo/photo-scene.mjs';
 const stage = $('#photo-stage'),
   result = $('#photo-result'),
   status = $('#photo-status'),
@@ -288,7 +288,7 @@ async function renderPhoto() {
     progress.max = goal;
     progress.value = 0;
     say('Preparing ray-traced scene…');
-    const { makeRayPhoto } = await import('./photo-ray.mjs');
+    const { makeRayPhoto } = await import('./photo/photo-ray.mjs');
     await nextFrame();
     if (cancelled || closed || contextLost) return;
     const roomId = $('#photo-shot').value.startsWith('room:')

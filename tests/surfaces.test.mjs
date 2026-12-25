@@ -1,8 +1,8 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import {sceneGeometry} from '../src/geometry3d.mjs';
-import {exposedBoxFaces,sceneKey,clipRange} from '../src/surfaces.mjs';
+import * as M from '../src/domain/model.mjs';
+import {sceneGeometry} from '../src/domain/geometry3d.mjs';
+import {exposedBoxFaces,sceneKey,clipRange} from '../src/rendering/surfaces.mjs';
 const box=(x,z,width,depth,rotation=0)=>({kind:'wall',x,y:50,z,width,height:100,depth,rotation});
 const area=face=>{
  const p=face.vertices.map(v=>v.position),a=p[0];let total=0;

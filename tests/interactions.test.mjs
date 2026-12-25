@@ -1,6 +1,6 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import {canDragSelection,planGesture,previewEndpoints} from '../src/interactions.mjs';
+import {canDragSelection,planGesture,previewEndpoints} from '../src/ui/interactions.mjs';
 import {readFileSync} from 'node:fs';
 
 test('movement requires matching prior selection; unselected objects cannot move',()=>{

@@ -1,4 +1,4 @@
-import type { Point } from './domain-types';
+import type { Point } from '../domain/domain-types';
 interface Size {
   width: number;
   depth: number;

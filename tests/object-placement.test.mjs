@@ -1,9 +1,9 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../src/model.mjs';
-import * as F from '../src/furniture.mjs';
-import {detectRooms} from '../src/interior.mjs';
-import {objectFocusDistance} from '../src/object-transform.mjs';
+import * as M from '../src/domain/model.mjs';
+import * as F from '../src/domain/furniture.mjs';
+import {detectRooms} from '../src/domain/interior.mjs';
+import {objectFocusDistance} from '../src/rendering/object-transform.mjs';
 const make=(id,x,y,key)=>F.createFurniture(F.getProduct(id),x,y,key);
 const insert=(l,id,anchor,grid=0)=>{
  const p=F.getProduct(id),pos=F.findPlacement(l,p,detectRooms(l),anchor,grid,{nearView:true});

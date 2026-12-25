@@ -1,4 +1,4 @@
-import type { Box } from './geometry3d.mjs';
+import type { Box } from '../domain/geometry3d.mjs';
 export interface FaceVertex {
   position: number[];
   uv: number[];

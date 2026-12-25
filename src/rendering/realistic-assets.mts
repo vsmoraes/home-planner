@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import type { Product, Furniture, ModelAsset } from './domain-types';
+import type { Product, Furniture, ModelAsset } from '../domain/domain-types';
 import { isMesh, isTexture, isStandardMaterial } from './renderer-types';
 import type { RenderQuality } from './renderer-types';
 interface AssetEntry {
@@ -117,7 +117,7 @@ export function createAssetLibrary(
     | undefined;
   const loader = () =>
     (loaderPromise ??= (
-      import('./vendor/loaders/GLTFLoader.js') as Promise<
+      import('../vendor/loaders/GLTFLoader.js') as Promise<
         Pick<typeof import('three/examples/jsm/loaders/GLTFLoader.js'), 'GLTFLoader'>
       >
     ).then(({ GLTFLoader }) => new GLTFLoader()));

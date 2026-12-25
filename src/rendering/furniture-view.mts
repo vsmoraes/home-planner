@@ -1,5 +1,5 @@
 import type * as Three from 'three';
-import type { Product, Furniture } from './domain-types';
+import type { Product, Furniture } from '../domain/domain-types';
 import type { RenderQuality, SceneOrigin } from './renderer-types';
 import { isStandardMaterial } from './renderer-types';
 import type { createAssetLibrary, createDetailLibrary } from './realistic-assets.mjs';
@@ -22,7 +22,7 @@ interface TextureEntry {
   refs: number;
 }
 import { assetPreview } from './realistic-assets.mjs';
-import { getProduct } from './furniture.mjs';
+import { getProduct } from '../domain/furniture.mjs';
 import { visualParts, furnitureFinish } from './furniture-visuals.mjs';
 import { createFurnitureGeometries, mergePartGeometries } from './furniture-geometry.mjs';
 import { materialTexture } from './textures.mjs';
