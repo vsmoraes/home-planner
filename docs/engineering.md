@@ -18,9 +18,9 @@ Run typecheck, lint, formatting, unit tests with coverage and production build b
 
 ## Release and automation policy
 
-`v2.0.0` / `stable/2.0.0` point at the owner-confirmed working baseline `e5b799869f7fbed98a9dedec5ce2e6ea424fdf08`. Preserve `stable/1.5.0`, experimental branches and `main`. Development occurs on `refactor/typescript`. CI has read-only repository access, builds artifacts, and does not invoke Vercel deployments.
+`v2.0.0` / `stable/2.0.0` point at the owner-confirmed working baseline `e5b799869f7fbed98a9dedec5ce2e6ea424fdf08`. Preserve `stable/1.5.0`, `stable/2.0.0` and experimental branches. Development occurs directly on `main`; the former `refactor/typescript` branch is retained as a historical checkpoint. The owner has authorized automatic production deployments from `main`. CI builds artifacts without invoking Vercel directly.
 
-Dependabot is configured for the refactor branch, with development patch updates grouped. Renderer dependencies are excluded from routine automation because they require targeted GPU validation. The privileged auto-merge workflow is disabled by default, must only target the refactor branch and must never check out PR code. Before activating it, the owner must verify the repository's rules, required quality/browser checks, default-branch configuration and Vercel production mapping. Do not enable repository-wide auto-merge or install third-party review apps without verifying eligibility and permissions. Do not merge to main, deploy, promote or change production settings without explicit owner approval.
+Dependabot is configured for `main`, with development patch updates grouped. Renderer dependencies are excluded from routine automation because they require targeted GPU validation. The privileged auto-merge workflow is disabled by default, must only target `main` and must never check out PR code. Before activating it, the owner must verify the repository's rules, required quality/browser checks, default-branch configuration and Vercel production mapping. Do not enable repository-wide auto-merge or install third-party review apps without verifying eligibility and permissions. Ordinary commits to `main` and their automatic deployments are authorized; keep deployment promotion, rollback and production configuration changes separate.
 
 ## Photo Studio regression priorities
 
@@ -29,6 +29,6 @@ Compare interactive preview and saved image against the stable baseline on ident
 ## Initial regression evidence
 
 - 145/145 Vitest tests passed (26 files). Latest measured coverage: 54.64% lines, 38.55% statements, 44.55% functions and 36.80% branches. Thresholds preserve the original migration baseline; coverage is not yet comprehensive.
-- Playwright desktop and mobile Chromium: 4/4 passed on the production build. Firefox also passed 2/2. Desktop and mobile WebKit were blocked before launch by missing system libraries (GTK4, Graphene and WOFF2).
+- Playwright desktop and mobile Chromium: 4/4 passed on the production build. Firefox also passed 2/2. Desktop and mobile WebKit were blocked before launch locally by missing system libraries (GTK4, Graphene and WOFF2). CI initially failed installing browsers on Ubuntu 26.04; the runner is now pinned to Ubuntu 24.04 for Playwright 1.56.1.
 - The original extended browser smoke fails at line 35 (SVG node identity after panning) on both the stable source and the Vite refactor using the same Chromium binary. Keep this failure visible and investigate rendering invalidation; later assertions are not verified.
 - Desktop Photo Studio path-tracing smoke passed: 305,484 triangles, 16 samples, 320×180 denoised output in 38.5–46.5 seconds across two local software-rendering runs, plus cancellation and editor recovery. This is not a hardware performance target. A Canvas2D readback warning suggests a profiling opportunity. Runtime npm audit reported zero known vulnerabilities at the time of the check.

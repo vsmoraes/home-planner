@@ -58,10 +58,10 @@ dist/           Generated deployment output (not committed)
 - [ ] Verify desktop/mobile browser and GPU regressions against the stable release; expand coverage with measured baselines.
 - [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.
 - [ ] Separate domain, persistence, rendering and UI responsibilities into feature boundaries after compatibility tests are established.
-- [ ] Review protected-branch and dependency automation settings before enabling automatic merges; require owner approval for production changes.
+- [ ] Review protected-branch and dependency automation settings before enabling automatic merges.
 
 ## Project compatibility
 
 Geometry is represented in millimetres. Existing version 1 project files and browser storage keys remain unchanged. Preserve unknown or optional properties when editing project data, and maintain backwards-compatible defaults. Do not treat this tool as a structural engineering or survey-grade design system.
 
-The stable release and rollback are available at [v2.0.0](https://github.com/vsmoraes/home-planner/releases/tag/v2.0.0). The older `stable/1.5.0` and experimental branches remain available. No production deployment is part of the modernization pull request.
+The stable release and rollback are available at [v2.0.0](https://github.com/vsmoraes/home-planner/releases/tag/v2.0.0). The older `stable/1.5.0` and experimental branches remain available. Development is on `main`; commits on `main` may automatically deploy to production. The owner has authorized this workflow. The stable checkpoints remain available for rollback.

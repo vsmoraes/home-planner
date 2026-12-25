@@ -2,7 +2,7 @@ version: 2
 updates:
   - package-ecosystem: npm
     directory: /
-    target-branch: refactor/typescript
+    target-branch: main
     schedule:
       interval: weekly
     open-pull-requests-limit: 5
@@ -16,6 +16,6 @@ updates:
       - dependency-name: three-mesh-bvh
   - package-ecosystem: github-actions
     directory: /
-    target-branch: refactor/typescript
+    target-branch: main
     schedule:
       interval: weekly
