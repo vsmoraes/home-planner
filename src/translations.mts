@@ -619,4 +619,14 @@ Room shots on smaller devices limit geometry outside the room.|En dispositivos p
 Ready to generate|Listo para generar|Pronto para gerar
 Unable to open Photo Studio safely. Export your project first.|No se puede abrir el estudio de forma segura. Exporta el proyecto primero.|Não foi possível abrir o estúdio com segurança. Exporte o projeto primeiro.
 `;
-export const translations = Object.fromEntries([messages,feedback,products,version2,photoStudio].join('\n').trim().split('\n').filter(Boolean).map(line=>{const [key,es,pt]=line.split('|');return [key,{es,'pt-BR':pt}];}));
+export const translations = Object.fromEntries(
+  [messages, feedback, products, version2, photoStudio]
+    .join('\n')
+    .trim()
+    .split('\n')
+    .filter(Boolean)
+    .map((line) => {
+      const [key, es, pt] = line.split('|');
+      return [key, { es, 'pt-BR': pt }];
+    }),
+);

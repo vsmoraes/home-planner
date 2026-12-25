@@ -1,4 +1,4 @@
-import type { Segment } from './domain-types';
+import type { Segment, RectObject, Point } from './domain-types';
 interface Wall extends Segment {
   id: string;
   height: number;
@@ -29,9 +29,9 @@ export interface Level {
   walls: Wall[];
   openings: Opening[];
   columns: Column[];
-  furniture?: unknown[];
-  labels?: unknown[];
-  dimensions?: unknown[];
+  furniture?: RectObject[];
+  labels?: Point[];
+  dimensions?: Segment[];
 }
 export interface Box {
   kind: string;

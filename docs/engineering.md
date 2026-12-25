@@ -2,7 +2,7 @@
 
 ## Architecture and migration
 
-Vite bundles two static HTML entry points: the planner and Photo Studio. The existing editor and renderer share the same project schema. `src/domain-types.ts` describes shared domain entities; the migrated `.mts` modules implement pure geometry, appearance, variations, interaction, mobile layout, wall junctions, surface geometry, walkthrough, photo camera and ray-budget logic. Existing `.mjs` specifiers are retained to preserve ESM conventions; Vite, Vitest and TSX resolve them to the migrated source files.
+Vite bundles two static HTML entry points: the planner and Photo Studio. The existing editor and renderer share the same project schema. `src/domain-types.ts` describes shared domain entities; the migrated `.mts` modules implement pure geometry, appearance, variations, interaction, mobile layout, wall junctions, surface geometry, walkthrough, photo camera and ray-budget logic, the canonical project model, furniture catalog, precision design, wall drawing, room measurements, localization data and asset manifest. 25 of the original 40 application modules are now strict TypeScript. Existing `.mjs` specifiers are retained to preserve ESM conventions; Vite, Vitest and TSX resolve them to the migrated source files.
 
 The TypeScript configuration is strict, but the remaining JavaScript modules are temporarily included with `checkJs: false`. This is an incremental migration, not a fully typed application. Migrate each dependency boundary with tests, validate imported unknown data before treating it as typed, and remove `allowJs` only once every application module has been converted. Avoid `any`, blanket assertions and suppression directives. Keep renderer-specific Three.js types out of domain state. The original renderer versions and vendor patch logic are intentionally preserved.
 
@@ -28,7 +28,7 @@ Compare interactive preview and saved image against the stable baseline on ident
 
 ## Initial regression evidence
 
-- 145/145 Vitest tests passed (26 files). Latest measured coverage: 54.64% lines, 38.55% statements, 44.55% functions and 36.80% branches. Thresholds preserve the original migration baseline; coverage is not yet comprehensive.
+- 145/145 Vitest tests passed (26 files). Latest measured coverage: 62.84% lines, 38.72% statements, 44.68% functions and 36.89% branches. Thresholds preserve the original migration baseline; coverage is not yet comprehensive.
 - Playwright desktop and mobile Chromium: 4/4 passed on the production build. Firefox also passed 2/2. Desktop and mobile WebKit were blocked before launch locally by missing system libraries (GTK4, Graphene and WOFF2). CI initially failed installing browsers on Ubuntu 26.04; the runner is now pinned to Ubuntu 24.04 for Playwright 1.56.1.
 - The original extended browser smoke fails at line 35 (SVG node identity after panning) on both the stable source and the Vite refactor using the same Chromium binary. Keep this failure visible and investigate rendering invalidation; later assertions are not verified.
 - Desktop Photo Studio path-tracing smoke passed: 305,484 triangles, 16 samples, 320×180 denoised output in 38.5–46.5 seconds across two local software-rendering runs, plus cancellation and editor recovery. This is not a hardware performance target. A Canvas2D readback warning suggests a profiling opportunity. Runtime npm audit reported zero known vulnerabilities at the time of the check.

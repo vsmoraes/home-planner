@@ -1,4 +1,4 @@
-import type { Point } from './domain-types';
+import type { Point, Label } from './domain-types';
 import type { Level } from './geometry3d.mjs';
 export interface WalkObstacle extends Point {
   width: number;
@@ -12,6 +12,7 @@ export interface WalkFurniture extends WalkObstacle {
 }
 export interface WalkLevel extends Level {
   furniture: WalkFurniture[];
+  labels?: Label[];
 }
 export interface WalkRoom {
   id: string;
