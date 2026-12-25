@@ -28,7 +28,7 @@ Compare interactive preview and saved image against the stable baseline on ident
 
 ## Initial regression evidence
 
-- 145/145 Vitest tests passed (26 files). Initial coverage: 54.64% lines, 38.55% statements, 44.55% functions and 36.80% branches. Thresholds are rounded down to prevent regressions, not to imply complete test coverage.
-- Playwright desktop and mobile Chromium: 4/4 passed on the production build. Firefox and WebKit have not yet been verified locally.
+- 145/145 Vitest tests passed (26 files). Latest measured coverage: 54.64% lines, 38.55% statements, 44.55% functions and 36.80% branches. Thresholds preserve the original migration baseline; coverage is not yet comprehensive.
+- Playwright desktop and mobile Chromium: 4/4 passed on the production build. Firefox also passed 2/2. Desktop and mobile WebKit were blocked before launch by missing system libraries (GTK4, Graphene and WOFF2).
 - The original extended browser smoke fails at line 35 (SVG node identity after panning) on both the stable source and the Vite refactor using the same Chromium binary. Keep this failure visible and investigate rendering invalidation; later assertions are not verified.
-- Desktop Photo Studio path-tracing smoke passed: 305,484 triangles, 16 samples, 320×180 denoised output in 38.5 seconds using local software rendering, plus cancellation and editor recovery. This is not a hardware performance target. A Canvas2D readback warning suggests a profiling opportunity.
+- Desktop Photo Studio path-tracing smoke passed: 305,484 triangles, 16 samples, 320×180 denoised output in 38.5–46.5 seconds across two local software-rendering runs, plus cancellation and editor recovery. This is not a hardware performance target. A Canvas2D readback warning suggests a profiling opportunity. Runtime npm audit reported zero known vulnerabilities at the time of the check.
