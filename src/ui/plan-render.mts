@@ -20,7 +20,7 @@ interface LayerOptions {
   wallHeight: number;
   grid: number;
   snap: boolean;
-  openingWidth: number;
+  openingWidth?: number;
   column: unknown;
 }
 /** Cache SVG layers independently; viewport translation never changes model

@@ -6,8 +6,6 @@
     "lib": ["ES2022", "DOM", "DOM.Iterable"],
     "strict": true,
     "noEmit": true,
-    "allowJs": true,
-    "checkJs": false,
     "skipLibCheck": true,
     "isolatedModules": true,
     "verbatimModuleSyntax": true
@@ -18,7 +16,8 @@
     "vite.config.ts",
     "vitest.config.ts",
     "playwright.config.ts",
-    "tests/e2e/**/*.ts"
+    "tests/e2e/**/*.ts",
+    "tests/browser/**/*.ts"
   ],
   "exclude": ["src/vendor", "node_modules", "dist"]
 }

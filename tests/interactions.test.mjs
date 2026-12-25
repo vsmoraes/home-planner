@@ -25,13 +25,13 @@ test('wall preview and release share snapped endpoints, with optional previous t
  assert.deepEqual(previewEndpoints({draft:{x:250,y:250},start:{x:500,y:600},end:{x:990,y:520},snap,shift:true}),{a:{x:250,y:250},b:{x:1000,y:250}});
 });
 test('properties are explicitly opened and new placement returns to Select without opening',()=>{
- const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8'),design=readFileSync(new URL('../src/design.mjs',import.meta.url),'utf8'),viewer=readFileSync(new URL('../src/view3d.mjs',import.meta.url),'utf8');
- assert.match(app,/function placed\(id\)\{tool='select';selected=id;draft=null;hover=null;svg.dataset.tool=tool;panel2D\(false\)/);
+ const app=readFileSync(new URL('../src/app.mts',import.meta.url),'utf8'),design=readFileSync(new URL('../src/design.mts',import.meta.url),'utf8'),viewer=readFileSync(new URL('../src/view3d.mts',import.meta.url),'utf8');
+ assert.match(app.replace(/\s+/g,''),/functionplaced\(id:string\)\{tool='select';selected=id;draft=null;hover=null;svg.dataset.tool=tool;panel2D\(false\)/);
  for(const id of ['w','o','c','a','d'])assert.match(app,new RegExp('placed\\('+id+'\\.id\\)'));
- assert.match(app,/data-draw-preview/);assert.match(app,/pointercancel.*finishDrag\(e,true\)/);assert.match(app,/lostpointercapture/);
- assert.match(design,/function close\(\)\{catalogOpen=false;lastKey=''/);
- assert.match(design,/function select[\s\S]*?if\(changed&&!keepPanel\)close\(\)/);
+ assert.match(app.replace(/\s+/g,''),/data-draw-preview/);assert.match(app.replace(/\s+/g,''),/pointercancel.*finishDrag\(e,true\)/);assert.match(app.replace(/\s+/g,''),/lostpointercapture/);
+ assert.match(design,/function close\(\)\s*\{\s*catalogOpen\s*=\s*false;\s*lastKey\s*=\s*''/);
+ assert.match(design,/function select[\s\S]*?if\s*\(changed\s*&&\s*!keepPanel\)\s*close\(\)/);
  assert.match(design,/function showProperties\(\)/);
- assert.match(viewer,/kind==='furniture'&&selectionIds\(\).includes\(id\)/);
+ assert.match(viewer.replace(/\s+/g,''),/kind\s*===\s*'furniture'\s*&&\s*selectionIds\(\).includes\(id\)/);
 });
 

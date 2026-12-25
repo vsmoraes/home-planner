@@ -93,7 +93,7 @@ export function alignmentPatches(
     return { id: o.id, [key]: o[key] + value - v };
   });
 }
-export function roomContains(room: Room | null | undefined, o: Furniture | null | undefined) {
+export function roomContains(room: Room | null | undefined, o: RectObject | null | undefined) {
   return (
     !!room &&
     !!o &&

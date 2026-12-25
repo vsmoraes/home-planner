@@ -193,9 +193,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('[data-view="3d"]:visible').click();
    await page.locator('#three-canvas canvas').waitFor();
    const canvas=page.locator('#three-canvas canvas');
+   async function cameraControl(selector){
+     const control=page.locator(selector);
+     if(mobile&&!await control.isVisible())await page.locator('#mobile-menu').click();
+     await control.click();
+   }
    async function selectPoint(x,y,z,top=true){
      if(await page.locator('#design-close').isVisible())await page.locator('#design-close').click();
-     await page.locator(top?'#three-top':'#three-reset').click();
+     await cameraControl(top?'#three-top':'#three-reset');
      await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
      const l=(await saved()).levels[0],{bounds:b,origin,height}=sceneGeometry(l),rect=await canvas.boundingBox();
      const extent=Math.max(2,Math.hypot(b.width,b.height,height)/1000,...l.furniture.map(o=>2*Math.hypot(o.x-origin.x,o.y-origin.z,o.elevation+o.height,o.width/2,o.depth/2)/1000)),aspect=rect.width/rect.height;
@@ -240,14 +245,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#undo').click();assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,0);
    await page.locator('#redo').click();assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,1);
    const win=before.levels[0].openings.find(o=>o.kind==='window'&&o.wallId===before.levels[0].walls[2].id);
-   const wp=M.at(before.levels[0].walls[2],win.offset);await selectPoint(wp.x,win.sill+win.height/2,wp.y,false);
+   const windowWall=before.levels[0].walls[2],wp=M.at(windowWall,win.offset);
+   // Automatic cutaway hides foreground walls, so use the visible wall's opening list.
+   const selectWindow=async()=>{await selectPoint(wp.x,windowWall.height,wp.y);await page.locator('[data-opening="'+win.id+'"]').click();};await selectWindow();
    assert.equal(await page.locator('#raise-opening,#lower-opening').count(),0);
    assert.equal(await page.locator('#design-inspector .measurement-settings').isVisible(),false);
-   const elev=page.locator('#opening-sill-slider');await elev.press('ArrowUp');
-   assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+50);
+   const elev=page.locator('#opening-sill-slider'),quantum=Number(await elev.getAttribute('data-quantum'));assert.ok(quantum>0);await elev.press('ArrowUp');
+   assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
    await page.locator('#undo').click();assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill);
-   await page.locator('#redo').click();assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+50);
-   await selectPoint(wp.x,win.sill+win.height/2,wp.y,false);
+   await page.locator('#redo').click();assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
+   await selectWindow();
    await page.locator('#opening-sill').fill('0.5');await page.locator('#opening-sill').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,500);
    await page.locator('#opening-width').fill('1.5');await page.locator('#opening-width').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).width,1500);
    const door=before.levels[0].openings.find(o=>o.kind==='door');

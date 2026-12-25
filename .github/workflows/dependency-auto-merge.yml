@@ -24,9 +24,12 @@ jobs:
         run: |
           set -euo pipefail
           # Never check out or execute PR code in this privileged workflow.
-          gh pr view "$PR" --repo "$REPO" --json title,files,baseRefName,author,isDraft > pr.json
+          gh pr view "$PR" --repo "$REPO" --json title,files,baseRefName,author,isDraft,headRefOid > pr.json
           jq -e '.baseRefName == "main" and .author.login == "dependabot[bot]" and (.isDraft|not) and (.title|test("^Bump the development-patches group")) and ([.files[].path] | all(. == "package.json" or . == "package-lock.json"))' pr.json
           # --auto relies on required branch checks; do not enable the variable until
           # those are enforced and successful production deployment checks are verified.
           gh pr checks "$PR" --repo "$REPO" --required --watch --fail-fast
-          gh pr merge "$PR" --repo "$REPO" --auto --squash
+          # A misconfigured repository with only one required check must not merge.
+          gh pr checks "$PR" --repo "$REPO" --required --json name,bucket > checks.json
+          jq -e '([.[] | select(.bucket == "pass") | .name] | index("quality") != null and index("browser") != null and index("analyze") != null)' checks.json
+          gh pr merge "$PR" --repo "$REPO" --auto --squash --match-head-commit "$(jq -r .headRefOid pr.json)"

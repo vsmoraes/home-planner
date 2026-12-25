@@ -61,9 +61,9 @@ test('new sample projects have independent identities and are used by Load examp
  assert.notEqual(a.id,b.id);assert.notEqual(a.levels[0].walls[0].id,b.levels[0].walls[0].id);
  assert.notEqual(a.levels[0].furniture[0].id,b.levels[0].furniture[0].id);
  a.levels[0].furniture[0].x+=100;assert.notEqual(a.levels[0].furniture[0].x,b.levels[0].furniture[0].x);
- const app=readFileSync(new URL('../src/app.mjs',import.meta.url),'utf8');
- assert.match(app,/project=useExample\?M\.furnishedSample\(\):M\.blank\(\)/);
- assert.match(app,/stored\?M\.validateProject\(JSON\.parse\(stored\)\):M\.furnishedSample\(\)/);
+ const app=readFileSync(new URL('../src/app.mts',import.meta.url),'utf8');
+ assert.match(app.replace(/\s+/g,''),/project=useExample\?M\.furnishedSample\(\):M\.blank\(\)/);
+ assert.match(app.replace(/\s+/g,''),/stored\?M\.validateProject\(JSON\.parse\(stored\)\):M\.furnishedSample\(\)/);
 });
 
 test('wall-backed furnishings in the example make exact rear contact with an inner wall face',()=>{

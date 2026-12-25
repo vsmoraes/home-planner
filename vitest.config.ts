@@ -1,14 +1,41 @@
 import { defineConfig } from 'vitest/config';
+import { playwright } from '@vitest/browser-playwright';
+
 export default defineConfig({
   test: {
-    include: ['tests/**/*.test.{mjs,mts,ts}'],
-    environment: 'node',
+    projects: [
+      {
+        test: {
+          name: 'domain',
+          include: ['tests/**/*.test.{mjs,mts,ts}'],
+          exclude: ['tests/browser/**', 'node_modules/**'],
+          environment: 'node',
+        },
+      },
+      {
+        test: {
+          name: 'browser',
+          include: ['tests/browser/**/*.test.ts'],
+          browser: {
+            enabled: true,
+            headless: true,
+            provider: playwright({
+              launchOptions: {
+                args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+              },
+            }),
+            instances: [{ browser: 'chromium' }],
+          },
+          testTimeout: 90000,
+        },
+      },
+    ],
     coverage: {
       provider: 'v8',
-      include: ['src/**/*.{mjs,mts,ts}'],
-      exclude: ['src/vendor/**', 'src/i18n/translations.mts'],
+      include: ['src/**/*.{mts,ts}'],
+      exclude: ['src/vendor/**', 'src/i18n/translations.mts', 'src/**/*.d.ts'],
       reporter: ['text', 'html', 'json-summary', 'lcov'],
-      thresholds: { lines: 52, statements: 38, functions: 44, branches: 36 },
+      thresholds: { lines: 68, statements: 65, functions: 69, branches: 53 },
     },
   },
 });

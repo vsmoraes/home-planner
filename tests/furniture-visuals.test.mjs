@@ -49,7 +49,7 @@ test('catalog synonyms and additions remain compatible with existing selection a
  for(const id of ['laptop','radiator','towel-rack','ceiling-light','shower-screen'])assert.notEqual(getProduct(id).mount,'floor');
 });
 test('interactive viewer retains one renderer; photo context release only on explicit navigation',async()=>{
- const {readFile}=await import('node:fs/promises');const view=await readFile(new URL('../src/view3d.mjs',import.meta.url),'utf8');
- assert.equal((view.match(/new THREE\.WebGLRenderer/g)||[]).length,1);assert.doesNotMatch(view,/path-trac|compatibility3d|createRenderSession/);assert.equal((view.match(/forceContextLoss/g)||[]).length,1);assert.match(view,/function releaseForPhoto\(\)\{dispose\(\);renderer.forceContextLoss\(\);\}/);
+ const {readFile}=await import('node:fs/promises');const view=await readFile(new URL('../src/view3d.mts',import.meta.url),'utf8');
+ assert.equal((view.match(/new THREE\.WebGLRenderer/g)||[]).length,1);assert.doesNotMatch(view,/path-trac|compatibility3d|createRenderSession/);assert.equal((view.match(/forceContextLoss/g)||[]).length,1);assert.match(view.replace(/\s+/g,''),/functionreleaseForPhoto\(\)\{dispose\(\);renderer.forceContextLoss\(\);\}/);
 });
 

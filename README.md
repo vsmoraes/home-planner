@@ -23,20 +23,20 @@ Open the URL printed by Vite. No API credentials are required. Generated vendor 
 
 ## Engineering commands
 
-| Command                       | Purpose                                                                  |
-| ----------------------------- | ------------------------------------------------------------------------ |
-| `npm run typecheck`           | Strict checks for migrated TypeScript modules                            |
-| `npm run lint`                | ESLint across source, scripts and tests                                  |
-| `npm run format:check`        | Check formatting for migrated TypeScript and configuration/documentation |
-| `npm test`                    | Vitest unit and regression suite                                         |
-| `npm run test:coverage`       | V8 coverage across first-party application modules                       |
-| `npm run build`               | Generate assets, type-check and create production bundle                 |
-| `npm run preview`             | Serve the built `dist/` locally                                          |
-| `npm run test:e2e`            | Playwright desktop and mobile regression tests (build first)             |
-| `npm run test:legacy-browser` | Extended planner browser regression (build first)                        |
-| `npm run test:photo`          | Photo Studio GPU smoke test (build first)                                |
+| Command                       | Purpose                                                         |
+| ----------------------------- | --------------------------------------------------------------- |
+| `npm run typecheck`           | Strict checks for all application TypeScript modules            |
+| `npm run lint`                | ESLint across source, scripts and tests                         |
+| `npm run format:check`        | Check formatting for TypeScript and configuration/documentation |
+| `npm test`                    | Vitest domain and browser integration suite                     |
+| `npm run test:coverage`       | V8 coverage across first-party application modules              |
+| `npm run build`               | Generate assets, type-check and create production bundle        |
+| `npm run preview`             | Serve the built `dist/` locally                                 |
+| `npm run test:e2e`            | Playwright desktop and mobile regression tests (build first)    |
+| `npm run test:legacy-browser` | Extended planner browser regression (build first)               |
+| `npm run test:photo`          | Photo Studio GPU smoke test (build first)                       |
 
-Install browser binaries with `npx playwright install chromium firefox webkit` before browser tests. See [engineering documentation](docs/engineering.md) for architecture, migration scope and release policy.
+For domain-only testing without a browser, use `npm run test:unit`. Install browser binaries with `npx playwright install chromium firefox webkit` before running the full Vitest and Playwright suites. See [engineering documentation](docs/engineering.md) for architecture, migration scope and release policy.
 
 ## Directory structure
 
@@ -60,8 +60,9 @@ dist/           Generated deployment output (not committed)
 - [x] Establish the immutable v2.0.0 rollback checkpoint.
 - [x] Introduce Vite, strict TypeScript for core geometry, domain, walkthrough and photo camera modules, and Vitest.
 - [x] Migrate canonical project state, furniture, materials, dimensions and Photo Studio to strict TypeScript.
-- [ ] Migrate the remaining editor, design and interactive 3D controllers; remove the JavaScript migration bridge.
-- [ ] Verify desktop/mobile browser and GPU regressions against the stable release; expand coverage with measured baselines.
+- [x] Migrate the editor, design and interactive 3D controllers; remove the JavaScript migration bridge.
+- [x] Expand measured application coverage with real browser integrations and CI gates.
+- [ ] Extend desktop/mobile GPU fidelity and performance regression coverage.
 - [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.
 - [x] Organize application modules into domain, rendering, Photo Studio, UI and localization directories.
 - [ ] Extract the remaining editor state, persistence and UI controller responsibilities behind typed interfaces.
