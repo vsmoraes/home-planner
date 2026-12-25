@@ -1,8 +1,8 @@
-import {test} from 'node:test';
+import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {cutawayWalls,hiddenWalls} from '../dist/cutaway.mjs';
-import {detectRooms} from '../dist/interior.mjs';
-import {planGesture} from '../dist/interactions.mjs';
+import {cutawayWalls,hiddenWalls} from '../src/cutaway.mjs';
+import {detectRooms} from '../src/interior.mjs';
+import {planGesture} from '../src/interactions.mjs';
 import {readFileSync} from 'node:fs';
 const w=(id,ax,az,bx,bz)=>({id,a:{x:ax,y:az},b:{x:bx,y:bz}});
 const walls=[w('north',0,0,4000,0),w('east',4000,0,4000,4000),w('south',4000,4000,0,4000),w('west',0,4000,0,0)];
@@ -30,8 +30,8 @@ test('Shift+drag bypasses magnets over selected wall and pans empty space; wall 
  assert.equal(planGesture({tool:'wall',shift:true}),'draw');
 });
 test('visible property labels, separate responsive catalog, and simplified 2D zoom',()=>{
- const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
- const css=readFileSync(new URL('../dist/style.css',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
  assert.match(html,/<title>Home Planner/);
  assert.match(html,/id="properties-label">Project properties/);
  assert.match(html,/id="three-properties-label">Project properties/);
@@ -40,3 +40,4 @@ test('visible property labels, separate responsive catalog, and simplified 2D zo
  assert.match(css,/#app\.is-3d \.workspace:has\(\.object-panel\.catalog-open\)\{grid-template-columns:250px/);
  assert.match(css,/#app\.is-3d \.workspace\{flex-direction:column-reverse\}/);
 });
+

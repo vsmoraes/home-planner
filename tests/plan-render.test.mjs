@@ -1,7 +1,7 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import {planLayerKeys,geometryMemo,frameScheduler} from '../dist/plan-render.mjs';
-import {furnishedSample} from '../dist/model.mjs';
+import {planLayerKeys,geometryMemo,frameScheduler} from '../src/plan-render.mjs';
+import {furnishedSample} from '../src/model.mjs';
 
 const settings={scale:.06,appearance:'light',selected:null,unit:'metric',showDimensions:true,tool:'select',grid:250,snap:true};
 test('80-object furnished plan retains layer keys during camera translation and furniture during zoom',()=>{
@@ -31,3 +31,4 @@ test('many pointer events produce one frame, and commit flush cancels stale sche
  assert.equal(jobs.size,1);const cb=jobs.get(1);jobs.delete(1);cb();assert.equal(calls,1);
  frames.schedule();frames.schedule();frames.flush();assert.equal(jobs.size,0);assert.equal(calls,2);
 });
+

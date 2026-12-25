@@ -1,8 +1,8 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {moveWall,moveRect,moveOpening,wallConnections,moveStep,precisionDelta} from '../dist/precision.mjs';
-import {dimensionRange} from '../dist/dimensions.mjs';
+import * as M from '../src/model.mjs';
+import {moveWall,moveRect,moveOpening,wallConnections,moveStep,precisionDelta} from '../src/precision.mjs';
+import {dimensionRange} from '../src/dimensions.mjs';
 const p=(x,y)=>({x,y});
 const level=()=>M.blank().levels[0];
 test('drag steps are exactly one hundredth of the active unit independent of magnets',()=>{
@@ -63,3 +63,4 @@ test('furniture magnets favor an actual wall face over a closer neighboring obje
  assert.equal(result.x,2020); // perpendicular contact may also snap
  assert.deepEqual(moveRect(l,o,2000,450,{magnet:false}),p(2000,450));
 });
+

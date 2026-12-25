@@ -1,9 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {detectRooms} from '../dist/interior.mjs';
-import {clearWallSpan,exactClearEndpoint,snapMeasurement} from '../dist/room-measurements.mjs';
-import {dimensionRange} from '../dist/dimensions.mjs';
+import * as M from '../src/model.mjs';
+import {detectRooms} from '../src/interior.mjs';
+import {clearWallSpan,exactClearEndpoint,snapMeasurement} from '../src/room-measurements.mjs';
+import {dimensionRange} from '../src/dimensions.mjs';
 const p=(x,y)=>({x,y});
 const w=(ax,ay,bx,by,t=150)=>M.wall(p(ax,ay),p(bx,by),t);
 function rectangle(width,height,t=150){const l=M.blank().levels[0];l.walls=[w(0,0,width,0,t),w(width,0,width,height,t),w(width,height,0,height,t),w(0,height,0,0,t)];return l;}
@@ -57,3 +57,4 @@ test('angled room boundaries use the intersection of offset wall faces',()=>{
  const inset=100*(1+Math.SQRT2);
  near(r.area,(2000-inset)**2);
 });
+

@@ -1,7 +1,7 @@
-import {test} from 'node:test';
+import {test} from 'vitest';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
-import {normalizeAppearance,resolveAppearance,palettes,themeDrawing} from '../dist/appearance.mjs';
+import {normalizeAppearance,resolveAppearance,palettes,themeDrawing} from '../src/appearance.mjs';
 test('appearance supports light, dark and automatic system preferences',()=>{
  assert.equal(normalizeAppearance('unexpected'),'system');
  assert.equal(resolveAppearance('system',true),'dark');
@@ -17,9 +17,10 @@ test('drawing colors follow appearance without changing dimension values or coor
  assert.notEqual(dark,themeDrawing(original,'light'));
 });
 test('both properties panels expose all appearance choices',()=>{
- const html=readFileSync(new URL('../dist/index.html',import.meta.url),'utf8');
+ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  for(const id of ['inspector','design-inspector']){
   const panel=html.match(new RegExp('<aside[^>]*id="'+id+'"[\\s\\S]*?</aside>'))[0];
   for(const mode of ['light','dark','system'])assert.ok(panel.includes('data-appearance="'+mode+'"'));
  }
 });
+

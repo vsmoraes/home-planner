@@ -55,7 +55,7 @@ export function createPhotoScene(T,renderer,level,quality,onReady){
  function sample(dx=0,dy=0){sun.position.copy(baseDir).normalize().add(new T.Vector3(dx*.035,0,dy*.035)).normalize().multiplyScalar(extent*1.6);renderer.shadowMap.needsUpdate=true;}
  function visibility(camera,mode){const direction=camera.position.clone();const hidden=hiddenWalls(cutaway,direction,{enabled:mode==='overview'});for(const {mesh,host} of wallMeshes)mesh.visible=!hidden.has(host);for(const ceiling of ceilings)ceiling.visible=mode==='interior';}
  // Local HDR only. Failure leaves a functional daylight setup.
- const hdrReady=import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,import.meta.url).href)).then(hdr=>{if(closed){hdr.dispose();return;}hdrSource=hdr;const pm=new T.PMREMGenerator(renderer);try{env=pm.fromEquirectangular(hdr);scene.environment=env.texture;onReady();}finally{pm.dispose();}}).catch(()=>{});
+ const hdrReady=import('./vendor/loaders/RGBELoader.js').then(({RGBELoader})=>new RGBELoader().loadAsync(new URL('./assets/'+REALISTIC_ASSETS.environment,document.baseURI).href)).then(hdr=>{if(closed){hdr.dispose();return;}hdrSource=hdr;const pm=new T.PMREMGenerator(renderer);try{env=pm.fromEquirectangular(hdr);scene.environment=env.texture;onReady();}finally{pm.dispose();}}).catch(()=>{});
  const modelsReady=Promise.all(level.furniture.map(o=>assets.request(getProduct(o.product))));
  // The ray scene is built from the same world transforms. It never uses the
  // preview's contact decals, shadow maps or ambient-only illumination.
@@ -94,3 +94,4 @@ export function createPhotoScene(T,renderer,level,quality,onReady){
  }
  return {scene,rooms,origin,extent,data,lighting,sample,visibility,traceScene,assetCount:furniture.assetCount,ready:Promise.all([hdrReady,modelsReady,details.ready()]),dispose(){if(closed)return;closed=true;furniture.dispose();assets.dispose();details.dispose();contact.dispose();env?.dispose();hdrSource?.dispose();sun.shadow.map?.dispose();for(const m of mats){m.map?.dispose();m.dispose();}for(const g of geos)g.dispose();scene.clear();}};
 }
+

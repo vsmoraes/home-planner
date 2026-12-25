@@ -1,8 +1,8 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import * as I from '../dist/interior.mjs';
-import {wallGeometry,sceneGeometry} from '../dist/geometry3d.mjs';
+import * as M from '../src/model.mjs';
+import * as I from '../src/interior.mjs';
+import {wallGeometry,sceneGeometry} from '../src/geometry3d.mjs';
 const roomWalls=(x=0,y=0,w=6000,h=4000)=>[[x,y,x+w,y],[x+w,y,x+w,y+h],[x+w,y+h,x,y+h],[x,y+h,x,y]].map(([ax,ay,bx,by])=>M.wall({x:ax,y:ay},{x:bx,y:by}));
 test('room recognition splits T junctions, sample has five named rooms',()=>{
  const l=M.sample().levels[0],rs=I.detectRooms(l);
@@ -91,3 +91,4 @@ test('one-click cutout creation chooses available wall space and rejects a fully
  const l=M.sample().levels[0],w=l.walls[0],o=M.defaultCutout(l,w);assert.ok(o&&M.validOpening(l,o));l.openings.push(o);
  assert.ok(M.defaultCutout(l,w));const blank=M.blank().levels[0],wall=M.wall({x:0,y:0},{x:1000,y:0});blank.walls.push(wall);blank.openings.push(M.createOpening(wall,'door',500,1000));assert.equal(M.defaultCutout(blank,wall),null);
 });
+

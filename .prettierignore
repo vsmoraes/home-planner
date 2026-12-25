@@ -1,0 +1,12 @@
+dist/
+node_modules/
+public/
+src/vendor/
+coverage/
+playwright-report/
+test-results/
+package-lock.json
+*.log
+
+.pw-browsers/
+tmp/

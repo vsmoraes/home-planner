@@ -1,8 +1,8 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import {t,fold,normalizeLocale,setLocale,getLocale} from '../dist/i18n.mjs';
-import {CATALOG,searchCatalog} from '../dist/furniture.mjs';
-import {translations} from '../dist/translations.mjs';
+import {t,fold,normalizeLocale,setLocale,getLocale} from '../src/i18n.mjs';
+import {CATALOG,searchCatalog} from '../src/furniture.mjs';
+import {translations} from '../src/translations.mjs';
 test('every catalog product and category has Spanish and Brazilian Portuguese translations',()=>{
  for(const item of CATALOG)for(const lang of ['es','pt-BR']){
   assert.ok(translations[item.name]?.[lang],item.name);
@@ -34,3 +34,4 @@ test('localized catalog searches are accent-insensitive and preserve English key
  assert.ok(searchCatalog('dining chair').some(p=>p.id==='dining-chair'));
  assert.equal(fold('Cômoda'),'comoda');
 });
+

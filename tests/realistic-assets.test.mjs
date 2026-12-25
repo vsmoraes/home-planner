@@ -1,21 +1,21 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import {readFile,stat} from 'node:fs/promises';
 import * as T from 'three';
-import {assetFor,assetPreview,qualityProfile,normalizeAsset,createAssetLibrary} from '../dist/realistic-assets.mjs';
-import {REALISTIC_ASSETS} from '../dist/asset-manifest.mjs';
-import {getProduct,createFurniture} from '../dist/furniture.mjs';
+import {assetFor,assetPreview,qualityProfile,normalizeAsset,createAssetLibrary} from '../src/realistic-assets.mjs';
+import {REALISTIC_ASSETS} from '../src/asset-manifest.mjs';
+import {getProduct,createFurniture} from '../src/furniture.mjs';
 test('all mapped catalog IDs and local GLB files are valid and self-contained',async()=>{
  assert.ok(Object.keys(REALISTIC_ASSETS.models).length>=15);
  for(const [id,spec] of Object.entries(REALISTIC_ASSETS.models)){
   assert.equal(getProduct(id).id,id);assert.ok(assetPreview(id));
-  const b=await readFile(new URL('../dist/assets/'+spec.file,import.meta.url));
+  const b=await readFile(new URL('../public/assets/'+spec.file,import.meta.url));
   assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);
   const doc=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));assert.ok(doc.meshes.length);assert.ok(doc.buffers.every(x=>!x.uri));assert.ok((doc.images||[]).every(x=>!x.uri));assert.ok(b.length<2_000_000);
-  assert.ok((await stat(new URL('../dist/assets/'+spec.preview,import.meta.url))).size>1000);
+  assert.ok((await stat(new URL('../public/assets/'+spec.preview,import.meta.url))).size>1000);
  }
- for(const spec of Object.values(REALISTIC_ASSETS.materials))for(const role of ['albedo','normal','roughness'])assert.ok((await stat(new URL('../dist/assets/'+spec[role],import.meta.url))).size>100);
- assert.ok((await stat(new URL('../dist/assets/'+REALISTIC_ASSETS.environment,import.meta.url))).size>1000);
+ for(const spec of Object.values(REALISTIC_ASSETS.materials))for(const role of ['albedo','normal','roughness'])assert.ok((await stat(new URL('../public/assets/'+spec[role],import.meta.url))).size>100);
+ assert.ok((await stat(new URL('../public/assets/'+REALISTIC_ASSETS.environment,import.meta.url))).size>1000);
 });
 test('asset dimensions and contact remain exact after normalization and rotation',()=>{
  const mesh=new T.Mesh(new T.BoxGeometry(2,4,6),new T.MeshStandardMaterial());mesh.position.set(6,5,-2);const group=new T.Group();group.add(mesh);
@@ -33,3 +33,4 @@ test('library shares originals, preserves object IDs and isolates colors, and fa
  const x=lib.instance(product,a),y=lib.instance(product,b);assert.equal(x.meshes[0].geometry,y.meshes[0].geometry);assert.notEqual(x.materials[0],y.materials[0]);assert.equal(x.meshes[0].userData.id,'a');assert.equal(y.meshes[0].userData.id,'b');lib.dispose();
  const broken=createAssetLibrary(T,{load:async()=>{throw Error('offline');}});assert.equal(await broken.request(product),null);assert.equal(broken.peek(product),null);broken.dispose();assert.equal(assetFor('unknown'),null);
 });
+

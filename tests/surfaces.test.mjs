@@ -1,8 +1,8 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {sceneGeometry} from '../dist/geometry3d.mjs';
-import {exposedBoxFaces,sceneKey,clipRange} from '../dist/surfaces.mjs';
+import * as M from '../src/model.mjs';
+import {sceneGeometry} from '../src/geometry3d.mjs';
+import {exposedBoxFaces,sceneKey,clipRange} from '../src/surfaces.mjs';
 const box=(x,z,width,depth,rotation=0)=>({kind:'wall',x,y:50,z,width,height:100,depth,rotation});
 const area=face=>{
  const p=face.vertices.map(v=>v.position),a=p[0];let total=0;
@@ -55,3 +55,4 @@ test('camera depth range stays tight with near and distant viewpoints',()=>{
  assert.ok(close.near>=.025&&close.far<50);
  assert.ok(far.near>150&&far.far>180&&far.far/far.near<2);
 });
+

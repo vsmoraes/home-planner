@@ -7,7 +7,7 @@ const port=18765, url='http://127.0.0.1:'+port;
 const server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
- const THREE=await import('three'); const M=await import('../dist/model.mjs');const {sceneGeometry}=await import('../dist/geometry3d.mjs');
+ const THREE=await import('three'); const M=await import('../src/model.mjs');const {sceneGeometry}=await import('../src/geometry3d.mjs');
  let browser;
  try{
   for(let i=0;i<30;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(100);}
@@ -271,3 +271,4 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   }
  }finally{await browser?.close();server.kill();}
 })().catch(err=>{console.error(err);process.exitCode=1;});
+

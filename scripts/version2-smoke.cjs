@@ -4,7 +4,7 @@ const {spawn}=require('node:child_process');
 const assert=require('node:assert/strict');
 const port=18774,url='http://127.0.0.1:'+port,server=spawn('python3',['-m','http.server',String(port),'--bind','127.0.0.1','--directory','dist'],{stdio:'ignore'});
 (async()=>{let browser;try{
- const M=await import('../dist/model.mjs'),F=await import('../dist/furniture.mjs');
+ const M=await import('../src/model.mjs'),F=await import('../src/furniture.mjs');
  const fixture=M.blank('Module test'),l=fixture.levels[0],p=(x,y)=>({x,y});
  l.walls=[M.wall(p(0,0),p(6000,0)),M.wall(p(6000,0),p(6000,4000)),M.wall(p(6000,4000),p(0,4000)),M.wall(p(0,4000),p(0,0))];
  l.furniture=[F.createFurniture(F.getProduct('cabinet-base'),1500,1000,'module-host')];
@@ -57,3 +57,4 @@ const port=18774,url='http://127.0.0.1:'+port,server=spawn('python3',['-m','http
   assert.deepEqual(errors,[]);console.log('PASS walkthrough, lights, immersive view, variations, module run and undo',viewport);await page.close();
  }
 }finally{await browser?.close();server.kill();}})().catch(e=>{console.error(e);process.exitCode=1;});
+

@@ -1,9 +1,9 @@
-import test from 'node:test';
+import { test } from 'vitest';
 import assert from 'node:assert/strict';
-import * as M from '../dist/model.mjs';
-import {planWallPlacement,snapDrawingEnd,junctionOptions,resizeJunction} from '../dist/wall-drawing.mjs';
-import {detectRooms} from '../dist/interior.mjs';
-import {clearWallSpan} from '../dist/room-measurements.mjs';
+import * as M from '../src/model.mjs';
+import {planWallPlacement,snapDrawingEnd,junctionOptions,resizeJunction} from '../src/wall-drawing.mjs';
+import {detectRooms} from '../src/interior.mjs';
+import {clearWallSpan} from '../src/room-measurements.mjs';
 const p=(x,y)=>({x,y});
 const near=(x,y)=>assert.ok(Math.abs(x-y)<.001,`${x} != ${y}`);
 function add(l,a,dx,dy,length=5000,thickness=150){
@@ -71,3 +71,4 @@ test('a corner at the far end preserves the existing wall length by sliding the 
  near(r.span.length,3000);near(clearWallSpan(r.walls.find(w=>w.id===target.id),r.walls).length,2500);
  assert.deepEqual(r.walls[0],through);
 });
+
