@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "vanity-floating",
+  "name": "Floating vanity with basin",
+  "category": "Bathroom",
+  "shape": "sink",
+  "dimensions": {
+    "width": 800,
+    "depth": 500,
+    "height": 480
+  },
+  "material": "wood",
+  "color": "#b69c81",
+  "mount": "wall",
+  "elevation": 370
+}

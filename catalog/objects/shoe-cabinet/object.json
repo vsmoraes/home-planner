@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shoe-cabinet",
+  "name": "Shoe storage cabinet",
+  "category": "Living room",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 800,
+    "depth": 300,
+    "height": 1000
+  },
+  "material": "paint",
+  "color": "#e4ddd0"
+}

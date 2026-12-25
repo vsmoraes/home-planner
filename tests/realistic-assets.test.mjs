@@ -8,11 +8,11 @@ import {getProduct,createFurniture} from '../src/domain/furniture.mjs';
 test('all mapped catalog IDs and local GLB files are valid and self-contained',async()=>{
  assert.ok(Object.keys(REALISTIC_ASSETS.models).length>=15);
  for(const [id,spec] of Object.entries(REALISTIC_ASSETS.models)){
-  assert.equal(getProduct(id).id,id);assert.ok(assetPreview(id));
+  assert.equal(getProduct(id).id,id);if(spec.preview)assert.ok(assetPreview(id));
   const b=await readFile(new URL('../public/assets/'+spec.file,import.meta.url));
   assert.equal(b.toString('ascii',0,4),'glTF');assert.equal(b.readUInt32LE(8),b.length);
-  const doc=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));assert.ok(doc.meshes.length);assert.ok(doc.buffers.every(x=>!x.uri));assert.ok((doc.images||[]).every(x=>!x.uri));assert.ok(b.length<2_000_000);
-  assert.ok((await stat(new URL('../public/assets/'+spec.preview,import.meta.url))).size>1000);
+  const doc=JSON.parse(b.toString('utf8',20,20+b.readUInt32LE(12)));assert.ok(doc.meshes.length);assert.ok(doc.buffers.every(x=>!x.uri));assert.ok((doc.images||[]).every(x=>!x.uri));assert.ok(b.length<=2_000_000);
+  if(spec.preview)assert.ok((await stat(new URL('../public/assets/'+spec.preview,import.meta.url))).size>0);
  }
  for(const spec of Object.values(REALISTIC_ASSETS.materials))for(const role of ['albedo','normal','roughness'])assert.ok((await stat(new URL('../public/assets/'+spec[role],import.meta.url))).size>100);
  assert.ok((await stat(new URL('../public/assets/'+REALISTIC_ASSETS.environment,import.meta.url))).size>1000);

@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "office-chair",
+  "name": "Office chair",
+  "category": "Home office",
+  "shape": "officechair",
+  "dimensions": {
+    "width": 660,
+    "depth": 660,
+    "height": 1150
+  },
+  "material": "fabric",
+  "color": "#4e585a",
+  "tags": ["desk", "swivel", "chair"]
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sink-undermount",
+  "name": "Undermount kitchen sink",
+  "category": "Kitchen",
+  "shape": "sink-bowl",
+  "dimensions": {
+    "width": 500,
+    "depth": 420,
+    "height": 190
+  },
+  "material": "metal",
+  "color": "#b8c2c7",
+  "mount": "inset",
+  "elevation": 710
+}

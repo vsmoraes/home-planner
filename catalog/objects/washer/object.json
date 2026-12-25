@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "washer",
+  "name": "Washing machine",
+  "category": "Laundry",
+  "shape": "washer",
+  "dimensions": {
+    "width": 600,
+    "depth": 620,
+    "height": 850
+  },
+  "material": "metal",
+  "color": "#e7e9e7",
+  "tags": ["washing", "laundry"]
+}

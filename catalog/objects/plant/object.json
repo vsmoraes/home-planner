@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "plant",
+  "name": "Potted plant",
+  "category": "Decoration",
+  "shape": "plant",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 1200
+  },
+  "material": "ceramic",
+  "color": "#a87854"
+}

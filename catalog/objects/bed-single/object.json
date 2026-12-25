@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bed-single",
+  "name": "Single bed",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1000,
+    "depth": 2050,
+    "height": 950
+  },
+  "material": "wood",
+  "color": "#d7c6ab"
+}

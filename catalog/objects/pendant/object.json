@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema.json",
+  "id": "pendant",
+  "name": "Pendant light",
+  "category": "Lighting",
+  "shape": "pendant",
+  "dimensions": {
+    "width": 450,
+    "depth": 450,
+    "height": 500
+  },
+  "material": "metal",
+  "color": "#e2c6a5",
+  "mount": "ceiling",
+  "elevation": 2100,
+  "model": {
+    "file": "modern_ceiling_lamp_01.glb",
+    "preview": "modern_ceiling_lamp_01-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/modern_ceiling_lamp_01",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

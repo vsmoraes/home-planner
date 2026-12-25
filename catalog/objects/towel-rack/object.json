@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "towel-rack",
+  "name": "Wall-mounted towel rack",
+  "category": "Bathroom",
+  "shape": "towel-rack",
+  "dimensions": {
+    "width": 500,
+    "depth": 150,
+    "height": 700
+  },
+  "material": "metal",
+  "color": "#bfc9cd",
+  "mount": "wall",
+  "elevation": 900
+}

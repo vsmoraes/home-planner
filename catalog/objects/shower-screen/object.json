@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shower-screen",
+  "name": "Fixed shower screen",
+  "category": "Bathroom",
+  "shape": "shower-screen",
+  "dimensions": {
+    "width": 900,
+    "depth": 30,
+    "height": 2000
+  },
+  "material": "glass",
+  "color": "#b1d5db",
+  "mount": "wall",
+  "elevation": 50
+}

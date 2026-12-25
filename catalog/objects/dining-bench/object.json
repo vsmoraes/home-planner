@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "dining-bench",
+  "name": "Dining bench",
+  "category": "Dining room",
+  "shape": "bench",
+  "dimensions": {
+    "width": 1400,
+    "depth": 400,
+    "height": 460
+  },
+  "material": "wood",
+  "color": "#b89b78"
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "armchair",
+  "name": "Armchair",
+  "category": "Living room",
+  "shape": "armchair",
+  "dimensions": {
+    "width": 850,
+    "depth": 850,
+    "height": 900
+  },
+  "material": "fabric",
+  "color": "#a3ae9a",
+  "model": {
+    "file": "modern_arm_chair_01.glb",
+    "preview": "modern_arm_chair_01-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/modern_arm_chair_01",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

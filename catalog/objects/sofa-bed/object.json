@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sofa-bed",
+  "name": "Three-seat sofa bed",
+  "category": "Living room",
+  "shape": "sofa",
+  "dimensions": {
+    "width": 2100,
+    "depth": 950,
+    "height": 850
+  },
+  "material": "fabric",
+  "color": "#b1aa9f",
+  "tags": ["couch", "sleeper"]
+}

@@ -21,10 +21,17 @@ npm run dev
 
 Open the URL printed by Vite. No API credentials are required. Generated vendor and catalog assets are prepared automatically. Export JSON backups before clearing browser storage; project data is specific to the browser and origin.
 
+## Contribute an object
+
+Home Planner's catalog is data-driven: anyone can add furniture or decor with a small pull request. Create an `object.json` file in `catalog/objects/<unique-id>/`, choose an existing shape, category, dimensions and material, and the app generates its catalog preview automatically. No TypeScript or rendering code is required. Optional self-contained CC0 GLB models and PNG/JPEG previews support realistic 3D and Photo Studio.
+
+See the [object contribution guide](catalog/README.md) for a copyable JSON example, 3D model limits, validation commands and PR checklist. Run `npm run catalog:validate` before opening your PR.
+
 ## Engineering commands
 
 | Command                       | Purpose                                                         |
 | ----------------------------- | --------------------------------------------------------------- |
+| `npm run catalog:validate`    | Validate all object definitions, assets and model budgets       |
 | `npm run typecheck`           | Strict checks for all application TypeScript modules            |
 | `npm run lint`                | ESLint across source, scripts and tests                         |
 | `npm run format:check`        | Check formatting for TypeScript and configuration/documentation |
@@ -47,6 +54,7 @@ src/rendering/  Shared Three.js assets, materials and rendering helpers
 src/photo/      Photo Studio scene, camera and path tracing
 src/ui/         DOM, layout, controls and interaction helpers
 src/i18n/       Translations and localization
+catalog/        Community object definitions, schema and contribution guide
 public/assets/  Versioned models, textures and other static assets
 scripts/        Asset generation and extended browser diagnostics
 tests/          Unit and browser regression tests
@@ -65,6 +73,8 @@ dist/           Generated deployment output (not committed)
 - [ ] Extend desktop/mobile GPU fidelity and performance regression coverage.
 - [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.
 - [x] Organize application modules into domain, rendering, Photo Studio, UI and localization directories.
+- [x] Add an extensible, validated furniture catalog and community object contribution workflow.
+- [ ] Explore a visual object-definition editor and automated visual previews of custom GLB models.
 - [ ] Extract the remaining editor state, persistence and UI controller responsibilities behind typed interfaces.
 - [ ] Review protected-branch and dependency automation settings before enabling automatic merges.
 

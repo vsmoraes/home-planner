@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "range",
+  "name": "Freestanding cooker",
+  "category": "Kitchen",
+  "shape": "range",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "metal",
+  "color": "#b5bfc4",
+  "model": {
+    "file": "electric_stove.glb",
+    "preview": "electric_stove-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/electric_stove",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

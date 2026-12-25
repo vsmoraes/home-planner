@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bar-stool",
+  "name": "Bar stool",
+  "category": "Dining room",
+  "shape": "stool",
+  "dimensions": {
+    "width": 420,
+    "depth": 420,
+    "height": 750
+  },
+  "material": "wood",
+  "color": "#977c60"
+}

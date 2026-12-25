@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "cooktop",
+  "name": "Induction cooktop",
+  "category": "Kitchen",
+  "shape": "cooktop",
+  "dimensions": {
+    "width": 600,
+    "depth": 520,
+    "height": 50
+  },
+  "material": "glass",
+  "color": "#353b3d",
+  "mount": "countertop",
+  "elevation": 900
+}

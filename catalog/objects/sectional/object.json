@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sectional",
+  "name": "Corner sectional",
+  "category": "Living room",
+  "shape": "sectional",
+  "dimensions": {
+    "width": 2600,
+    "depth": 1700,
+    "height": 850
+  },
+  "material": "fabric",
+  "color": "#bcb8b0",
+  "tags": ["corner", "couch", "chaise"]
+}

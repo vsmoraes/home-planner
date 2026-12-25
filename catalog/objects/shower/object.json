@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shower",
+  "name": "Shower enclosure",
+  "category": "Bathroom",
+  "shape": "shower",
+  "dimensions": {
+    "width": 900,
+    "depth": 900,
+    "height": 2100
+  },
+  "material": "glass",
+  "color": "#b1d5db"
+}

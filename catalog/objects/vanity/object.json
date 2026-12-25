@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "vanity",
+  "name": "Vanity with basin",
+  "category": "Bathroom",
+  "shape": "sink",
+  "dimensions": {
+    "width": 800,
+    "depth": 500,
+    "height": 850
+  },
+  "material": "wood",
+  "color": "#b69c81"
+}

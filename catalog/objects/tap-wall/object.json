@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "tap-wall",
+  "name": "Wall-mounted faucet",
+  "category": "Bathroom",
+  "shape": "tap-wall",
+  "dimensions": {
+    "width": 190,
+    "depth": 210,
+    "height": 100
+  },
+  "material": "metal",
+  "color": "#bfc9cd",
+  "mount": "wall",
+  "elevation": 1050
+}

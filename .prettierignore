@@ -10,3 +10,6 @@ package-lock.json
 
 .pw-browsers/
 tmp/
+
+src/catalog/generated.mts
+public/assets/catalog/

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "mirror",
+  "name": "Wall mirror",
+  "category": "Bathroom",
+  "shape": "mirror",
+  "dimensions": {
+    "width": 700,
+    "depth": 40,
+    "height": 900
+  },
+  "material": "glass",
+  "color": "#c2d5d9",
+  "mount": "wall",
+  "elevation": 1000
+}

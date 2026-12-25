@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "oven",
+  "name": "Built-in oven",
+  "category": "Kitchen",
+  "shape": "oven",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 600
+  },
+  "material": "metal",
+  "color": "#4c5051",
+  "mount": "inset",
+  "elevation": 600
+}

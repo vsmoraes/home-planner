@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shower-system",
+  "name": "Rain shower and mixer",
+  "category": "Bathroom",
+  "shape": "shower-system",
+  "dimensions": {
+    "width": 260,
+    "depth": 420,
+    "height": 1100
+  },
+  "material": "metal",
+  "color": "#bfc9cd",
+  "mount": "wall",
+  "elevation": 1000
+}

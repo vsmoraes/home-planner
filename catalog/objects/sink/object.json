@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sink",
+  "name": "Sink cabinet",
+  "category": "Kitchen",
+  "shape": "sink",
+  "dimensions": {
+    "width": 800,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#e5ded2"
+}

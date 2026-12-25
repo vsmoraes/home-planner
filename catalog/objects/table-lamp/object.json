@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "table-lamp",
+  "name": "Table lamp",
+  "category": "Lighting",
+  "shape": "lamp",
+  "dimensions": {
+    "width": 300,
+    "depth": 300,
+    "height": 500
+  },
+  "material": "fabric",
+  "color": "#e0cba9",
+  "mount": "countertop",
+  "elevation": 500
+}

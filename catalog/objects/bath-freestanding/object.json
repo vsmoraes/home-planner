@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bath-freestanding",
+  "name": "Freestanding bathtub",
+  "category": "Bathroom",
+  "shape": "bath-oval",
+  "dimensions": {
+    "width": 1700,
+    "depth": 800,
+    "height": 600
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea"
+}

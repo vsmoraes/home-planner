@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "toilet-wall",
+  "name": "Wall-hung toilet",
+  "category": "Bathroom",
+  "shape": "toilet-wall",
+  "dimensions": {
+    "width": 370,
+    "depth": 550,
+    "height": 350
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea",
+  "mount": "wall",
+  "elevation": 100,
+  "tags": ["wc", "wall", "hung"]
+}

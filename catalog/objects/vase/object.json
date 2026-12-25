@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema.json",
+  "id": "vase",
+  "name": "Decorative vase",
+  "category": "Decoration",
+  "shape": "vase",
+  "dimensions": {
+    "width": 220,
+    "depth": 220,
+    "height": 350
+  },
+  "material": "ceramic",
+  "color": "#c6a386",
+  "mount": "countertop",
+  "elevation": 750,
+  "model": {
+    "file": "ceramic_vase_01.glb",
+    "preview": "ceramic_vase_01-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/ceramic_vase_01",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

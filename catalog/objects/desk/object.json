@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "desk",
+  "name": "Writing desk",
+  "category": "Home office",
+  "shape": "desk",
+  "dimensions": {
+    "width": 1400,
+    "depth": 700,
+    "height": 750
+  },
+  "material": "wood",
+  "color": "#c9ad8b"
+}

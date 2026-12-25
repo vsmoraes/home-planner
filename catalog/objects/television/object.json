@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "television",
+  "name": "Television",
+  "category": "Living room",
+  "shape": "tv",
+  "dimensions": {
+    "width": 1250,
+    "depth": 160,
+    "height": 750
+  },
+  "material": "plastic",
+  "color": "#303a3e",
+  "mount": "countertop",
+  "elevation": 500,
+  "tags": ["tv", "screen"]
+}

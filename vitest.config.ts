@@ -33,7 +33,12 @@ export default defineConfig({
     coverage: {
       provider: 'v8',
       include: ['src/**/*.{mts,ts}'],
-      exclude: ['src/vendor/**', 'src/i18n/translations.mts', 'src/**/*.d.ts'],
+      exclude: [
+        'src/vendor/**',
+        'src/catalog/generated.mts',
+        'src/i18n/translations.mts',
+        'src/**/*.d.ts',
+      ],
       reporter: ['text', 'html', 'json-summary', 'lcov'],
       thresholds: { lines: 68, statements: 65, functions: 69, branches: 53 },
     },

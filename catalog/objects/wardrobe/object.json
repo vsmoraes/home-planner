@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wardrobe",
+  "name": "Two-door wardrobe",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1000,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#ede9df"
+}

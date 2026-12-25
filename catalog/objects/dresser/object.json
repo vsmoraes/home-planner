@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "dresser",
+  "name": "Chest of drawers",
+  "category": "Bedroom",
+  "shape": "drawers",
+  "dimensions": {
+    "width": 800,
+    "depth": 480,
+    "height": 1000
+  },
+  "material": "wood",
+  "color": "#e5ded2"
+}

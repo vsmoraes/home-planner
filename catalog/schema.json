@@ -1,0 +1,193 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "Home Planner object",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["id", "name", "category", "shape", "dimensions", "material", "color"],
+  "properties": {
+    "$schema": {
+      "type": "string",
+      "const": "../../schema.json"
+    },
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+      "maxLength": 80
+    },
+    "name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 100,
+      "pattern": "\\S"
+    },
+    "category": {
+      "enum": [
+        "Bedroom",
+        "Kitchen",
+        "Living room",
+        "Dining room",
+        "Home office",
+        "Bathroom",
+        "Laundry",
+        "Lighting",
+        "Decoration"
+      ]
+    },
+    "shape": {
+      "enum": [
+        "bed",
+        "bunk",
+        "wardrobe",
+        "drawers",
+        "bench",
+        "desk",
+        "cabinet",
+        "island",
+        "slab",
+        "sink",
+        "fridge",
+        "oven",
+        "range",
+        "cooktop",
+        "appliance",
+        "hood",
+        "sofa",
+        "sectional",
+        "armchair",
+        "table",
+        "tv",
+        "cubes",
+        "shelf",
+        "roundtable",
+        "chair",
+        "stool",
+        "officechair",
+        "toilet",
+        "bath",
+        "shower",
+        "mirror",
+        "washer",
+        "basket",
+        "lamp",
+        "pendant",
+        "plant",
+        "art",
+        "curtain",
+        "vase",
+        "sink-bowl",
+        "sink-double",
+        "tap-tall",
+        "tap-short",
+        "tap-wall",
+        "basin",
+        "pedestal",
+        "toilet-wall",
+        "bidet",
+        "bath-oval",
+        "shower-walkin",
+        "shower-tray",
+        "shower-system",
+        "vanity-double",
+        "utility-sink",
+        "laptop",
+        "towel-rack",
+        "radiator",
+        "ceiling-light",
+        "shower-screen"
+      ]
+    },
+    "dimensions": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["width", "depth", "height"],
+      "properties": {
+        "width": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 50000
+        },
+        "depth": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 50000
+        },
+        "height": {
+          "type": "number",
+          "minimum": 10,
+          "maximum": 50000
+        }
+      }
+    },
+    "material": {
+      "enum": [
+        "wood",
+        "fabric",
+        "leather",
+        "metal",
+        "glass",
+        "stone",
+        "ceramic",
+        "plastic",
+        "paint"
+      ]
+    },
+    "color": {
+      "type": "string",
+      "pattern": "^#[0-9a-fA-F]{6}$"
+    },
+    "mount": {
+      "enum": ["floor", "wall", "ceiling", "countertop", "inset"],
+      "default": "floor"
+    },
+    "elevation": {
+      "type": "number",
+      "minimum": 0,
+      "maximum": 50000,
+      "default": 0
+    },
+    "tags": {
+      "type": "array",
+      "maxItems": 20,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 50,
+        "pattern": "\\S"
+      }
+    },
+    "model": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "source", "license"],
+      "properties": {
+        "file": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+\\.glb$"
+        },
+        "preview": {
+          "type": "string",
+          "pattern": "^[a-zA-Z0-9_-]+\\.(jpg|jpeg|png)$"
+        },
+        "shared": {
+          "type": "boolean",
+          "default": false
+        },
+        "source": {
+          "type": "string",
+          "pattern": "^https://[^\\s]+$",
+          "maxLength": 500
+        },
+        "license": {
+          "const": "CC0-1.0"
+        },
+        "rotation": {
+          "type": "number",
+          "minimum": -360,
+          "maximum": 360,
+          "default": 0
+        }
+      }
+    }
+  }
+}

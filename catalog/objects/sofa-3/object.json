@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sofa-3",
+  "name": "Three-seat sofa",
+  "category": "Living room",
+  "shape": "sofa",
+  "dimensions": {
+    "width": 2280,
+    "depth": 950,
+    "height": 850
+  },
+  "material": "fabric",
+  "color": "#b7aa96",
+  "tags": ["couch", "settee"],
+  "model": {
+    "file": "sofa_03.glb",
+    "preview": "sofa_03-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/sofa_03",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "vanity-double",
+  "name": "Double vanity with basins",
+  "category": "Bathroom",
+  "shape": "vanity-double",
+  "dimensions": {
+    "width": 1200,
+    "depth": 500,
+    "height": 850
+  },
+  "material": "wood",
+  "color": "#b69c81"
+}

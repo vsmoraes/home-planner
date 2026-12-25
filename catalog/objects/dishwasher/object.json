@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "dishwasher",
+  "name": "Dishwasher",
+  "category": "Kitchen",
+  "shape": "appliance",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 850
+  },
+  "material": "metal",
+  "color": "#b8c2c7"
+}

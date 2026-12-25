@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bed-queen",
+  "name": "Queen bed",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1700,
+    "depth": 2100,
+    "height": 1000
+  },
+  "material": "wood",
+  "color": "#c7b6a0"
+}

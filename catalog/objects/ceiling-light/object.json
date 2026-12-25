@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "ceiling-light",
+  "name": "Flush ceiling light",
+  "category": "Lighting",
+  "shape": "ceiling-light",
+  "dimensions": {
+    "width": 400,
+    "depth": 400,
+    "height": 120
+  },
+  "material": "ceramic",
+  "color": "#eee8df",
+  "mount": "ceiling",
+  "elevation": 2580
+}

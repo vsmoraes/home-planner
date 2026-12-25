@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "pantry",
+  "name": "Tall pantry cabinet",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 2100
+  },
+  "material": "paint",
+  "color": "#e7e1d7"
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bidet",
+  "name": "Floor-standing bidet",
+  "category": "Bathroom",
+  "shape": "bidet",
+  "dimensions": {
+    "width": 370,
+    "depth": 570,
+    "height": 400
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea"
+}

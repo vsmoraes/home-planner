@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "cabinet-base-400",
+  "name": "Base cabinet 40 cm",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 400,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#e7e1d7"
+}

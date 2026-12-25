@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shower-walkin",
+  "name": "Walk-in shower",
+  "category": "Bathroom",
+  "shape": "shower-walkin",
+  "dimensions": {
+    "width": 1200,
+    "depth": 900,
+    "height": 2100
+  },
+  "material": "glass",
+  "color": "#b1d5db"
+}

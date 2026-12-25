@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bunk-bed",
+  "name": "Bunk bed",
+  "category": "Bedroom",
+  "shape": "bunk",
+  "dimensions": {
+    "width": 1000,
+    "depth": 2100,
+    "height": 1750
+  },
+  "material": "wood",
+  "color": "#c7af88"
+}

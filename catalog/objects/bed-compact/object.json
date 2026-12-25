@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bed-compact",
+  "name": "Small double bed",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1300,
+    "depth": 2050,
+    "height": 950
+  },
+  "material": "wood",
+  "color": "#d7c6ab"
+}

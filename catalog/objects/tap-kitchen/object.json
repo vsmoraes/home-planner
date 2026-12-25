@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "tap-kitchen",
+  "name": "Kitchen gooseneck faucet",
+  "category": "Kitchen",
+  "shape": "tap-tall",
+  "dimensions": {
+    "width": 55,
+    "depth": 220,
+    "height": 380
+  },
+  "material": "metal",
+  "color": "#bfc9cd",
+  "mount": "countertop",
+  "elevation": 900
+}

@@ -104,7 +104,6 @@ if __name__=='__main__':
   blob(file_api('studio_small_09')['hdri']['1k']['hdr'],OUT/'studio.hdr');manifest['environment']='studio.hdr'
  except Exception as e:print('Environment fallback',e)
  (OUT/'manifest.json').write_text(json.dumps(manifest,indent=2)+'\n')
- (BASE/'src/rendering/asset-manifest.mts').write_text('import type { AssetManifest } from \"../domain/domain-types\";\nexport const REALISTIC_ASSETS: AssetManifest = Object.freeze('+json.dumps(manifest,indent=2)+');\n')
  ids={s['source'] for s in catalog.values()}|{s['source'] for s in mats.values()}
  (OUT/'CREDITS.md').write_text('# CC0 realistic assets\n\nSource: [Poly Haven](https://polyhaven.com) · [CC0 license](https://polyhaven.com/license). Models and textures resized and adapted for Home Planner.\n\n'+''.join('- ['+i+'](https://polyhaven.com/a/'+i+') — '+', '.join((model_meta.get(i) or texture_meta.get(i))['authors'])+'\n' for i in sorted(ids))+('- [Studio Small 09](https://polyhaven.com/a/studio_small_09) — HDR environment\n' if 'environment' in manifest else ''))
 

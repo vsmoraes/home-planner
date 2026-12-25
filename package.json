@@ -8,10 +8,10 @@
     "dev": "npm run prepare:assets && vite --host 127.0.0.1",
     "start": "npm run dev",
     "prepare:vendor": "node scripts/prepare-vendor.mjs",
-    "prepare:catalog": "node --import tsx scripts/prepare-catalog.mjs",
+    "prepare:catalog": "npm run catalog:generate && node --import tsx scripts/prepare-catalog.mjs",
     "build": "npm run typecheck && npm run prepare:assets && vite build",
     "preview": "vite preview --host 127.0.0.1",
-    "typecheck": "npm run prepare:vendor && tsc --noEmit",
+    "typecheck": "npm run prepare:vendor && npm run catalog:generate && tsc --noEmit",
     "lint": "eslint .",
     "format": "prettier --write \"**/*.{ts,mts,json,yml,yaml,md}\"",
     "format:check": "prettier --check \"**/*.{ts,mts,json,yml,yaml,md}\"",
@@ -21,7 +21,9 @@
     "test:legacy-browser": "node --import tsx scripts/browser-smoke.cjs",
     "prepare:assets": "npm run prepare:vendor && npm run prepare:catalog",
     "test:photo": "node --import tsx scripts/photo-ray-smoke.cjs",
-    "test:unit": "vitest run --project domain"
+    "test:unit": "npm run catalog:generate && vitest run --project domain",
+    "catalog:validate": "node --import tsx scripts/catalog-registry.mts --check",
+    "catalog:generate": "node --import tsx scripts/catalog-registry.mts"
   },
   "engines": {
     "node": ">=22.12.0"
@@ -38,6 +40,7 @@
     "@types/three": "0.160.0",
     "@vitest/browser-playwright": "4.0.9",
     "@vitest/coverage-v8": "4.0.9",
+    "ajv": "6.15.1",
     "eslint": "9.39.1",
     "globals": "16.5.0",
     "prettier": "3.6.2",

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bookcase",
+  "name": "Tall bookcase",
+  "category": "Living room",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 800,
+    "depth": 300,
+    "height": 2020
+  },
+  "material": "wood",
+  "color": "#d1b898",
+  "model": {
+    "file": "wooden_bookshelf_worn.glb",
+    "preview": "wooden_bookshelf_worn-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/wooden_bookshelf_worn",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

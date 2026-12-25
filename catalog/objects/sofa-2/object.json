@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sofa-2",
+  "name": "Two-seat sofa",
+  "category": "Living room",
+  "shape": "sofa",
+  "dimensions": {
+    "width": 1650,
+    "depth": 880,
+    "height": 820
+  },
+  "material": "fabric",
+  "color": "#a8b7ac",
+  "tags": ["couch", "loveseat", "settee"],
+  "model": {
+    "file": "sofa_02.glb",
+    "preview": "sofa_02-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/sofa_02",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

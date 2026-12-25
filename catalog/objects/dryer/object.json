@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "dryer",
+  "name": "Tumble dryer",
+  "category": "Laundry",
+  "shape": "washer",
+  "dimensions": {
+    "width": 600,
+    "depth": 620,
+    "height": 850
+  },
+  "material": "metal",
+  "color": "#c4cbd0",
+  "tags": ["tumble", "laundry"]
+}

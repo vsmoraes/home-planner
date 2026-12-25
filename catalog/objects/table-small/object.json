@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "table-small",
+  "name": "Four-seat dining table",
+  "category": "Dining room",
+  "shape": "table",
+  "dimensions": {
+    "width": 1200,
+    "depth": 800,
+    "height": 750
+  },
+  "material": "wood",
+  "color": "#b68c63",
+  "model": {
+    "file": "wooden_table_02.glb",
+    "preview": "wooden_table_02-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/wooden_table_02",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

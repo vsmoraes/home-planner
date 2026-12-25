@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "basin-pedestal",
+  "name": "Pedestal washbasin",
+  "category": "Bathroom",
+  "shape": "pedestal",
+  "dimensions": {
+    "width": 550,
+    "depth": 460,
+    "height": 850
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea"
+}

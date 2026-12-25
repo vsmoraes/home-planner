@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sink-double",
+  "name": "Double kitchen sink",
+  "category": "Kitchen",
+  "shape": "sink-double",
+  "dimensions": {
+    "width": 800,
+    "depth": 480,
+    "height": 200
+  },
+  "material": "metal",
+  "color": "#c0c9cc",
+  "mount": "inset",
+  "elevation": 700
+}

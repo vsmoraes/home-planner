@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "utility-sink",
+  "name": "Utility sink",
+  "category": "Laundry",
+  "shape": "utility-sink",
+  "dimensions": {
+    "width": 600,
+    "depth": 500,
+    "height": 850
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea"
+}

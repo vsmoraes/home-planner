@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shower-corner",
+  "name": "Corner shower enclosure",
+  "category": "Bathroom",
+  "shape": "shower",
+  "dimensions": {
+    "width": 800,
+    "depth": 800,
+    "height": 2100
+  },
+  "material": "glass",
+  "color": "#b1d5db"
+}

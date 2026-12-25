@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "basin-counter",
+  "name": "Countertop washbasin",
+  "category": "Bathroom",
+  "shape": "basin",
+  "dimensions": {
+    "width": 500,
+    "depth": 400,
+    "height": 150
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea",
+  "mount": "countertop",
+  "elevation": 850
+}

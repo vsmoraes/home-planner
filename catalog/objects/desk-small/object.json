@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "desk-small",
+  "name": "Compact desk",
+  "category": "Home office",
+  "shape": "desk",
+  "dimensions": {
+    "width": 1000,
+    "depth": 600,
+    "height": 750
+  },
+  "material": "wood",
+  "color": "#c9ad8b"
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "cabinet-wall",
+  "name": "Wall cabinet",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 600,
+    "depth": 350,
+    "height": 700
+  },
+  "material": "paint",
+  "color": "#e7e1d7",
+  "mount": "wall",
+  "elevation": 1450
+}

@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "nightstand",
+  "name": "Bedside table",
+  "category": "Bedroom",
+  "shape": "drawers",
+  "dimensions": {
+    "width": 450,
+    "depth": 400,
+    "height": 520
+  },
+  "material": "wood",
+  "color": "#d1b596",
+  "model": {
+    "file": "side_table_01.glb",
+    "preview": "side_table_01-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/side_table_01",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

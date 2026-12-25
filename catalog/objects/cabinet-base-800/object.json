@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "cabinet-base-800",
+  "name": "Base cabinet 80 cm",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 800,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#e7e1d7"
+}

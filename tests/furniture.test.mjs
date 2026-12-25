@@ -8,8 +8,8 @@ import {sceneKey} from '../src/rendering/surfaces.mjs';
 import {sceneGeometry} from '../src/domain/geometry3d.mjs';
 import {detectRooms} from '../src/domain/interior.mjs';
 const make=(id,x=0,y=0,key='f')=>F.createFurniture(F.getProduct(id),x,y,key);
-test('99 catalog items cover nine categories, searchable and distinct original models within editable bounds',()=>{
- assert.equal(F.CATALOG.length,99);assert.equal(F.CATEGORIES.length,9);assert.equal(new Set(F.CATALOG.map(p=>p.id)).size,99);
+test('catalog covers nine categories, searchable and distinct original models within editable bounds',()=>{
+ assert.ok(F.CATALOG.length>=99);assert.equal(F.CATEGORIES.length,9);assert.equal(new Set(F.CATALOG.map(p=>p.id)).size,F.CATALOG.length);
  assert.ok(F.searchCatalog('oven','Kitchen').length>0);assert.equal(F.searchCatalog('oven','Bedroom').length,0);
  assert.ok(new Set(F.CATALOG.map(p=>p.shape)).size>25);
  for(const p of F.CATALOG){assert.ok(F.validFurniture(make(p.id)));const parts=F.furnitureParts(p.shape);assert.ok(parts.length>0);

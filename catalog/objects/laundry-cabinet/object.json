@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "laundry-cabinet",
+  "name": "Laundry base cabinet",
+  "category": "Laundry",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#e7e1d7"
+}

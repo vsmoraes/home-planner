@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "basin-wall",
+  "name": "Wall-mounted washbasin",
+  "category": "Bathroom",
+  "shape": "basin",
+  "dimensions": {
+    "width": 550,
+    "depth": 450,
+    "height": 180
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea",
+  "mount": "wall",
+  "elevation": 700,
+  "tags": ["sink", "lavatory"]
+}

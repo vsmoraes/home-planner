@@ -25,8 +25,10 @@ type MapRole = 'albedo' | 'normal' | 'roughness';
 type DetailMaps = Record<MapRole, Three.Texture | null>;
 import { REALISTIC_ASSETS } from './asset-manifest.mjs';
 import { MATERIAL_PROFILES } from './furniture-visuals.mjs';
+const cacheKey = (spec: ModelAsset) => spec.file + '#' + spec.rotation;
 const local = (file: string) => new URL('./assets/' + file, document.baseURI).href;
-export const assetFor = (id: string) => REALISTIC_ASSETS.models[id] || null;
+export const assetFor = (id: string) =>
+  Object.hasOwn(REALISTIC_ASSETS.models, id) ? REALISTIC_ASSETS.models[id] : null;
 export const assetPreview = (id: string) => {
   const entry = assetFor(id);
   return entry?.preview ? './assets/' + entry.preview : null;
@@ -170,19 +172,19 @@ export function createAssetLibrary(
   function request(product: Pick<Product, 'id'>) {
     const spec = assetFor(product.id);
     if (!spec || stopped) return Promise.resolve(null);
-    const cached = cache.get(spec.file);
+    const cached = cache.get(cacheKey(spec));
     if (cached) return cached.promise;
     let resolve!: (root: Three.Group | null) => void;
     const promise = new Promise<Three.Group | null>((r) => (resolve = r)),
       entry: AssetEntry = { promise, root: null, failed: false };
-    cache.set(spec.file, entry);
+    cache.set(cacheKey(spec), entry);
     queue.push({ spec, entry, resolve });
     pump();
     return promise;
   }
   function peek(product: Pick<Product, 'id'>) {
     const spec = assetFor(product.id);
-    return spec ? cache.get(spec.file)?.root || null : null;
+    return spec ? cache.get(cacheKey(spec))?.root || null : null;
   }
   function instance(product: Product, o: Furniture) {
     const original = peek(product);

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shower-tray",
+  "name": "Shower tray",
+  "category": "Bathroom",
+  "shape": "shower-tray",
+  "dimensions": {
+    "width": 1200,
+    "depth": 800,
+    "height": 50
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea"
+}

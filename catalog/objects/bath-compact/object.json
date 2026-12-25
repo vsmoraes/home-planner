@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bath-compact",
+  "name": "Compact built-in bathtub",
+  "category": "Bathroom",
+  "shape": "bath",
+  "dimensions": {
+    "width": 1500,
+    "depth": 700,
+    "height": 550
+  },
+  "material": "ceramic",
+  "color": "#f3f1ea"
+}

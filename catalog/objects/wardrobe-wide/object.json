@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wardrobe-wide",
+  "name": "Three-door wardrobe",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1500,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#ede9df"
+}

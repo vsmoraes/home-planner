@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "monitor",
+  "name": "Computer monitor",
+  "category": "Home office",
+  "shape": "tv",
+  "dimensions": {
+    "width": 620,
+    "depth": 200,
+    "height": 450
+  },
+  "material": "plastic",
+  "color": "#343c40",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["computer", "screen"]
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "laundry-shelf",
+  "name": "Utility shelving",
+  "category": "Laundry",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 900,
+    "depth": 450,
+    "height": 1800
+  },
+  "material": "metal",
+  "color": "#a6afb1"
+}

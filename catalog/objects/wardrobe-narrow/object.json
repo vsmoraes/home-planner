@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wardrobe-narrow",
+  "name": "Single-door wardrobe",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 500,
+    "depth": 600,
+    "height": 2010
+  },
+  "material": "paint",
+  "color": "#e8e1d7"
+}

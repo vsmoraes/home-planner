@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sideboard",
+  "name": "Sideboard",
+  "category": "Dining room",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 1600,
+    "depth": 450,
+    "height": 800
+  },
+  "material": "wood",
+  "color": "#bba181",
+  "model": {
+    "file": "modern_wooden_cabinet.glb",
+    "preview": "modern_wooden_cabinet-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

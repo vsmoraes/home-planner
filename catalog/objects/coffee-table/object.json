@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "coffee-table",
+  "name": "Coffee table",
+  "category": "Living room",
+  "shape": "table",
+  "dimensions": {
+    "width": 1100,
+    "depth": 600,
+    "height": 430
+  },
+  "material": "wood",
+  "color": "#ac825b",
+  "model": {
+    "file": "modern_coffee_table_01.glb",
+    "preview": "modern_coffee_table_01-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/modern_coffee_table_01",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

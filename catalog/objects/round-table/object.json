@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "round-table",
+  "name": "Round dining table",
+  "category": "Dining room",
+  "shape": "roundtable",
+  "dimensions": {
+    "width": 1100,
+    "depth": 1100,
+    "height": 750
+  },
+  "material": "wood",
+  "color": "#b68c63",
+  "model": {
+    "file": "round_wooden_table_01.glb",
+    "preview": "round_wooden_table_01-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/round_wooden_table_01",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

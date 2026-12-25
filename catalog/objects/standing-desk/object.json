@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "standing-desk",
+  "name": "Standing desk",
+  "category": "Home office",
+  "shape": "desk",
+  "dimensions": {
+    "width": 1600,
+    "depth": 800,
+    "height": 1100
+  },
+  "material": "wood",
+  "color": "#d8d6ca"
+}

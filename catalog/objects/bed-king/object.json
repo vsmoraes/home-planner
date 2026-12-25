@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bed-king",
+  "name": "King bed",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1900,
+    "depth": 2100,
+    "height": 1050
+  },
+  "material": "wood",
+  "color": "#b6a28e"
+}

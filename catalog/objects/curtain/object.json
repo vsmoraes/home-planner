@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "curtain",
+  "name": "Curtain panel",
+  "category": "Decoration",
+  "shape": "curtain",
+  "dimensions": {
+    "width": 1400,
+    "depth": 100,
+    "height": 2400
+  },
+  "material": "fabric",
+  "color": "#d3c9b9",
+  "mount": "wall"
+}

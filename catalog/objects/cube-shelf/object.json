@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "cube-shelf",
+  "name": "Cube shelving",
+  "category": "Living room",
+  "shape": "cubes",
+  "dimensions": {
+    "width": 1470,
+    "depth": 390,
+    "height": 1470
+  },
+  "material": "wood",
+  "color": "#e9e4d7"
+}

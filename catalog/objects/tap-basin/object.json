@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "tap-basin",
+  "name": "Basin mixer faucet",
+  "category": "Bathroom",
+  "shape": "tap-short",
+  "dimensions": {
+    "width": 60,
+    "depth": 160,
+    "height": 150
+  },
+  "material": "metal",
+  "color": "#bfc9cd",
+  "mount": "countertop",
+  "elevation": 850
+}

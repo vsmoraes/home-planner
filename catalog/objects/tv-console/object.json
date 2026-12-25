@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "tv-console",
+  "name": "TV console",
+  "category": "Living room",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 1600,
+    "depth": 420,
+    "height": 480
+  },
+  "material": "wood",
+  "color": "#b59978",
+  "model": {
+    "file": "modern_wooden_cabinet.glb",
+    "preview": "modern_wooden_cabinet-preview.jpg",
+    "shared": true,
+    "source": "https://polyhaven.com/a/modern_wooden_cabinet",
+    "license": "CC0-1.0",
+    "rotation": 0
+  }
+}

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bath",
+  "name": "Bathtub",
+  "category": "Bathroom",
+  "shape": "bath",
+  "dimensions": {
+    "width": 1700,
+    "depth": 750,
+    "height": 570
+  },
+  "material": "ceramic",
+  "color": "#efeee7"
+}

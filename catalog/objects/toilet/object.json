@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "toilet",
+  "name": "Toilet",
+  "category": "Bathroom",
+  "shape": "toilet",
+  "dimensions": {
+    "width": 380,
+    "depth": 700,
+    "height": 790
+  },
+  "material": "ceramic",
+  "color": "#f1f0eb",
+  "tags": ["wc", "lavatory"]
+}

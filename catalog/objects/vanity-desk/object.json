@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "vanity-desk",
+  "name": "Dressing table",
+  "category": "Bedroom",
+  "shape": "desk",
+  "dimensions": {
+    "width": 1000,
+    "depth": 450,
+    "height": 760
+  },
+  "material": "wood",
+  "color": "#e5ded2"
+}

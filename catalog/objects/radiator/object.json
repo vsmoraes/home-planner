@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "radiator",
+  "name": "Panel radiator",
+  "category": "Decoration",
+  "shape": "radiator",
+  "dimensions": {
+    "width": 1000,
+    "depth": 110,
+    "height": 600
+  },
+  "material": "paint",
+  "color": "#f1eee8",
+  "mount": "wall",
+  "elevation": 100,
+  "tags": ["heater", "heating"]
+}

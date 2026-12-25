@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "laundry-basket",
+  "name": "Laundry basket",
+  "category": "Laundry",
+  "shape": "basket",
+  "dimensions": {
+    "width": 450,
+    "depth": 450,
+    "height": 600
+  },
+  "material": "wood",
+  "color": "#c9ab7f"
+}

@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "laptop",
+  "name": "Laptop computer",
+  "category": "Home office",
+  "shape": "laptop",
+  "dimensions": {
+    "width": 350,
+    "depth": 260,
+    "height": 240
+  },
+  "material": "metal",
+  "color": "#a8b0b3",
+  "mount": "countertop",
+  "elevation": 750
+}

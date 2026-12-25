@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "hood",
+  "name": "Extractor hood",
+  "category": "Kitchen",
+  "shape": "hood",
+  "dimensions": {
+    "width": 900,
+    "depth": 500,
+    "height": 450
+  },
+  "material": "metal",
+  "color": "#bcc7cd",
+  "mount": "wall",
+  "elevation": 1500
+}

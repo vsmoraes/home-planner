@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "rug",
+  "name": "Area rug",
+  "category": "Decoration",
+  "shape": "slab",
+  "dimensions": {
+    "width": 2000,
+    "depth": 1400,
+    "height": 15
+  },
+  "material": "fabric",
+  "color": "#b4a58c",
+  "tags": ["carpet", "mat"]
+}

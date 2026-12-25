@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "island",
+  "name": "Kitchen island",
+  "category": "Kitchen",
+  "shape": "island",
+  "dimensions": {
+    "width": 1800,
+    "depth": 900,
+    "height": 920
+  },
+  "material": "wood",
+  "color": "#a9b5a3"
+}

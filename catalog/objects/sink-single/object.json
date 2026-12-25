@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sink-single",
+  "name": "Single kitchen sink",
+  "category": "Kitchen",
+  "shape": "sink-bowl",
+  "dimensions": {
+    "width": 550,
+    "depth": 480,
+    "height": 200
+  },
+  "material": "metal",
+  "color": "#c0c9cc",
+  "mount": "inset",
+  "elevation": 700
+}

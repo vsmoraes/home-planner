@@ -1,0 +1,16 @@
+{
+  "$schema": "../../schema.json",
+  "id": "counter",
+  "name": "Countertop",
+  "category": "Kitchen",
+  "shape": "slab",
+  "dimensions": {
+    "width": 1200,
+    "depth": 620,
+    "height": 40
+  },
+  "material": "stone",
+  "color": "#d3d5d3",
+  "mount": "countertop",
+  "elevation": 900
+}

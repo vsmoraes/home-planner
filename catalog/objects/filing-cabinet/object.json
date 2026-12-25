@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "filing-cabinet",
+  "name": "Filing cabinet",
+  "category": "Home office",
+  "shape": "drawers",
+  "dimensions": {
+    "width": 450,
+    "depth": 550,
+    "height": 650
+  },
+  "material": "metal",
+  "color": "#aab0b1"
+}

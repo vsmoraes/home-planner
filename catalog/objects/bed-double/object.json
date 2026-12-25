@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bed-double",
+  "name": "Double bed",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1600,
+    "depth": 2050,
+    "height": 1000
+  },
+  "material": "wood",
+  "color": "#c7b6a0"
+}

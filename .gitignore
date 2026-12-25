@@ -13,3 +13,6 @@ test-results/
 public/vendor-licenses/
 .pw-browsers/
 tmp/
+
+src/catalog/generated.mts
+public/assets/catalog/

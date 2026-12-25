@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-cart",
+  "name": "Kitchen cart",
+  "category": "Kitchen",
+  "shape": "island",
+  "dimensions": {
+    "width": 1000,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "wood",
+  "color": "#b9a184"
+}

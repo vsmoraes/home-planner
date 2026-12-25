@@ -161,7 +161,7 @@ export interface ModelAsset {
   file: string;
   source: string;
   rotation: number;
-  preview: string;
+  preview?: string;
 }
 export interface TextureAsset {
   source: string;

@@ -1,0 +1,14 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wine-cooler",
+  "name": "Wine cooler",
+  "category": "Kitchen",
+  "shape": "appliance",
+  "dimensions": {
+    "width": 300,
+    "depth": 570,
+    "height": 820
+  },
+  "material": "metal",
+  "color": "#434b50"
+}

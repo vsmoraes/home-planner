@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "art",
+  "name": "Framed artwork",
+  "category": "Decoration",
+  "shape": "art",
+  "dimensions": {
+    "width": 700,
+    "depth": 40,
+    "height": 900
+  },
+  "material": "wood",
+  "color": "#b8a18e",
+  "mount": "wall",
+  "elevation": 1300,
+  "tags": ["picture", "painting"]
+}

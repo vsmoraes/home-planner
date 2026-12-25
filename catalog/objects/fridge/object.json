@@ -1,0 +1,15 @@
+{
+  "$schema": "../../schema.json",
+  "id": "fridge",
+  "name": "Refrigerator",
+  "category": "Kitchen",
+  "shape": "fridge",
+  "dimensions": {
+    "width": 700,
+    "depth": 700,
+    "height": 1900
+  },
+  "material": "metal",
+  "color": "#b8c2c7",
+  "tags": ["refrigerator", "freezer"]
+}
