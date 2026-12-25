@@ -46,14 +46,14 @@ public/assets/  Versioned models, textures and other static assets
 scripts/        Asset generation and extended browser diagnostics
 tests/          Unit and browser regression tests
 docs/           Architecture and engineering guidance
-.github/        CI and dependency automation configuration
+.github/        CI, CodeQL and dependency automation configuration
 dist/           Generated deployment output (not committed)
 ```
 
 ## Roadmap
 
 - [x] Establish the immutable v2.0.0 rollback checkpoint.
-- [x] Introduce Vite, strict TypeScript for core geometry and domain modules, and Vitest.
+- [x] Introduce Vite, strict TypeScript for core geometry, domain, walkthrough and photo camera modules, and Vitest.
 - [ ] Complete strict typing of editor, project state, import/export, scene and Photo Studio modules; remove the JavaScript migration bridge.
 - [ ] Verify desktop/mobile browser and GPU regressions against the stable release; expand coverage with measured baselines.
 - [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.

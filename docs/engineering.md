@@ -2,7 +2,7 @@
 
 ## Architecture and migration
 
-Vite bundles two static HTML entry points: the planner and Photo Studio. The existing editor and renderer share the same project schema. `src/domain-types.ts` describes shared domain entities; the migrated `.mts` modules implement pure geometry, appearance, variations, interaction and ray-budget logic. Existing `.mjs` specifiers are retained to preserve ESM conventions; Vite, Vitest and TSX resolve them to the migrated source files.
+Vite bundles two static HTML entry points: the planner and Photo Studio. The existing editor and renderer share the same project schema. `src/domain-types.ts` describes shared domain entities; the migrated `.mts` modules implement pure geometry, appearance, variations, interaction, mobile layout, wall junctions, surface geometry, walkthrough, photo camera and ray-budget logic. Existing `.mjs` specifiers are retained to preserve ESM conventions; Vite, Vitest and TSX resolve them to the migrated source files.
 
 The TypeScript configuration is strict, but the remaining JavaScript modules are temporarily included with `checkJs: false`. This is an incremental migration, not a fully typed application. Migrate each dependency boundary with tests, validate imported unknown data before treating it as typed, and remove `allowJs` only once every application module has been converted. Avoid `any`, blanket assertions and suppression directives. Keep renderer-specific Three.js types out of domain state. The original renderer versions and vendor patch logic are intentionally preserved.
 
@@ -14,7 +14,7 @@ Retain the version 1 project schema, millimetre geometry, IDs, localStorage keys
 
 ## Quality gates
 
-Run typecheck, lint, formatting, unit tests with coverage and production build before submitting changes. Run Playwright against that build, then the extended browser and Photo Studio smoke scripts. The Playwright matrix covers desktop Chromium, Firefox and WebKit and representative mobile Chromium/WebKit. GPU checks may depend on the CI software-rendering environment; failures must be investigated rather than suppressed. Coverage is collected for first-party modules, not generated vendor code. Static lint and CI act as free automated review checks; human review is still required for behavior and rendering changes. Formatting currently applies to migrated TypeScript and config/documentation, not the untouched legacy JavaScript.
+Run typecheck, lint, formatting, unit tests with coverage and production build before submitting changes. Run Playwright against that build, then the extended browser and Photo Studio smoke scripts. The Playwright matrix covers desktop Chromium, Firefox and WebKit and representative mobile Chromium/WebKit. GPU checks may depend on the CI software-rendering environment; failures must be investigated rather than suppressed. Coverage is collected for first-party modules, not generated vendor code. Static lint and CI act as free automated review checks; a pinned CodeQL workflow adds JavaScript/TypeScript security analysis for this public repository; human review is still required for behavior and rendering changes. Formatting currently applies to migrated TypeScript and config/documentation, not the untouched legacy JavaScript.
 
 ## Release and automation policy
 
@@ -28,7 +28,7 @@ Compare interactive preview and saved image against the stable baseline on ident
 
 ## Initial regression evidence
 
-- 145/145 Vitest tests passed (26 files). Initial coverage: 52.63% lines, 38.56% statements, 44.58% functions and 36.74% branches. Thresholds are rounded down to prevent regressions, not to imply complete test coverage.
+- 145/145 Vitest tests passed (26 files). Initial coverage: 54.64% lines, 38.55% statements, 44.55% functions and 36.80% branches. Thresholds are rounded down to prevent regressions, not to imply complete test coverage.
 - Playwright desktop and mobile Chromium: 4/4 passed on the production build. Firefox and WebKit have not yet been verified locally.
 - The original extended browser smoke fails at line 35 (SVG node identity after panning) on both the stable source and the Vite refactor using the same Chromium binary. Keep this failure visible and investigate rendering invalidation; later assertions are not verified.
 - Desktop Photo Studio path-tracing smoke passed: 305,484 triangles, 16 samples, 320×180 denoised output in 38.5 seconds using local software rendering, plus cancellation and editor recovery. This is not a hardware performance target. A Canvas2D readback warning suggests a profiling opportunity.

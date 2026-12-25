@@ -25,7 +25,7 @@ interface Column {
   height: number;
   rotation: number;
 }
-interface Level {
+export interface Level {
   walls: Wall[];
   openings: Opening[];
   columns: Column[];
