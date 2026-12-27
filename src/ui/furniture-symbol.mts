@@ -17,18 +17,22 @@ export function planFurnitureSymbol(
 ): string {
   const product = getProduct(item.product);
   const dark = appearance === 'dark';
-  const base = dark ? '#303c50' : '#f1f3f7';
-  const soft = dark ? '#41516a' : '#e1e6ee';
-  const line = dark ? '#aabbd2' : '#64748b';
-  const detail = dark ? '#526581' : '#d1dae8';
+  const base = dark ? '#303c50' : '#f9f8f5';
+  const soft = dark ? '#41516a' : '#ece9e3';
+  const line = dark ? '#aabbd2' : '#72716b';
+  const detail = dark ? '#526581' : '#dedbd5';
   const parts = (product ? visualParts(product) : []).filter((p) => p.w > 0 && p.d > 0);
   const sorted = [...parts].sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2);
   const fill = (role: string) =>
-    /pillow|linen|cushion|seat/.test(role)
-      ? soft
-      : /metal|dark|seam|leg|screen|leaf/.test(role)
-        ? detail
-        : base;
+    /leaf/.test(role)
+      ? dark
+        ? '#55735d'
+        : '#c7d0bc'
+      : /pillow|linen|cushion|seat/.test(role)
+        ? soft
+        : /metal|dark|seam|leg|screen|leaf/.test(role)
+          ? detail
+          : base;
   const shapes = sorted
     .map((p) => {
       const x = n(p.x * item.width),

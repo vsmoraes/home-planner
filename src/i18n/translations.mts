@@ -121,6 +121,14 @@ Unlock|Desbloquear|Desbloquear
 Locked|Bloqueado|Bloqueado
 Lock proportions|Bloquear proporciones|Bloquear proporções
 Material|Material|Material
+Materials|Materiales|Materiais
+Objects|Objetos|Objetos
+Transform|Transformar|Transformar
+Style|Estilo|Estilo
+Interior editing tools|Herramientas de edición de interiores|Ferramentas de edição de interiores
+More interior tools|Más herramientas de interiores|Mais ferramentas de interiores
+Materials and properties|Materiales y propiedades|Materiais e propriedades
+Object properties sections|Secciones de propiedades del objeto|Seções de propriedades do objeto
 Color|Color|Cor
 Focus room|Aislar habitación|Isolar cômodo
 Add cutout|Añadir hueco|Adicionar abertura

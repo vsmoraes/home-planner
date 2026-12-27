@@ -193,7 +193,7 @@ export async function makeViewer(
     outlineKey = '';
   let appearance: ResolvedAppearance = 'light';
   scene.background = new THREE.Color(palettes.light.scene);
-  const camera = new THREE.PerspectiveCamera(42, 1, 0.05, 100);
+  const camera = new THREE.PerspectiveCamera(34, 1, 0.05, 100);
   const renderer = new THREE.WebGLRenderer({
     antialias: true,
     alpha: false,
@@ -240,6 +240,7 @@ export async function makeViewer(
     lighting = 'day',
     lightFixtures: { position: Three.Vector3 }[] = [],
     walkClock = 0;
+  const cutawayBases = new Map<string, Three.Mesh[]>();
   let active = true,
     modelGroup = new THREE.Group(),
     last: ReturnType<typeof sceneGeometry> | null = null,
@@ -265,14 +266,14 @@ export async function makeViewer(
   renderer.shadowMap.autoUpdate = false;
   sun.castShadow = quality.shadows;
   sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
-  sun.shadow.normalBias = 0.025;
-  sun.shadow.bias = -0.00015;
+  sun.shadow.normalBias = 0.016;
+  sun.shadow.bias = -0.0001;
   function dirtyShadows() {
     renderer.shadowMap.needsUpdate = true;
   }
   function shadowBounds() {
     sun.position
-      .set(0.65, 1, 0.48)
+      .set(0.3, 1, 0.22)
       .normalize()
       .multiplyScalar(extent * 1.5);
     const c = sun.shadow.camera,
@@ -311,7 +312,7 @@ export async function makeViewer(
         }
       })
       .catch(() => {});
-  const fill = new THREE.DirectionalLight(0xe4eeff, 0.85);
+  const fill = new THREE.DirectionalLight(0xf0f2ff, 0.57);
   fill.position.set(-7, 5, -4);
   scene.add(fill);
   // Bounded real-time local lights: no shadow maps per lamp, no extra render pass.
@@ -326,16 +327,16 @@ export async function makeViewer(
     const evening = lighting === 'evening';
     hemi.color.set(evening ? 0xffe2c4 : 0xfff8ee);
     hemi.groundColor.set(evening ? 0x756173 : 0x92816f);
-    hemi.intensity = evening ? 1.05 : scene.environment?.isTexture ? 0.65 : 0.95;
+    hemi.intensity = evening ? 1.05 : scene.environment?.isTexture ? 0.83 : 1.12;
     for (const l of roomLights) {
       if (evening && quality.physical) {
         if (!l.parent) scene.add(l);
       } else if (l.parent) scene.remove(l);
     }
     sun.color.set(evening ? 0xffc28c : 0xfff1db);
-    sun.intensity = evening ? 0.48 : 2.05;
+    sun.intensity = evening ? 0.48 : 1.45;
     fill.color.set(evening ? 0xc0c8ff : 0xe4eeff);
-    fill.intensity = evening ? 0.42 : 0.5;
+    fill.intensity = evening ? 0.42 : 0.78;
     renderer.toneMappingExposure = evening ? 1.15 : 1.0;
     dirtyShadows();
   }
@@ -357,10 +358,10 @@ export async function makeViewer(
     applyLighting();
     render();
   }
-  const groundShadow = new THREE.ShadowMaterial({ opacity: 0.17, depthWrite: false });
+
   const materials = {
     wall: new THREE.MeshStandardMaterial({ color: 0xe9e6db, roughness: 0.92 }),
-    wallCap: new THREE.MeshStandardMaterial({ color: 0x454954, roughness: 0.88 }),
+    wallCap: new THREE.MeshStandardMaterial({ color: 0x37363a, roughness: 0.88 }),
     column: new THREE.MeshStandardMaterial({ color: 0x7d9196, roughness: 0.83 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x514b43, roughness: 0.58, metalness: 0.18 }),
     glass: new THREE.MeshStandardMaterial({
@@ -372,8 +373,8 @@ export async function makeViewer(
       metalness: 0.08,
     }),
     trim: new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.56 }),
-    door: new THREE.MeshStandardMaterial({ color: 0xa7794c, roughness: 0.72 }),
-    base: new THREE.MeshStandardMaterial({ color: 0xd6d0c0, roughness: 1 }),
+    door: new THREE.MeshStandardMaterial({ color: 0xe7d9c4, roughness: 0.72 }),
+    base: new THREE.MeshStandardMaterial({ color: 0xdedbd4, roughness: 1 }),
   };
   // Ultra uses screen-space ambient occlusion, without a separate renderer.
   // Limit the postprocessing pixel ratio and fall back to direct rendering if
@@ -485,6 +486,7 @@ export async function makeViewer(
   ro.observe(host);
   function clear() {
     cutawayData = [];
+    cutawayBases.clear();
     hidden = new Set();
     outlineKey = '';
     clearSpecial();
@@ -511,7 +513,7 @@ export async function makeViewer(
     if (!last || walking) return;
     const v = top
       ? new THREE.Vector3(0, 1, 0.015).normalize()
-      : new THREE.Vector3(0.28, 1.65, 0.85).normalize();
+      : new THREE.Vector3(0.025, 2.15, 1.0).normalize();
     const right = new THREE.Vector3(0, 1, 0).cross(v).normalize();
     const up = v.clone().cross(right);
     controls.target.set(0, last.height / 2000, 0);
@@ -557,7 +559,7 @@ export async function makeViewer(
             p.dot(v) +
             Math.max(Math.abs(p.dot(right)) / horizontal, Math.abs(p.dot(up)) / vertical),
         ),
-      ) * 1.22;
+      ) * 1.055;
     camera.position.copy(controls.target).addScaledVector(v, distance);
     controls.minDistance = Math.max(0.08, extent / 100);
     controls.maxDistance = extent * 20;
@@ -675,6 +677,29 @@ export async function makeViewer(
       mesh.position.set((o.x - origin.x) / 1000, o.y / 1000, (o.z - origin.z) / 1000);
       mesh.rotation.y = o.rotation;
       modelGroup.add(mesh);
+      // A low wall section preserves the floor-plan outline when a wall is cut
+      // away, rather than making its entire footprint disappear. It is visual
+      // only; the true wall and all openings retain their original geometry.
+      if (o.kind === 'wall' && o.id) {
+        const bottom = o.y - o.height / 2;
+        const top = Math.min(o.y + o.height / 2, 420);
+        if (top > bottom) {
+          const base = new THREE.Mesh(
+            new THREE.BoxGeometry(o.width / 1000, (top - bottom) / 1000, o.depth / 1000),
+            mat,
+          );
+          base.position.copy(mesh.position);
+          base.position.y = (bottom + top) / 2000;
+          base.rotation.copy(mesh.rotation);
+          base.receiveShadow = true;
+          base.castShadow = true;
+          base.visible = false;
+          modelGroup.add(base);
+          const parts = cutawayBases.get(o.id) ?? [];
+          parts.push(base);
+          cutawayBases.set(o.id, parts);
+        }
+      }
       if (quality.physical && faces && o.kind === 'wall') {
         const trim = skirtingFaces(o, faces);
         if (trim.length) {
@@ -726,6 +751,29 @@ export async function makeViewer(
         modelGroup.add(mesh);
       }
       geometry.forEach((box, i) => addBox(box, surfaces[i]));
+      // Broad, soft studio grounding, independent of GPU shadow resolution.
+      // This is a generated gradient, not a baked image of the project.
+      const shadowCanvas = document.createElement('canvas');
+      shadowCanvas.width = shadowCanvas.height = 256;
+      const ctx = shadowCanvas.getContext('2d');
+      if (ctx) {
+        ctx.filter = 'blur(15px)';
+        ctx.fillStyle = 'rgba(24,22,20,0.28)';
+        ctx.fillRect(36, 36, 184, 184);
+        const map = new THREE.CanvasTexture(shadowCanvas);
+        const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
+        dynamic.push(material);
+        const softShadow = new THREE.Mesh(
+          new THREE.PlaneGeometry(
+            ((b.width + 300) / 1000) * 1.39,
+            ((b.height + 300) / 1000) * 1.39,
+          ),
+          material,
+        );
+        softShadow.rotation.x = -Math.PI / 2;
+        softShadow.position.y = -0.172;
+        modelGroup.add(softShadow);
+      }
       for (const o of level.openings.filter((o) => ['window', 'cutout', 'door'].includes(o.kind))) {
         const w = level.walls.find((w) => w.id === o.wallId);
         if (!w) continue;
@@ -775,16 +823,6 @@ export async function makeViewer(
     grid.position.y = -0.14;
     grid.visible = referenceGrid;
     modelGroup.add(grid);
-    if (quality.shadows && geometry.length) {
-      const ground = new THREE.Mesh(
-        new THREE.PlaneGeometry(extent * 2.2, extent * 2.2),
-        groundShadow,
-      );
-      ground.rotation.x = -Math.PI / 2;
-      ground.position.y = -0.17;
-      ground.receiveShadow = true;
-      modelGroup.add(ground);
-    }
     syncFurniture(level);
     if (roomFocusId) setRoomFocus(roomFocusId);
     resize();
@@ -811,12 +849,19 @@ export async function makeViewer(
     });
     if (next.size !== hidden.size || [...next].some((id) => !hidden.has(id))) dirtyShadows();
     hidden = next;
+    updateFurnitureVisibility();
+    for (const [id, bases] of cutawayBases)
+      for (const base of bases)
+        base.visible = hidden.has(id) && (!roomFocus || roomWallIds.has(id));
     for (const mesh of pickables) {
       const data = mesh.userData;
       let show =
         !data.wallId ||
-        (!hidden.has(data.wallId) &&
-          (!data.proxy || (selection?.id === data.id && selection?.kind === data.kind)));
+        ((!hidden.has(data.wallId) || data.kind === 'door') &&
+          (!data.proxy ||
+            (!hidden.has(data.wallId) &&
+              selection?.id === data.id &&
+              selection?.kind === data.kind)));
       if (roomFocus) {
         if (data.wallId) show = show && roomWallIds.has(data.wallId);
         else if (data.kind === 'floor') show = data.id === roomFocus.id;
@@ -830,14 +875,32 @@ export async function makeViewer(
       mesh.visible = show;
     }
   }
+  let visibilityKey = '';
+  function updateFurnitureVisibility() {
+    if (!currentLevel) return;
+    const roofless = cutaway && !walking;
+    const visible = currentLevel.furniture
+      .filter(
+        (o) =>
+          (!roomFocus || roomContains(roomFocus, o)) &&
+          (!roofless ||
+            !['pendant', 'ceiling-light'].includes(o.product) ||
+            o.elevation < 1800 ||
+            selection?.id === o.id),
+      )
+      .map((o) => o.id);
+    const key = visible.join('|');
+    if (key !== visibilityKey) {
+      visibilityKey = key;
+      furniture.setVisibleIds(visible);
+      dirtyShadows();
+    }
+    host.dataset.visibleFurniture = String(visible.length);
+  }
   function applyRoomVisibility() {
     if (!currentLevel) return;
-    const visible = roomFocus
-      ? currentLevel.furniture.filter((o) => roomContains(roomFocus, o)).map((o) => o.id)
-      : null;
-    furniture.setVisibleIds(visible);
+    updateFurnitureVisibility();
     host.dataset.roomFocus = roomFocusId || '';
-    host.dataset.visibleFurniture = String(visible?.length ?? currentLevel.furniture.length);
     modelGroup.traverse((o) => {
       if (isGridHelper(o)) o.visible = referenceGrid && !roomFocus && !walking;
     });
@@ -970,7 +1033,7 @@ export async function makeViewer(
           1000,
       ),
     );
-    if (roomFocus) applyRoomVisibility();
+    applyRoomVisibility();
     shadowBounds();
     render();
   }
@@ -2097,7 +2160,6 @@ export async function makeViewer(
     selectionEdges.dispose();
     selectMat.dispose();
     Object.values(materials).forEach((m) => m.dispose());
-    groundShadow.dispose();
     renderer.dispose();
     renderer.forceContextLoss();
     host.replaceChildren();

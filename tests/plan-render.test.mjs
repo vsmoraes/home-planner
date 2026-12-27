@@ -10,12 +10,13 @@ test('80-object furnished plan retains layer keys during camera translation and 
  const zoom=planLayerKeys(l,{...settings,scale:.1});
  assert.equal(zoom.furniture,base.furniture);
  assert.notEqual(zoom.dimensions,base.dimensions);
+ assert.notEqual(planLayerKeys(l,{...settings,unit:"imperial"}).labels,base.labels);
  const draw=planLayerKeys(l,{...settings,tool:'wall',draft:{x:1,y:2},hover:{x:3,y:4}});
  for(const k of ['architecture','furniture','labels','dimensions'])assert.equal(draw[k],base[k]);
  assert.notEqual(draw.preview,base.preview);
  l.walls[0].a.x+=50;
  const moved=planLayerKeys(l,settings);
- assert.equal(moved.furniture,base.furniture);assert.equal(moved.labels,base.labels);
+ assert.equal(moved.furniture,base.furniture);assert.notEqual(moved.labels,base.labels); // room areas depend on walls
  assert.notEqual(moved.architecture,base.architecture);assert.notEqual(moved.dimensions,base.dimensions);
  l.furniture[0].x+=10;
  assert.notEqual(planLayerKeys(l,settings).furniture,moved.furniture);

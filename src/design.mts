@@ -692,6 +692,16 @@ export function createDesign({
     );
     target?.scrollIntoView({ block: 'start' });
   }
+  $('#design-tabs').addEventListener('click', (event) => {
+    const button = eventElement(event)?.closest<HTMLButtonElement>('[data-design-section]');
+    if (!button) return;
+    const section = button.dataset.designSection;
+    for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-design-section]'))
+      tab.setAttribute('aria-pressed', String(tab === button));
+    quickSurface(
+      section === 'material' ? /^Material$/ : section === 'style' ? /^Color$/ : /^Dimensions$/,
+    );
+  });
   function furnitureProperties(o: Furniture) {
     const p = F.getProduct(o.product);
     if (!p) return desc('Unknown catalog product');
@@ -738,11 +748,6 @@ export function createDesign({
         '>Possible overlap: ' +
         warning.join(', ') +
         '. Check spacing.</p>') +
-      '<div class="property-section furniture-summary"><img alt="" src="' +
-      furnitureThumbnail(p) +
-      '"><div><strong>' +
-      esc(F.mountingLabel(p)) +
-      '</strong></div></div>' +
       section(
         'Placement',
         dim('furniture-x', 'Centre X', o.x) +
@@ -756,8 +761,13 @@ export function createDesign({
               )) +
           field('furniture-rotation', 'Rotation (°)', o.rotation),
       ) +
-      section('Color', colors('furniture-color', o.color)) +
       section('Material', swatches) +
+      section('Color', colors('furniture-color', o.color)) +
+      '<div class="property-section furniture-summary"><img alt="" src="' +
+      furnitureThumbnail(p) +
+      '"><div><strong>' +
+      esc(F.mountingLabel(p)) +
+      '</strong></div></div>' +
       section(
         'Actions',
         btn('duplicate-furniture', 'Duplicate', 'subtle') +
@@ -837,7 +847,13 @@ export function createDesign({
     view.classList.toggle('has-selection', !!selection);
     $('#quick-module').hidden =
       !furniture || multiple || locked || !moduleFamily(currentFurniture?.product ?? '');
-    $('#transform-actions').hidden = !furniture || locked;
+    $('#transform-actions').hidden = false;
+    view.classList.toggle('has-transform', furniture && !locked);
+    $('#studio-select').setAttribute('aria-pressed', String(!furniture || locked));
+    for (const control of document.querySelectorAll<HTMLButtonElement>('[data-transform]')) {
+      control.disabled = !furniture || locked;
+    }
+    $('#quick-duplicate').hidden = !furniture || locked || multiple;
     $('#surface-actions').hidden = !surface;
     $('[data-transform="elevation"]').hidden =
       !furniture || multiple || !currentFurniture || !F.canElevate(currentFurniture);
@@ -978,12 +994,19 @@ export function createDesign({
       html = projectProperties();
     }
     $('#design-title').textContent = title;
+    const product = f && F.getProduct(f.product);
+    const thumbnail = $<HTMLImageElement>('#design-thumb');
+    thumbnail.hidden = !product;
+    if (product) thumbnail.src = furnitureThumbnail(product);
+    $('#design-tabs').hidden = !product;
     const k = selection ? selection.kind + '|' + selection.id : 'project';
     const settings = panel.querySelector<HTMLElement>('.measurement-settings');
     if (settings) settings.hidden = !!selection;
     if (k === lastKey) patchProperties(props, html);
     else {
       props.innerHTML = html;
+      for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-design-section]'))
+        tab.setAttribute('aria-pressed', String(tab.dataset.designSection === 'transform'));
       if (props.parentElement) props.parentElement.scrollTop = 0;
       lastKey = k;
     }

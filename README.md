@@ -5,7 +5,7 @@ Home Planner is a browser-based, mobile-first floor plan and interior design app
 ## Features
 
 - Precision 2D plans with architectural furniture silhouettes: walls, openings, columns, dimensions, multiple levels, snapping, undo/redo and metric/imperial units.
-- Precision Studio responsive interface, 3D visualization and interior finishes, floor and wall materials, furniture and configurable objects.
+- Precision Studio responsive interface with a compact tool rail and property inspector, shaded 3D dollhouse, floor and wall materials, furniture and configurable objects.
 - Alternative layouts, walkthroughs and adaptive real-time graphics quality.
 - Local autosave, portable JSON project import/export, SVG and print output.
 - Responsive desktop and touch controls; WebGL features depend on device capabilities.

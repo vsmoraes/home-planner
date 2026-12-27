@@ -86,9 +86,9 @@ export function createContactShadows(T: typeof Three, scene: Three.Scene) {
     for (const w of p.walls) {
       ctx.lineCap = 'round';
       for (const [extra, a] of [
-        [250, 0.024],
-        [150, 0.036],
-        [80, 0.045],
+        [250, 0.035],
+        [150, 0.055],
+        [80, 0.075],
       ]) {
         ctx.strokeStyle = 'rgba(55,40,26,' + a + ')';
         ctx.lineWidth = w.thickness + extra;
@@ -105,8 +105,8 @@ export function createContactShadows(T: typeof Three, scene: Three.Scene) {
       const blur = 100;
       ctx.scale(o.width / 2 + blur, o.depth / 2 + blur);
       const g = ctx.createRadialGradient(0, 0, 0.26, 0, 0, 1);
-      g.addColorStop(0, 'rgba(48,34,22,.30)');
-      g.addColorStop(0.58, 'rgba(48,34,22,.20)');
+      g.addColorStop(0, 'rgba(48,34,22,.42)');
+      g.addColorStop(0.58, 'rgba(48,34,22,.25)');
       g.addColorStop(1, 'rgba(48,34,22,0)');
       ctx.fillStyle = g;
       ctx.fillRect(-1, -1, 2, 2);

@@ -28,7 +28,13 @@ Dependabot is configured for `main`, with development patch updates grouped. Ren
 
 ## Precision Studio
 
-The header has one mode switch; viewport-dependent controls are moved, never cloned. The mobile canvas fills all space between the 52px header and 56px tool dock when panels are closed. Furniture symbols are derived from normalized catalogue geometry with an unknown-product fallback; they preserve object position, dimensions, and rotation and are shared by the SVG export. The 3D reference grid is optional and defaults to off.
+The header has one mode switch; viewport-dependent controls are moved, never cloned. The mobile canvas fills all space between the 54px header and 68px tool dock when panels are closed. Furniture symbols are derived from normalized catalogue geometry with an unknown-product fallback; they preserve object position, dimensions, and rotation and are shared by the SVG export. The 3D reference grid is optional and defaults to off.
+
+### Visual acceptance criteria
+
+Precision Studio is a design specification, not merely a color palette. The 2D and 3D desktop editors use the same compact header, a narrow tool rail, a contiguous property inspector and a canvas footer. The mobile editor retains one top bar, a bottom editing dock, floating fit/zoom and progressive property sheets. The architectural 2D renderer draws quiet room paper, overhead furniture symbols, named areas, clear internal spans and overall envelope dimensions. The 3D dollhouse frames the actual geometry nearly front-on, shortens camera-facing walls without altering the plan, and uses a soft grounding shadow. Switch off automatic cutaway to see all wall heights and overhead fixtures; they remain stored and editable, including via the precision object picker.
+
+Use actual browser screenshots at 1440×900 and 390×844, with and without a selection, to review every design iteration. The Playwright workspace acceptance test asserts header/dock proportions, visible envelope dimensions, and access to secondary tools; its screenshot attachments are actual renderings, not conceptual mockups. The Chromium graphics regression also records the 3D workspace. These are structural checks, not a claim of pixel equivalence to a concept image. Projects differ in layout, assets and finishes; never change a saved project to make a screenshot look like the reference.
 
 ## Graphics quality
 

@@ -41,3 +41,8 @@ test('visible property labels, separate responsive catalog, and simplified 2D zo
  assert.match(css,/#app\.is-3d \.workspace\{flex-direction:column-reverse\}/);
 });
 
+
+test('near-centre transverse partition is cut in dollhouse view while the far partition stays full height',()=>{
+ const walls=[w('front',0,8000,8000,8000),w('central',0,3700,8000,3700),w('rear',0,0,8000,0)];
+ assert.deepEqual([...hiddenWalls(cutawayWalls(walls,[],{x:4000,z:4000}),{x:0,y:2,z:1})],['front','central']);
+});

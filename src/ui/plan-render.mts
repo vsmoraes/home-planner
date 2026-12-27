@@ -52,7 +52,7 @@ export function planLayerKeys(
   return {
     architecture,
     furniture: JSON.stringify([l.furniture, appearance]),
-    labels: JSON.stringify([labels, selected, ...style]),
+    labels: JSON.stringify([labels, walls, unit, selected, ...style]),
     dimensions: JSON.stringify([
       walls,
       labels,

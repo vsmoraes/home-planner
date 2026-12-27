@@ -109,7 +109,7 @@ import {
   junctionOptions,
   resizeJunction,
 } from './domain/wall-drawing.mjs';
-import { detectRooms } from './domain/interior.mjs';
+import { containsPoint, detectRooms } from './domain/interior.mjs';
 import { clearWallSpan, snapMeasurement } from './domain/room-measurements.mjs';
 import {
   moveWall,
@@ -149,6 +149,7 @@ const icons: Record<string, string> = {
     '<rect x="6" y="6" width="12" height="12" rx="1"/><path d="M3 3h4M3 3v4m14-4h4v4M3 17v4h4m10 0h4v-4"/>',
   label: '<path d="M3 6V3h18v3M12 3v18M8 21h8"/>',
   measure: '<path d="m3 16 13-13 5 5L8 21l-5-5Zm4-4 3 3m1-7 2 2m2-6 3 3"/>',
+  move: '<path d="M12 2v20M2 12h20M8 6l4-4 4 4M8 18l4 4 4-4M6 8l-4 4 4 4M18 8l4 4-4 4"/>',
   pan: '<path d="M9 12V5a1.5 1.5 0 0 1 3 0v6-8a1.5 1.5 0 0 1 3 0v8-6a1.5 1.5 0 0 1 3 0v7-3a1.5 1.5 0 0 1 3 0v5c0 5-3 8-7 8-3 0-5-2-7-5l-3-4a2 2 0 0 1 3-2l2 2"/>',
   undo: '<path d="m9 14-5-5 5-5M4 9h10a6 6 0 0 1 0 12h-2"/>',
   redo: '<path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h2"/>',
@@ -430,6 +431,16 @@ async function setView(mode: unknown) {
 }
 $$('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 $('#three-properties').onclick = design.showProperties;
+$('#studio-select').onclick = () => design.pick(null);
+$('#studio-materials').onclick = () => {
+  design.showProperties();
+  if (!$('#design-tabs').hidden) $('[data-design-section="material"]').click();
+};
+$('#studio-more').onclick = () => $('#view-options').click();
+$('#studio-precision').onclick = () => {
+  closeViewOptions();
+  $('#precision-toggle').click();
+};
 $('#three-cutaway').onclick = () => {
   const b = $('#three-cutaway'),
     enabled = b.getAttribute('aria-pressed') !== 'true';
@@ -444,6 +455,7 @@ $('#three-plus').onclick = () => viewer?.zoom(0.82);
 function closeViewOptions() {
   $('#view-options-panel').hidden = true;
   $('#view-options').setAttribute('aria-expanded', 'false');
+  $('#studio-more').setAttribute('aria-expanded', 'false');
 }
 $('#view-options').onclick = () => {
   const open = $('#view-options-panel').hidden;
@@ -451,6 +463,7 @@ $('#view-options').onclick = () => {
   design.render();
   $('#view-options-panel').hidden = !open;
   $('#view-options').setAttribute('aria-expanded', String(open));
+  $('#studio-more').setAttribute('aria-expanded', String(open));
 };
 $('#view-options-close').onclick = closeViewOptions;
 const referenceGrid = $('#three-grid');
@@ -582,7 +595,7 @@ document.addEventListener(
 document.addEventListener('pointerdown', (e) => {
   if (
     !$('#view-options-panel').hidden &&
-    !eventElement(e)?.closest<HTMLElement>('#view-options-panel,#view-options')
+    !eventElement(e)?.closest<HTMLElement>('#view-options-panel,#view-options,#studio-more')
   )
     closeViewOptions();
 });
@@ -713,8 +726,8 @@ function toast(msg: string) {
 function fit() {
   const b = M.bounds(level()),
     { w, h } = size(),
-    padX = w < 550 ? 45 : 85,
-    padY = h < 450 ? 90 : 108;
+    padX = w < 550 ? 36 : 55,
+    padY = h < 450 ? 52 : 64;
   const sx = Math.max(80, w - 2 * padX) / b.width,
     sy = Math.max(80, h - 2 * padY) / b.height;
   camera.s = M.clamp(Math.min(sx, sy), 0.006, 0.6);
@@ -1159,6 +1172,12 @@ function planMarkup({
   const has = (name: PlanPart) => part === 'all' || part === name;
   if (has('architecture')) {
     const footprints = cachedFootprints(l.walls);
+    for (const room of cachedRooms(l)) {
+      s +=
+        '<polygon data-room-paper="" pointer-events="none" fill="#fdfcf9" points="' +
+        room.points.map((p) => p.x + ',' + p.y).join(' ') +
+        '"/>';
+    }
     for (const w of l.walls) {
       const sel = !exporting && selected === w.id,
         col = sel ? '#087f77' : '#40545d',
@@ -1312,16 +1331,36 @@ function planMarkup({
             2 / camera.s +
             '" pointer-events="none"/>'
           : '') +
-        text(
-          a.x,
-          a.y,
-          t(a.name),
-          sz * 1.15,
-          sel ? '#087f77' : '#56717d',
-          'font-weight="600" paint-order="stroke" stroke="#f8fafb" stroke-width="' +
-            4 / camera.s +
-            '"',
-        ) +
+        (() => {
+          const room = cachedRooms(l).find((r) => containsPoint(r.points, a));
+          const label = t(a.name);
+          const width = room
+            ? Math.max(...room.points.map((p) => p.x)) - Math.min(...room.points.map((p) => p.x))
+            : Infinity;
+          const limit = Math.max(6, Math.floor(width / (sz * 0.63)));
+          const lines: string[] = [];
+          for (const word of label.split(/\s+/)) {
+            const previous = lines.at(-1);
+            if (previous && previous.length + word.length + 1 <= limit)
+              lines[lines.length - 1] = previous + ' ' + word;
+            else lines.push(word);
+          }
+          if (room) lines.push(M.formatArea(room.area, project.unit));
+          return lines
+            .map((value, i) =>
+              text(
+                a.x,
+                a.y + (i - (lines.length - 1) / 2) * sz * 1.12,
+                value,
+                i === lines.length - 1 && room ? sz * 0.88 : sz * 1.05,
+                sel ? '#087f77' : '#56717d',
+                'font-weight="700" paint-order="stroke" stroke="#fdfcf9" stroke-width="' +
+                  2.2 / camera.s +
+                  '"',
+              ),
+            )
+            .join('');
+        })() +
         '</g>';
     }
   if (has('dimensions'))
@@ -1367,6 +1406,16 @@ function planMarkup({
           ) +
           '</g>';
       }
+    }
+    // Overall envelope dimensions are useful at a glance and never alter the plan.
+    if (l.walls.length && rooms.length) {
+      const b = M.bounds(l, { includeFurniture: false });
+      const offset = Math.max(220, 22 / camera.s);
+      s +=
+        '<g data-envelope-dimensions="">' +
+        dimension({ x: b.x, y: b.y }, { x: b.x + b.width, y: b.y }, -offset, '#607e89', sz) +
+        dimension({ x: b.x, y: b.y }, { x: b.x, y: b.y + b.height }, offset, '#607e89', sz) +
+        '</g>';
     }
     // Walls not enclosing a room still show the clear span between joined faces.
     for (const w of l.walls) {
@@ -1538,7 +1587,7 @@ function paintCanvas() {
             ' 0 H 0 V ' +
             gridStep +
             '" fill="none" stroke="#e5ebee" stroke-width="' +
-            sx +
+            sx * 0.65 +
             '"/></pattern><pattern id="grid-major" width="' +
             big +
             '" height="' +
@@ -2826,7 +2875,7 @@ function exportJSON() {
 }
 function exportSVG() {
   const b = M.bounds(level()),
-    pad = 800;
+    pad = Math.max(800, 32 / camera.s);
   const markup =
     '<svg xmlns="http://www.w3.org/2000/svg" width="' +
     (b.width + pad * 2) / 10 +
@@ -2845,7 +2894,7 @@ function exportSVG() {
     '" height="' +
     (b.height + pad * 2) +
     '" fill="#f8fafb"/>' +
-    planMarkup({ exporting: true }) +
+    themeDrawing(planMarkup({ exporting: true }), 'light') +
     '</svg>';
   download(markup, 'svg', 'image/svg+xml');
   toast('Vector floor plan exported');

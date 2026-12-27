@@ -49,6 +49,7 @@ export function hiddenWalls(
     return new Set();
   const vx = direction.x / horizontal,
     vz = direction.z / horizontal;
+  const depth = Math.max(0, ...walls.map((w) => Math.abs(w.x * vx + w.z * vz)));
   return new Set(
     walls
       .filter((w) => {
@@ -56,7 +57,7 @@ export function hiddenWalls(
         const facing = w.nx * vx + w.nz * vz;
         if (w.outward) return facing * w.outward > 0.18;
         // Internal / open-plan partitions in the foreground may also obscure objects.
-        return Math.abs(facing) > 0.25 && w.x * vx + w.z * vz > 100;
+        return Math.abs(facing) > 0.25 && w.x * vx + w.z * vz > -depth * 0.18;
       })
       .map((w) => w.id),
   );

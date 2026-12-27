@@ -73,11 +73,22 @@ test('desktop graphics preferences rebuild a single renderer without changing sa
   page,
 }, testInfo) => {
   test.skip(testInfo.project.name !== 'chromium', 'GPU smoke runs on desktop Chromium');
+  test.setTimeout(90_000);
   await page.goto('/');
   const saved = await page.evaluate((k) => localStorage.getItem(k), key);
   await page.locator('[data-view="3d"]').click();
   const host = page.locator('#three-canvas');
   await expect(host.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
+  await expect(page.locator('#three-edit-tools')).toBeVisible();
+  await expect(page.locator('#studio-select')).toBeVisible();
+  await expect(page.locator('[data-transform="move"]')).toBeDisabled();
+  const rail = (await page.locator('#three-edit-tools').boundingBox())!;
+  const scene = (await host.boundingBox())!;
+  expect(scene.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
+  await testInfo.attach('precision-studio-3d', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
   await page.locator('#view-options').click();
   await page.locator('#graphics-quality').selectOption('performance');
   await expect(host).toHaveAttribute('data-quality', 'performance');
@@ -88,4 +99,38 @@ test('desktop graphics preferences rebuild a single renderer without changing sa
   expect(await page.evaluate(() => localStorage.getItem('home-planner.graphics.v1'))).toBe('ultra');
   await page.locator('[data-view="2d"]').click();
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(saved);
+});
+
+test('Precision Studio workspace and drawing keep a compact frame', async ({ page }, testInfo) => {
+  await page.goto('/');
+  const plan = page.locator('#plan');
+  await expect(plan.locator('[data-room-paper]').first()).toBeVisible();
+  await expect(plan.locator('[data-envelope-dimensions]')).toBeVisible();
+  const viewport = page.viewportSize()!;
+  const header = (await page.locator('.topbar').boundingBox())!;
+  const canvas = (await plan.boundingBox())!;
+  expect(header.height).toBeLessThanOrEqual(56);
+  expect(canvas.height).toBeGreaterThan(viewport.height * 0.75);
+  const paper = (await plan.locator('[data-room-paper]').first().boundingBox())!;
+  expect(paper.width).toBeGreaterThan(45);
+  const envelope = (await plan.locator('[data-envelope-dimensions]').boundingBox())!;
+  expect(envelope.x).toBeGreaterThanOrEqual(canvas.x - 1);
+  expect(envelope.x + envelope.width).toBeLessThanOrEqual(canvas.x + canvas.width + 1);
+  const more = page.locator('#more-tools');
+  await expect(more).toBeVisible();
+  await more.click();
+  await expect(page.locator('[data-tool="label"]')).toBeVisible();
+  await more.click();
+  if (viewport.width > 900) {
+    const rail = (await page.locator('.tools-panel').boundingBox())!;
+    expect(rail.width).toBeLessThanOrEqual(120);
+  } else {
+    const dock = (await page.locator('#mobile-dock').boundingBox())!;
+    expect(dock.height).toBeLessThanOrEqual(76);
+    expect(dock.y + dock.height).toBeCloseTo(viewport.height, 0);
+  }
+  await testInfo.attach('precision-studio-2d', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
 });

@@ -15,13 +15,14 @@ export const resolveAppearance = (value: unknown, systemDark = false): ResolvedA
       : 'light';
 export const palettes = {
   light: {
-    paper: '#f3f6fb',
-    gridMinor: '#e1e7f0',
-    gridMajor: '#cfd9e7',
-    wall: '#344054',
-    wallDetail: '#526074',
-    label: '#475569',
-    dimension: '#53657e',
+    paper: '#f8fafc',
+    roomPaper: '#fdfcf9',
+    gridMinor: '#edf0f5',
+    gridMajor: '#dfe5ec',
+    wall: '#33343a',
+    wallDetail: '#53565d',
+    label: '#24262a',
+    dimension: '#3e4651',
     selection: '#365deb',
     selectionEdge: '#2346bd',
     glass: '#d9e8e4',
@@ -29,12 +30,13 @@ export const palettes = {
     ghost: '#e3eafe',
     columnDetail: '#d9d4c8',
     handle: '#ffffff',
-    scene: '#e7edf5',
+    scene: '#f3f4f6',
     sceneGrid: '#c1ccdc',
     sceneAxis: '#a3b2c7',
   },
   dark: {
     paper: '#182131',
+    roomPaper: '#222b37',
     gridMinor: '#293649',
     gridMajor: '#37465d',
     wall: '#dae2ef',
@@ -55,6 +57,7 @@ export const palettes = {
 };
 const drawingColors: Record<string, keyof typeof palettes.light> = {
   '#f8fafb': 'paper',
+  '#fdfcf9': 'roomPaper',
   '#e5ebee': 'gridMinor',
   '#d3dfe4': 'gridMajor',
   '#40545d': 'wall',
