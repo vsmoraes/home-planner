@@ -72,9 +72,6 @@ jobs:
       - run: npm run test:e2e
       - name: Extended planner regression
         run: npm run test:legacy-browser
-      - name: Photo Studio GPU smoke
-        if: always() && steps.browsers.outcome == 'success'
-        run: npm run test:photo
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         if: always()
         with:
@@ -82,5 +79,4 @@ jobs:
           path: |
             playwright-report/
             test-results/
-            .ray-*.png
           include-hidden-files: true

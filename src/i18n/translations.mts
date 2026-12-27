@@ -561,66 +561,16 @@ Design variation created|Variante de diseño creada|Variação de design criada
 Enter a unique variation name.|Introduce un nombre único para la variante.|Informe um nome exclusivo para a variação.
 Invalid variation reference.|Referencia de variante no válida.|Referência de variação inválida.
 `;
-const photoStudio = `
-Photo Studio|Estudio fotográfico|Estúdio fotográfico
-Generate realistic images of your design|Genera imágenes realistas de tu diseño|Gere imagens realistas do seu projeto
-‹ Back to planner|‹ Volver al planificador|‹ Voltar ao planejador
-Experimental|Experimental|Experimental
-Photographic preview|Vista previa fotográfica|Prévia fotográfica
-Rendered image|Imagen renderizada|Imagem renderizada
-Preparing studio…|Preparando el estudio…|Preparando o estúdio…
-Photo settings|Ajustes de fotografía|Configurações da foto
-Composition|Composición|Composição
-Whole home|Toda la vivienda|Toda a casa
-Current 3D camera|Cámara 3D actual|Câmera 3D atual
-Camera position|Posición de cámara|Posição da câmera
-Corner 1|Esquina 1|Canto 1
-Corner 2|Esquina 2|Canto 2
-Corner 3|Esquina 3|Canto 3
-Corner 4|Esquina 4|Canto 4
-Look direction|Dirección de la mirada|Direção do olhar
-Camera tilt|Inclinación de cámara|Inclinação da câmera
-Night|Noche|Noite
-Aspect ratio|Relación de aspecto|Proporção
-Landscape · 16:9|Horizontal · 16:9|Paisagem · 16:9
-Square · 1:1|Cuadrado · 1:1|Quadrado · 1:1
-Portrait · 4:5|Vertical · 4:5|Retrato · 4:5
-Resolution|Resolución|Resolução
-Exposure|Exposición|Exposição
-Generate photo|Generar foto|Gerar foto
-Cancel render|Cancelar renderizado|Cancelar renderização
-Save PNG|Guardar PNG|Salvar PNG
-Compose again|Volver a encuadrar|Enquadrar novamente
-Your plan is read-only. Photos are generated locally using your actual floor plan and furniture. Drag the overview to frame your image.|Tu plano es de solo lectura. Las fotos se generan localmente con tu plano y muebles reales. Arrastra la vista general para encuadrar la imagen.|Sua planta é somente leitura. As fotos são geradas localmente com a planta e os móveis do seu projeto. Arraste a vista geral para enquadrar a imagem.
-Photo studio is unavailable on this device. Your plan is safe.|El estudio fotográfico no está disponible en este dispositivo. Tu plano está a salvo.|O estúdio fotográfico não está disponível neste dispositivo. Sua planta está segura.
-No clear camera position in this room.|No hay una posición libre para la cámara en esta habitación.|Não há uma posição livre para a câmera neste cômodo.
-Rendering photo…|Renderizando foto…|Renderizando foto…
-Render cancelled|Renderizado cancelado|Renderização cancelada
-Assets changed during rendering. Generate the photo again.|Los recursos cambiaron durante el renderizado. Genera la foto de nuevo.|Os recursos mudaram durante a renderização. Gere a foto novamente.
-Photo ready|Foto lista|Foto pronta
-Photo composition preview|Vista previa de composición|Prévia da composição da foto
-Device-limited quality|Calidad limitada por dispositivo|Qualidade limitada pelo dispositivo
-samples|muestras|amostras
-Loading local materials and furniture…|Cargando materiales y muebles locales…|Carregando materiais e móveis locais…
-Quality|Calidad|Qualidade
-Draft|Borrador|Rascunho
+const precisionStudio = `
+Reference grid|Cuadrícula de referencia|Grade de referência
+Graphics quality|Calidad gráfica|Qualidade gráfica
+Automatic|Automática|Automática
+Performance|Rendimiento|Desempenho
 Balanced|Equilibrada|Equilibrada
-Fine|Alta|Alta
-Render photo|Renderizar foto|Renderizar foto
-Preparing ray-traced scene…|Preparando escena con trazado de rayos…|Preparando cena com traçado de raios…
-Tracing light paths…|Simulando trayectorias de luz…|Simulando trajetórias de luz…
-Path tracing is not supported on this device.|El dispositivo no admite el trazado de rayos.|Este dispositivo não oferece suporte a traçado de raios.
-Scene exceeds the safe rendering budget. Select an individual room.|La escena supera el límite seguro. Selecciona una habitación.|A cena excede o limite seguro. Selecione um cômodo.
-Path tracing failed to start. Try a smaller room or resolution.|No se pudo iniciar el trazado. Prueba con una habitación o resolución menor.|Não foi possível iniciar o traçado. Tente um cômodo ou resolução menor.
-The path tracer returned an empty image.|El trazador devolvió una imagen vacía.|O renderizador retornou uma imagem vazia.
-Photo rendering failed|Error de renderizado|Falha de renderização
-Composition preview — render to trace light|Vista previa de composición — renderiza para simular la luz|Prévia de composição — renderize para simular a luz
-Room shots on smaller devices limit geometry outside the room.|En dispositivos pequeños, las vistas de habitaciones limitan la geometría exterior.|Em dispositivos menores, as imagens de cômodos limitam a geometria externa.
-Ready to generate|Listo para generar|Pronto para gerar
-Unable to open Photo Studio safely. Export your project first.|No se puede abrir el estudio de forma segura. Exporta el proyecto primero.|Não foi possível abrir o estúdio com segurança. Exporte o projeto primeiro.
+Ultra|Ultra|Ultra
 `;
 export const translations = Object.fromEntries(
-  [messages, feedback, products, version2, photoStudio]
+  [messages, feedback, products, version2, precisionStudio]
     .join('\n')
     .trim()
     .split('\n')

@@ -744,3 +744,82 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 @media(min-width:901px){.walk-pad{opacity:.68}.walk-pad:hover{opacity:1}}
 @media(max-height:500px) and (orientation:landscape){.walk-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);margin-bottom:3px}.walk-toolbar{inset:6px}.walk-hint{top:48px}}
 @media(max-width:900px){.three-card:has(#view-options){max-width:72%}.precision-shortcuts{gap:4px}}
+
+/* Precision Studio — shared responsive shell and color tokens. */
+:root{--bg:#edf2f8;--paper:#f3f6fb;--panel:#fff;--line:#dce3ed;--ink:#172033;--muted:#52647c;--accent:#365deb;--accent-dark:#2346bd;--pale:#e4ebff;--input:#f3f6fb;--hover:#edf2fa;--control:#edf1f8;--on-accent:#fff;--focus:#365deb;--notice:#e8eef8;--toast:#172033;--toast-text:#fff;--scene:#e7edf5;--shadow:0 3px 14px #17203312}
+:root[data-appearance=dark]{--bg:#111a28;--paper:#182131;--panel:#222d3f;--line:#394960;--ink:#eef3ff;--muted:#b3c2d8;--accent:#8da9ff;--accent-dark:#b4c6ff;--pale:#344c80;--input:#182131;--hover:#30415b;--control:#192537;--on-accent:#14203b;--focus:#8da9ff;--scene:#1a2333;--notice:#2b3a51;--toast:#eef3ff;--toast-text:#172033}
+#plan{background:var(--paper)}
+.brand-mark{color:var(--accent)}
+.topbar{height:56px;gap:12px}
+.header-view-switch{flex:none;gap:2px;border:1px solid var(--line);padding:3px}
+.header-view-switch button{display:flex;align-items:center;justify-content:center;gap:6px;min-height:36px;min-width:72px;padding:4px 12px}
+.header-view-switch button.active{background:var(--accent);color:var(--on-accent)}
+.header-view-switch svg{width:17px;height:17px}
+@media(min-width:901px){
+ .topbar{display:grid;grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr)}
+ .header-actions{justify-self:end}
+ .project-title{overflow:hidden}
+ .brand{border-right:1px solid var(--line)}
+ .workspace{grid-template-columns:154px minmax(0,1fr) 286px}
+ .tools-panel{padding:10px 8px}
+ .tool-guide,.sidebar-bottom,.panel-top{display:none}
+ .tool .key{display:none}
+ .tool{padding:8px;min-height:42px}
+ .header-actions .desktop-label{display:none}
+ #export-btn .desktop-label{display:inline}
+}
+@media(max-width:900px){
+ .topbar{height:52px;min-height:52px;display:grid;grid-template-columns:44px minmax(0,1fr) auto;gap:4px;padding:0 6px}
+ .topbar .project-title,.topbar .brand{display:none}
+ .header-view-switch{justify-self:center;max-width:100%;padding:2px}
+ .header-view-switch button{min-width:52px;min-height:44px;padding:2px 6px}
+ .header-actions{display:flex;gap:0;margin:0}
+ .header-actions #undo,.header-actions #redo{display:flex!important;width:44px;min-height:44px}
+ .header-actions .separator{display:none}
+ .mobile-menu-panel:not([hidden]){top:52px}
+ .mobile-dock{min-height:56px;justify-content:center}
+ .mobile-dock .tool-list .tool[data-tool=measure]{display:flex;flex:1;min-width:40px;padding:3px 1px}
+ .mobile-dock .tools-panel.more-open .tool-list .tool{display:flex}
+ .canvas-bottom,.three-bottom{display:flex;bottom:12px;left:auto;right:8px;pointer-events:none}
+ .canvas-bottom .view-controls,.three-bottom .three-hint{display:none}
+ .canvas-bottom .navigation-controls,.three-bottom .navigation-controls{pointer-events:auto}
+ .canvas-bottom .zoom-controls,.three-bottom .zoom-controls{background:var(--panel)}
+ .canvas-bottom .icon-square,.three-bottom .icon-square{min-width:44px;min-height:44px}
+ .canvas-bottom .zoom-controls #fit-btn,.three-bottom .zoom-controls #three-cutaway,.three-bottom .zoom-controls #three-top,.three-bottom .zoom-controls #three-reset{display:none}
+ #app.has-2d-selection .canvas-bottom,.view3d.has-selection .three-bottom{bottom:68px}
+ .floor-tag{display:none}
+ .three-card:has(#three-selected[hidden])::before{content:none}
+ .mobile-menu-panel #undo,.mobile-menu-panel #redo{display:flex}
+}
+@media(max-width:360px){.header-view-switch button{min-width:44px;padding:2px 4px}.header-view-switch svg{display:none}}
+@media print{.header-view-switch{display:none}}
+@media(min-width:901px){
+ #app:not(.is-3d) .workspace:has(>#inspector:not(.open)){grid-template-columns:154px minmax(0,1fr)}
+ #app.is-3d .header-actions #undo,#app.is-3d .header-actions #redo,#app.is-3d .header-actions #project-btn,#app.is-3d .header-actions #export-btn{display:flex}
+}
+@media(min-width:901px){
+ .tool-list .tool{flex-direction:row;align-items:center;justify-content:flex-start;text-align:left;gap:8px;font-size:13px;padding:8px;min-height:44px}
+}
+@media(orientation:landscape) and (min-width:560px) and (max-width:900px) and (max-height:600px){
+ .canvas-bottom,.three-bottom{bottom:68px}
+ #app.has-2d-selection .canvas-bottom,.view3d.has-selection .three-bottom{bottom:118px}
+}
+/* One contextual 3D tool rail, relocated into the mobile dock. */
+.three-edit-tools{display:none}
+.three-edit-tools:has(.transform-actions:not([hidden])),.three-edit-tools:has(.transform-actions:not([hidden])):has(.action-tool:not([hidden])){display:flex}
+@media(min-width:901px){
+ .three-edit-tools{position:absolute;top:111px;left:12px;z-index:5;max-height:calc(100% - 190px);overflow:auto;background:var(--panel);border:1px solid var(--line);border-radius:8px;box-shadow:var(--shadow);padding:4px}
+ .three-edit-tools .transform-actions{flex-direction:column;align-items:stretch}
+ .three-edit-tools .action-tool{flex-direction:row;justify-content:flex-start;gap:7px;min-height:40px;padding:7px 10px}
+ .view3d.design-open .three-edit-tools{display:flex}
+ .view3d.design-open .three-edit-tools:not(:has(.transform-actions:not([hidden]))){display:none}
+ #app.immersive .three-edit-tools,#app.walking .three-edit-tools{display:none!important}
+}
+@media(max-width:900px){
+ .mobile-dock .three-edit-tools:has(.transform-actions:not([hidden])){display:flex;flex:1;min-width:0;overflow-x:auto;scrollbar-width:none}
+ .mobile-dock .three-edit-tools .transform-actions{gap:2px}
+ .mobile-dock .three-edit-tools .action-tool{min-width:44px;min-height:44px;padding:4px;font-size:10px;flex-shrink:0}
+ #app.is-3d .mobile-dock #furniture-catalog{flex:none}
+ #app:has(.view3d.catalog-visible) .mobile-dock .three-edit-tools,#app:has(.view3d.design-open) .mobile-dock .three-edit-tools{display:none}
+ .canvas-bottom .zoom-controls #fit-btn,.three-bottom .zoom-controls #three-reset{display:flex}
+}

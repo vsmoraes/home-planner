@@ -17,19 +17,18 @@ test('loads the furnished example and persists the project on reload', async ({ 
   expect(errors).toEqual([]);
 });
 
-test('photo studio has an isolated entry point and preserves project data', async ({ page }) => {
+test('unified two-view navigation and project compatibility', async ({ page }) => {
   await page.goto('/');
-  await expect(page.locator('#plan [data-id]').first()).toBeVisible();
   const saved = await page.evaluate((k) => localStorage.getItem(k), key);
+  const header = page.locator('.topbar');
+  await expect(header.locator('[data-view]')).toHaveCount(2);
+  await expect(header.locator('[data-view="2d"]')).toBeVisible();
+  await expect(header.locator('[data-view="3d"]')).toBeVisible();
+  await expect(page.locator('#plan [data-furniture-id] [data-symbol-part]').first()).toBeVisible();
   const mobile = page.locator('#mobile-menu');
   if (await mobile.isVisible()) await mobile.click();
   await page.locator('#project-btn').click();
-  await page.locator('#photo-studio').click();
-  await expect(page).toHaveURL(/photo\.html$/);
-  await expect(page.locator('#photo-back')).toBeVisible();
-  // Rendering capability is independently tested in the GPU smoke suite.
-  await page.locator('#photo-back').click();
-  await expect(page.locator('#plan [data-id]').first()).toBeVisible();
+  await expect(page.locator('#photo-studio')).toHaveCount(0);
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(saved);
 });
 
@@ -68,4 +67,25 @@ test('panning after reload preserves SVG model nodes and saved project', async (
     await nodes[i].dispose();
   }
   expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(original);
+});
+
+test('desktop graphics preferences rebuild a single renderer without changing saved data', async ({
+  page,
+}, testInfo) => {
+  test.skip(testInfo.project.name !== 'chromium', 'GPU smoke runs on desktop Chromium');
+  await page.goto('/');
+  const saved = await page.evaluate((k) => localStorage.getItem(k), key);
+  await page.locator('[data-view="3d"]').click();
+  const host = page.locator('#three-canvas');
+  await expect(host.locator('canvas')).toHaveCount(1, { timeout: 20_000 });
+  await page.locator('#view-options').click();
+  await page.locator('#graphics-quality').selectOption('performance');
+  await expect(host).toHaveAttribute('data-quality', 'performance');
+  await page.locator('#view-options').click();
+  await page.locator('#graphics-quality').selectOption('ultra');
+  await expect(host).toHaveAttribute('data-quality', 'ultra');
+  await expect(host.locator('canvas')).toHaveCount(1);
+  expect(await page.evaluate(() => localStorage.getItem('home-planner.graphics.v1'))).toBe('ultra');
+  await page.locator('[data-view="2d"]').click();
+  expect(await page.evaluate((k) => localStorage.getItem(k), key)).toBe(saved);
 });

@@ -5,7 +5,7 @@ const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
 
 test('measurement controls belong to both properties panels, not the top bar',()=>{
   const header=html.slice(0,html.indexOf('<main'));
-  assert.doesNotMatch(header,/data-unit=|data-view=/);
+  assert.doesNotMatch(header,/data-unit=/);
   for(const id of ['inspector','design-inspector']){
     const panel=html.match(new RegExp('<aside[^>]*id="'+id+'"[\\s\\S]*?</aside>'))?.[0];
     assert.ok(panel,id);
@@ -15,14 +15,14 @@ test('measurement controls belong to both properties panels, not the top bar',()
   assert.match(html,/id="inspector-toggle"[^>]*>/);
 });
 
-test('each mode has both view buttons immediately alongside its zoom controls',()=>{
+test('the header has exactly one view switch shared by both modes',()=>{
   const groups=[...html.matchAll(/<div class="navigation-controls">([\s\S]*?)<div class="zoom-controls[^"]*">/g)];
   assert.equal(groups.length,2);
   for(const [,group] of groups){
-    assert.match(group,/data-view="2d"/);
-    assert.match(group,/data-view="3d"/);
+    assert.doesNotMatch(group,/data-view=/);
+    
   }
-  assert.equal([...html.matchAll(/data-view=/g)].length,4);
+  assert.equal([...html.matchAll(/data-view=/g)].length,2);
 });
 
 test('3D has no global object chooser and uses the same general properties as 2D',()=>{

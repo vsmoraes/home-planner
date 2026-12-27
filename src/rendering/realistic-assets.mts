@@ -33,7 +33,47 @@ export const assetPreview = (id: string) => {
   const entry = assetFor(id);
   return entry?.preview ? './assets/' + entry.preview : null;
 };
-export function qualityProfile({ coarse = false, memory = 8, cores = 8, dpr = 1 } = {}) {
+export const qualityPreferences = ['auto', 'performance', 'balanced', 'ultra'] as const;
+export type QualityPreference = (typeof qualityPreferences)[number];
+export const normalizeQuality = (value: unknown): QualityPreference =>
+  value === 'performance' || value === 'balanced' || value === 'ultra' ? value : 'auto';
+export function qualityProfile({
+  coarse = false,
+  memory = 8,
+  cores = 8,
+  dpr = 1,
+  preference = 'auto' as QualityPreference,
+} = {}) {
+  if (preference === 'performance')
+    return {
+      name: 'performance',
+      textureSize: 384,
+      shadows: false,
+      shadowSize: 512,
+      pixelRatio: Math.min(dpr, 1),
+      physical: false,
+      concurrency: 2,
+    };
+  if (preference === 'balanced')
+    return {
+      name: 'balanced',
+      textureSize: coarse ? 512 : 1024,
+      shadows: true,
+      shadowSize: coarse ? 1024 : 2048,
+      pixelRatio: Math.min(dpr, coarse ? 1.5 : 2),
+      physical: true,
+      concurrency: 2,
+    };
+  if (preference === 'ultra')
+    return {
+      name: 'ultra',
+      textureSize: coarse ? 1024 : 2048,
+      shadows: true,
+      shadowSize: coarse ? 2048 : 4096,
+      pixelRatio: Math.min(dpr, coarse ? 1.5 : 2),
+      physical: true,
+      concurrency: 3,
+    };
   const low = coarse && (memory <= 3 || cores <= 4);
   return {
     name: low ? 'economy' : coarse ? 'mobile' : 'desktop',

@@ -15,7 +15,10 @@ export default defineConfig({
       name: 'chromium',
       use: {
         ...devices['Desktop Chrome'],
-        launchOptions: { executablePath: process.env.CHROMIUM_PATH },
+        launchOptions: {
+          executablePath: process.env.CHROMIUM_PATH,
+          args: ['--enable-webgl', '--use-angle=swiftshader', '--enable-unsafe-swiftshader'],
+        },
       },
     },
     { name: 'firefox', use: { ...devices['Desktop Firefox'] } },

@@ -70,7 +70,7 @@ npm run catalog:validate
 npm run dev
 ```
 
-If you edit a definition while Vite is running, rerun `npm run prepare:catalog` or restart the development server so the registry and thumbnails are regenerated. Search for your object in the 3D furniture catalog, place it, resize/rotate it and confirm its 2D footprint, then try Photo Studio. Run `npm run test:unit` and `npm run build` before submitting. If testing a custom model, attach screenshots from the 3D editor and Photo Studio to your PR so reviewers can assess rendering and appearance.
+If you edit a definition while Vite is running, rerun `npm run prepare:catalog` or restart the development server so the registry and thumbnails are regenerated. Search for your object in the 3D furniture catalog, place it, resize/rotate it and confirm its 2D footprint. Run `npm run test:unit` and `npm run build` before submitting. If testing a custom model, attach screenshots from the 2D plan and 3D editor to your PR so reviewers can assess rendering and appearance.
 
 A typical contribution changes only one directory in `catalog/objects/`. No registry list edit, generated file, application code or handwritten thumbnail is necessary for parametric objects. GitHub Actions validates schema, unique directory IDs, model/texture budgets, builds generated previews and runs domain, browser and GPU smoke regression checks. Human reviewers still inspect appearance, model rights and actual performance before merging.
 

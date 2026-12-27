@@ -182,6 +182,10 @@ export function visualParts(product: Product) {
       add(0, 0.84, -0.39, 0.82, 0.07, 0.045, 'body');
       add(0, 0.84, 0.39, 0.82, 0.07, 0.045, 'body');
     }
+    // Soften the exposed tabletop perimeter while keeping existing dimensions.
+    p = p.map((part) =>
+      part.y > 0.9 && part.type === 'box' ? { ...part, type: 'roundbox' } : part,
+    );
     // Existing worktop remains the highest point.
   } else if (['chair', 'officechair', 'stool', 'bench'].includes(shape)) {
     const y = shape === 'stool' ? 0.85 : shape === 'bench' ? 0.88 : 0.45;
@@ -230,7 +234,7 @@ export function visualParts(product: Product) {
   } else if (shape === 'plant') {
     p = p.filter((a) => a.role !== 'green');
     cyl(0, 0.35, 0, 0.52, 0.025, 0.52, 'soil');
-    for (let i = 0; i < 9; i++) {
+    for (let i = 0; i < 15; i++) {
       const a = i * 2.4,
         x = Math.sin(a),
         z = Math.cos(a);
@@ -239,11 +243,11 @@ export function visualParts(product: Product) {
         x * 0.27,
         0.61 + (i % 3) * 0.1,
         z * 0.27,
-        0.22,
-        0.3,
-        0.23,
+        0.13 + Math.abs(x) * 0.14,
+        0.23 + (i % 3) * 0.05,
+        0.13 + Math.abs(z) * 0.14,
         i % 2 ? 'leaf' : 'green',
-        'sphere',
+        'leaf',
       );
     }
   } else if (shape === 'tv') {

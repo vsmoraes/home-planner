@@ -86,6 +86,13 @@ export function createFurnitureGeometries(T: typeof Three) {
   ]);
   const tap = new T.TubeGeometry(tapPath, 24, 0.065, 10, false);
   // Unit geometry for a circular door facing +Z.
+  const leaf = new T.SphereGeometry(0.5, 12, 8);
+  const leafPositions = leaf.attributes.position;
+  for (let i = 0; i < leafPositions.count; i++) {
+    const y = leafPositions.getY(i);
+    leafPositions.setZ(i, leafPositions.getZ(i) * 0.45 + 0.18 * Math.sin((y + 0.5) * Math.PI));
+  }
+  leaf.computeVertexNormals();
   const disc = new T.CylinderGeometry(0.5, 0.5, 1, 32);
   disc.rotateX(Math.PI / 2);
   return {
@@ -94,6 +101,7 @@ export function createFurnitureGeometries(T: typeof Three) {
     softbox,
     cylinder: new T.CylinderGeometry(0.5, 0.5, 1, 28),
     sphere: new T.SphereGeometry(0.5, 16, 12),
+    leaf,
     disc,
     tap,
     bowl: vessel(basin),

@@ -95,6 +95,7 @@ import {
 } from './domain/precision-design.mjs';
 import {
   qualityProfile,
+  normalizeQuality,
   createAssetLibrary,
   createDetailLibrary,
 } from './rendering/realistic-assets.mjs';
@@ -142,7 +143,12 @@ export async function makeViewer(
     >,
   ]);
   const scene = new THREE.Scene();
+  let preference = normalizeQuality(null);
+  try {
+    preference = normalizeQuality(localStorage.getItem('home-planner.graphics.v1'));
+  } catch {}
   const quality = qualityProfile({
+    preference,
     coarse: matchMedia('(pointer:coarse)').matches,
     memory:
       'deviceMemory' in navigator && typeof navigator.deviceMemory === 'number'
@@ -166,8 +172,12 @@ export async function makeViewer(
   });
   const contactShadows = createContactShadows(THREE, scene);
   let contactShadowsEnabled = true;
+  let referenceGrid = false;
+  try {
+    referenceGrid = localStorage.getItem('home-planner.reference-grid.v1') === 'true';
+  } catch {}
   const selectMat = new THREE.LineBasicMaterial({
-    color: 0x648574,
+    color: 0x365deb,
     depthTest: false,
     transparent: true,
     opacity: 0.9,
@@ -305,25 +315,28 @@ export async function makeViewer(
   fill.position.set(-7, 5, -4);
   scene.add(fill);
   // Bounded real-time local lights: no shadow maps per lamp, no extra render pass.
-  const roomLights = Array.from({ length: quality.name === 'desktop' ? 3 : 1 }, () => {
-    const l = new THREE.PointLight(0xffd5a5, 0, 5, 2);
-    return l;
-  });
+  const roomLights = Array.from(
+    { length: ['desktop', 'ultra'].includes(quality.name) ? 3 : 1 },
+    () => {
+      const l = new THREE.PointLight(0xffd5a5, 0, 5, 2);
+      return l;
+    },
+  );
   function applyLighting() {
     const evening = lighting === 'evening';
     hemi.color.set(evening ? 0xffe2c4 : 0xfff8ee);
     hemi.groundColor.set(evening ? 0x756173 : 0x92816f);
-    hemi.intensity = evening ? 1.05 : scene.environment?.isTexture ? 0.9 : 1.35;
+    hemi.intensity = evening ? 1.05 : scene.environment?.isTexture ? 0.65 : 0.95;
     for (const l of roomLights) {
       if (evening && quality.physical) {
         if (!l.parent) scene.add(l);
       } else if (l.parent) scene.remove(l);
     }
     sun.color.set(evening ? 0xffc28c : 0xfff1db);
-    sun.intensity = evening ? 0.48 : 2.25;
+    sun.intensity = evening ? 0.48 : 2.05;
     fill.color.set(evening ? 0xc0c8ff : 0xe4eeff);
-    fill.intensity = evening ? 0.42 : 0.85;
-    renderer.toneMappingExposure = evening ? 1.15 : 1.05;
+    fill.intensity = evening ? 0.42 : 0.5;
+    renderer.toneMappingExposure = evening ? 1.15 : 1.0;
     dirtyShadows();
   }
   function updateRoomLights() {
@@ -344,8 +357,10 @@ export async function makeViewer(
     applyLighting();
     render();
   }
+  const groundShadow = new THREE.ShadowMaterial({ opacity: 0.17, depthWrite: false });
   const materials = {
     wall: new THREE.MeshStandardMaterial({ color: 0xe9e6db, roughness: 0.92 }),
+    wallCap: new THREE.MeshStandardMaterial({ color: 0x454954, roughness: 0.88 }),
     column: new THREE.MeshStandardMaterial({ color: 0x7d9196, roughness: 0.83 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x514b43, roughness: 0.58, metalness: 0.18 }),
     glass: new THREE.MeshStandardMaterial({
@@ -360,6 +375,51 @@ export async function makeViewer(
     door: new THREE.MeshStandardMaterial({ color: 0xa7794c, roughness: 0.72 }),
     base: new THREE.MeshStandardMaterial({ color: 0xd6d0c0, roughness: 1 }),
   };
+  // Ultra uses screen-space ambient occlusion, without a separate renderer.
+  // Limit the postprocessing pixel ratio and fall back to direct rendering if
+  // a device cannot allocate the extra render targets.
+  let composer:
+    | import('three/examples/jsm/postprocessing/EffectComposer.js').EffectComposer
+    | null = null;
+  let aoPass: import('three/examples/jsm/postprocessing/GTAOPass.js').GTAOPass | null = null;
+  let outputPass: import('three/examples/jsm/postprocessing/OutputPass.js').OutputPass | null =
+    null;
+  function disposeEffects() {
+    aoPass?.dispose();
+    outputPass?.dispose();
+    composer?.dispose();
+    aoPass = null;
+    outputPass = null;
+    composer = null;
+    host.dataset.ambientOcclusion = 'off';
+  }
+  if (quality.name === 'ultra') {
+    void Promise.all([
+      import('three/examples/jsm/postprocessing/EffectComposer.js'),
+      import('three/examples/jsm/postprocessing/RenderPass.js'),
+      import('three/examples/jsm/postprocessing/GTAOPass.js'),
+      import('three/examples/jsm/postprocessing/OutputPass.js'),
+    ])
+      .then(([{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }]) => {
+        if (disposed || renderer.capabilities.isWebGL2 !== true) return;
+        composer = new EffectComposer(renderer);
+        composer.setPixelRatio(1);
+        aoPass = new GTAOPass(scene, camera);
+        aoPass.blendIntensity = 0.6;
+        aoPass.updateGtaoMaterial({ radius: 0.25, samples: 8 });
+        outputPass = new OutputPass();
+        composer.addPass(new RenderPass(scene, camera));
+        composer.addPass(aoPass);
+        composer.addPass(outputPass);
+        composer.setSize(Math.max(1, host.clientWidth), Math.max(1, host.clientHeight));
+        host.dataset.ambientOcclusion = 'on';
+        render();
+      })
+      .catch(() => {
+        disposeEffects();
+        render();
+      });
+  }
   // One render per animation frame regardless of how many pointer/resize events arrive.
   function render() {
     if (!active || frame) return;
@@ -380,8 +440,16 @@ export async function makeViewer(
       updateCutaway();
       updateRoomLights();
       try {
-        renderer.render(scene, camera);
+        if (composer) composer.render();
+        else renderer.render(scene, camera);
       } catch (error) {
+        if (composer) {
+          disposeEffects();
+          renderer.setRenderTarget(null);
+          renderer.render(scene, camera);
+          updateHandles();
+          return;
+        }
         if (!renderer.shadowMap.enabled && !scene.environment) throw error;
         renderer.shadowMap.enabled = false;
         sun.castShadow = false;
@@ -389,6 +457,12 @@ export async function makeViewer(
         renderer.render(scene, camera);
       }
       host.dataset.triangles = String(renderer.info.render.triangles);
+      camera.updateMatrixWorld();
+      host.dataset.cameraMatrix = JSON.stringify(
+        new THREE.Matrix4()
+          .multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)
+          .toArray(),
+      );
       updateHandles();
     });
   }
@@ -404,6 +478,7 @@ export async function makeViewer(
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     renderer.setSize(w, h, false);
+    composer?.setSize(w, h);
     render();
   }
   const ro = new ResizeObserver(resize);
@@ -434,11 +509,55 @@ export async function makeViewer(
   }
   function reset(top = false) {
     if (!last || walking) return;
-    const halfY = extent * 0.6,
-      vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)),
-      distance = (halfY / (vertical * Math.min(1, aspect))) * 1.12;
+    const v = top
+      ? new THREE.Vector3(0, 1, 0.015).normalize()
+      : new THREE.Vector3(0.28, 1.65, 0.85).normalize();
+    const right = new THREE.Vector3(0, 1, 0).cross(v).normalize();
+    const up = v.clone().cross(right);
     controls.target.set(0, last.height / 2000, 0);
-    const v = top ? new THREE.Vector3(0, 1, 0.015) : new THREE.Vector3(0.92, 0.9, 1.05).normalize();
+    const vertical = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
+    const horizontal = vertical * Math.max(0.1, aspect);
+    // Fit the projected bounding box instead of a large enclosing sphere.
+    // Include furniture outside the wall bounds without modifying the project.
+    const corners = [];
+    const { bounds, origin } = last;
+    const minX = Math.min(
+      bounds.x - 150,
+      ...(currentLevel?.furniture ?? []).map((f) => f.x - Math.hypot(f.width, f.depth) / 2),
+    );
+    const maxX = Math.max(
+      bounds.x + bounds.width + 150,
+      ...(currentLevel?.furniture ?? []).map((f) => f.x + Math.hypot(f.width, f.depth) / 2),
+    );
+    const minZ = Math.min(
+      bounds.y - 150,
+      ...(currentLevel?.furniture ?? []).map((f) => f.y - Math.hypot(f.width, f.depth) / 2),
+    );
+    const maxZ = Math.max(
+      bounds.y + bounds.height + 150,
+      ...(currentLevel?.furniture ?? []).map((f) => f.y + Math.hypot(f.width, f.depth) / 2),
+    );
+    const maxY = Math.max(
+      last.height,
+      ...(currentLevel?.furniture ?? []).map((f) => f.elevation + f.height),
+    );
+    for (const x of [minX, maxX])
+      for (const z of [minZ, maxZ])
+        for (const y of [-150, maxY])
+          corners.push(
+            new THREE.Vector3((x - origin.x) / 1000, y / 1000, (z - origin.z) / 1000).sub(
+              controls.target,
+            ),
+          );
+    const distance =
+      Math.max(
+        1,
+        ...corners.map(
+          (p) =>
+            p.dot(v) +
+            Math.max(Math.abs(p.dot(right)) / horizontal, Math.abs(p.dot(up)) / vertical),
+        ),
+      ) * 1.22;
     camera.position.copy(controls.target).addScaledVector(v, distance);
     controls.minDistance = Math.max(0.08, extent / 100);
     controls.maxDistance = extent * 20;
@@ -447,7 +566,8 @@ export async function makeViewer(
     render();
   }
   function finishMaterial(f: WallFinish, wall = false, repeatX = 1, repeatY = 1) {
-    const map = materialTexture(THREE, f, wall);
+    const painted = f.material === 'paint' || f.material === 'satin';
+    const map = painted ? null : materialTexture(THREE, f, wall);
     if (map) map.repeat.set(repeatX, repeatY);
     const m = new THREE.MeshStandardMaterial({
       color: map ? '#ffffff' : f.color,
@@ -469,7 +589,7 @@ export async function makeViewer(
         carpet: 'carpet',
       } as Record<string, string>
     )[f.material];
-    if (key) details.apply(m, key, f.color, [repeatX, repeatY], true);
+    if (key && !painted) details.apply(m, key, f.color, [repeatX, repeatY], true);
     dynamic.push(m);
     return m;
   }
@@ -536,7 +656,7 @@ export async function makeViewer(
             o.width / 1000,
             o.height / 1000,
           );
-        mat = [materials.wall, materials.wall, materials.wall, materials.wall, left, right];
+        mat = [materials.wall, materials.wall, materials.wallCap, materials.wall, left, right];
       }
       if (o.kind === 'column') {
         const c = level.columns.find((c) => c.id === o.id),
@@ -544,7 +664,7 @@ export async function makeViewer(
         mat = finishMaterial(f, true, Math.max(o.width, o.depth) / 1000, o.height / 1000);
       }
       const mesh = new THREE.Mesh(geo, mat);
-      mesh.castShadow = !['glass', 'base'].includes(o.kind);
+      mesh.castShadow = o.kind !== 'glass';
       mesh.receiveShadow = true;
       if (o.kind === 'wall') mesh.userData = { kind: 'wall', id: o.id };
       else if (['column', 'door'].includes(o.kind)) mesh.userData = { kind: o.kind, id: o.id };
@@ -628,7 +748,7 @@ export async function makeViewer(
         shape.closePath();
         const geo = new THREE.ShapeGeometry(shape),
           mat = new THREE.MeshBasicMaterial({
-            color: 0x13b4a1,
+            color: 0x365deb,
             transparent: true,
             opacity: 0,
             depthWrite: false,
@@ -653,7 +773,18 @@ export async function makeViewer(
       palettes[appearance].sceneGrid,
     );
     grid.position.y = -0.14;
+    grid.visible = referenceGrid;
     modelGroup.add(grid);
+    if (quality.shadows && geometry.length) {
+      const ground = new THREE.Mesh(
+        new THREE.PlaneGeometry(extent * 2.2, extent * 2.2),
+        groundShadow,
+      );
+      ground.rotation.x = -Math.PI / 2;
+      ground.position.y = -0.17;
+      ground.receiveShadow = true;
+      modelGroup.add(ground);
+    }
     syncFurniture(level);
     if (roomFocusId) setRoomFocus(roomFocusId);
     resize();
@@ -708,7 +839,7 @@ export async function makeViewer(
     host.dataset.roomFocus = roomFocusId || '';
     host.dataset.visibleFurniture = String(visible?.length ?? currentLevel.furniture.length);
     modelGroup.traverse((o) => {
-      if (isGridHelper(o)) o.visible = !roomFocus && !walking;
+      if (isGridHelper(o)) o.visible = referenceGrid && !roomFocus && !walking;
     });
     contactShadows.setVisible(!roomFocus);
     dirtyShadows();
@@ -785,6 +916,13 @@ export async function makeViewer(
         }
         colors.needsUpdate = true;
       }
+    });
+    render();
+  }
+  function setReferenceGrid(enabled: boolean) {
+    referenceGrid = enabled;
+    modelGroup.traverse((o) => {
+      if (isGridHelper(o)) o.visible = referenceGrid && !roomFocus && !walking;
     });
     render();
   }
@@ -1373,12 +1511,13 @@ export async function makeViewer(
       onFurnitureTransform?.(o.id, patch);
     });
   }
+  const hostEvents = new AbortController();
   host.addEventListener(
     'pointerdown',
     (e) => {
       if (handleDrag && e.pointerId !== handleDrag.pid) stopHandle(true);
     },
-    true,
+    { capture: true, signal: hostEvents.signal },
   );
 
   const canvas = renderer.domElement;
@@ -1881,7 +2020,7 @@ export async function makeViewer(
     controls.enabled = active;
     controls.update();
     modelGroup.traverse((o) => {
-      if (isGridHelper(o)) o.visible = !roomFocus;
+      if (isGridHelper(o)) o.visible = referenceGrid && !roomFocus;
     });
     host.dataset.walking = 'false';
     delete host.dataset.walkPosition;
@@ -1940,23 +2079,10 @@ export async function makeViewer(
     pointers.clear();
     tap = null;
   }
-  function photoCameraState() {
-    const target = walking
-      ? camera.position.clone().add(camera.getWorldDirection(new THREE.Vector3()))
-      : controls.target;
-    return {
-      position: camera.position.toArray(),
-      target: target.toArray(),
-      fov: camera.fov,
-      walking: !!walking,
-    };
-  }
-  function releaseForPhoto() {
-    dispose();
-    renderer.forceContextLoss();
-  }
   function dispose() {
     disposed = true;
+    hostEvents.abort();
+    disposeEffects();
     hide();
     ro.disconnect();
     controls.dispose();
@@ -1971,7 +2097,9 @@ export async function makeViewer(
     selectionEdges.dispose();
     selectMat.dispose();
     Object.values(materials).forEach((m) => m.dispose());
+    groundShadow.dispose();
     renderer.dispose();
+    renderer.forceContextLoss();
     host.replaceChildren();
   }
   return {
@@ -1981,10 +2109,9 @@ export async function makeViewer(
     show,
     hide,
     dispose,
-    photoCameraState,
-    releaseForPhoto,
     highlight,
     setCutaway,
+    setReferenceGrid,
     setAppearance,
     setTransformMode,
     focusSelection,

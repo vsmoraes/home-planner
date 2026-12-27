@@ -93,7 +93,6 @@ function isCatalogEntry(v: unknown): v is CatalogEntry {
     typeof v.project.name === 'string'
   );
 }
-import { PHOTO_SESSION } from './photo/photo-core.mjs';
 import { createVariation, relatedVariations, variationRoot } from './domain/variations.mjs';
 import { installLocalization, t, getLocale, originalText } from './i18n/i18n.mjs';
 import { bindSheetGrip, installMobileLayout, sheetLevel } from './ui/mobile-layout.mjs';
@@ -126,7 +125,8 @@ import {
   wallPolygon,
 } from './domain/wall-junctions.mjs';
 import { planGesture, previewEndpoints } from './ui/interactions.mjs';
-import { footprint } from './domain/furniture.mjs';
+import { normalizeQuality } from './rendering/realistic-assets.mjs';
+import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
 import { sliderMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
 import * as M from './domain/model.mjs';
 import { createDesign } from './design.mjs';
@@ -275,28 +275,19 @@ let tool: Tool = 'select',
   hover: Point | null = null,
   undoStack: HistoryEntry[] = [],
   redoStack: HistoryEntry[] = [],
-  camera: Camera2D = { x: 0, y: 0, s: 0.06 },
   space = false,
   drag: Drag | null = null,
   toastTimer: ReturnType<typeof setTimeout> | undefined,
   defaultOpening = { door: 900, window: 1200 },
   defaultColumn = { width: 350, depth: 350 },
   wallDraw = { x: 0, y: 0, length: 3000, angle: 0 };
+const camera: Camera2D = { x: 0, y: 0, s: 0.06 };
 const level = () => project.levels[project.activeLevel];
 let viewMode: '2d' | '3d' = '2d',
   viewer: Viewer | null = null,
   viewerPromise: Promise<Viewer> | null = null,
   walking = false,
   immersive = false;
-try {
-  const resume = JSON.parse(sessionStorage.getItem(PHOTO_SESSION) || 'null');
-  if (resume?.projectId === project.id && resume.projectJSON === JSON.stringify(project)) {
-    undoStack = resume.undo || [];
-    redoStack = resume.redo || [];
-    if (resume.editorCamera) camera = resume.editorCamera;
-  }
-  sessionStorage.removeItem(PHOTO_SESSION);
-} catch {}
 
 let lighting = 'day';
 try {
@@ -359,6 +350,7 @@ function viewButtons() {
     'three-plus',
     'walk-start',
     'immersive-start',
+    'graphics-quality',
   ].forEach((id) => ($<HTMLButtonElement>('#' + id).disabled = !viewer));
 }
 async function setView(mode: unknown) {
@@ -461,6 +453,35 @@ $('#view-options').onclick = () => {
   $('#view-options').setAttribute('aria-expanded', String(open));
 };
 $('#view-options-close').onclick = closeViewOptions;
+const referenceGrid = $('#three-grid');
+let showReferenceGrid = false;
+try {
+  showReferenceGrid = localStorage.getItem('home-planner.reference-grid.v1') === 'true';
+} catch {}
+referenceGrid.setAttribute('aria-pressed', String(showReferenceGrid));
+referenceGrid.onclick = () => {
+  showReferenceGrid = !showReferenceGrid;
+  referenceGrid.setAttribute('aria-pressed', String(showReferenceGrid));
+  try {
+    localStorage.setItem('home-planner.reference-grid.v1', String(showReferenceGrid));
+  } catch {}
+  viewer?.setReferenceGrid(showReferenceGrid);
+};
+const graphics = $<HTMLSelectElement>('#graphics-quality');
+try {
+  graphics.value = normalizeQuality(localStorage.getItem('home-planner.graphics.v1'));
+} catch {}
+graphics.onchange = async () => {
+  if (!viewer) return;
+  try {
+    localStorage.setItem('home-planner.graphics.v1', normalizeQuality(graphics.value));
+  } catch {}
+  closeViewOptions();
+  viewer.dispose();
+  viewer = null;
+  viewerPromise = null;
+  await setView('3d');
+};
 function renderLighting() {
   for (const b of $$('[data-lighting]'))
     b.setAttribute('aria-pressed', String(b.dataset.lighting === lighting));
@@ -1257,44 +1278,14 @@ function planMarkup({
     }
   }
   if (has('furniture'))
-    for (const f of l.furniture || []) {
-      const pts = footprint(f),
-        stroke = Math.max(9, 1 / camera.s);
-      const caption = t(f.name),
-        small = M.clamp(Math.min(f.width, f.depth) / 5, 50, sz * 0.8),
-        live = part === 'furniture' && !exporting;
-      const strokeWidth = live ? 'var(--furniture-stroke)' : stroke;
-      const dash = live ? 'var(--furniture-dash)' : 5 / camera.s + ' ' + 3 / camera.s;
-      const labelStyle = live
-        ? ' style="font-size:min(var(--furniture-font-cap),' +
-          Math.max(50, Math.min(f.width, f.depth) / 5) +
-          'px);stroke-width:var(--furniture-label-stroke)"'
-        : '';
-      s +=
-        '<g pointer-events="none" data-furniture-id="' +
-        safe(f.id) +
-        '"><polygon points="' +
-        pts.map((p) => p.x + ',' + p.y).join(' ') +
-        '" style="fill:' +
-        safe(f.color) +
-        (live
-          ? ';stroke-width:' + strokeWidth + (f.elevation > 0 ? ';stroke-dasharray:' + dash : '')
-          : '') +
-        '" fill-opacity=".41" stroke="#69837e" stroke-width="' +
-        stroke +
-        '"' +
-        (f.elevation > 0 && !live ? ' stroke-dasharray="' + dash + '"' : '') +
-        '/>' +
-        text(
-          f.x,
-          f.y,
-          caption,
-          small,
-          '#45605b',
-          'paint-order="stroke" stroke="#f8fafb" stroke-width="' + 2 / camera.s + '"' + labelStyle,
-        ) +
-        '</g>';
-    }
+    for (const f of l.furniture || [])
+      s += planFurnitureSymbol(
+        f,
+        exporting ? 'light' : resolvedAppearance,
+        exporting ? Math.max(9, 1 / camera.s) : 'var(--furniture-stroke)',
+        t(f.name),
+        safe,
+      );
   if (has('labels'))
     for (const a of l.labels) {
       const sel = !exporting && selected === a.id;
@@ -2666,7 +2657,6 @@ $('#project-btn').onclick = () => {
         'Explore a fully furnished 100 m² home with eight spaces',
         'layers',
       ) +
-      option('photo-studio', 'Photo Studio', 'Generate realistic images of your design', 'image') +
       option(
         'variations',
         'Design variations',
@@ -2684,7 +2674,6 @@ $('#project-btn').onclick = () => {
   };
   $('#rename').onclick = rename;
   $('#variations').onclick = showVariations;
-  $('#photo-studio').onclick = openPhotoStudio;
   $$('[data-saved-plan]').forEach(
     (b) =>
       (b.onclick = () => {
@@ -2705,39 +2694,6 @@ $('#project-btn').onclick = () => {
       }),
   );
 };
-function openPhotoStudio() {
-  // Store exact project and undo history before navigation. If storage is full,
-  // don't navigate or lose the editing session.
-  try {
-    const json = JSON.stringify(project);
-    if (localStorage.getItem(storageKey) !== json) localStorage.setItem(storageKey, json);
-    sessionStorage.setItem(
-      PHOTO_SESSION,
-      JSON.stringify({
-        projectId: project.id,
-        projectJSON: json,
-        undo: undoStack,
-        redo: redoStack,
-        editorCamera: camera,
-        camera: viewMode === '3d' ? viewer?.photoCameraState() : null,
-      }),
-    );
-  } catch {
-    toast('Unable to open Photo Studio safely. Export your project first.');
-    return;
-  }
-  $<HTMLDialogElement>('#modal').close();
-  viewer?.releaseForPhoto();
-  viewer = null;
-  viewerPromise = null;
-  location.assign('./photo.html');
-}
-window.addEventListener('pageshow', (e) => {
-  if (e.persisted) {
-    sessionStorage.removeItem(PHOTO_SESSION);
-    if (viewMode === '3d' && !viewer) setView('3d');
-  }
-});
 function switchVariation(next: unknown) {
   save();
   project = M.validateProject(next);

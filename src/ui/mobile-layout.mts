@@ -56,12 +56,10 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     menu = requiredElement('#mobile-menu-panel'),
     toggle = requiredElement('#mobile-menu');
   const tools = requiredElement('.tools-panel'),
-    catalog = requiredElement('#furniture-catalog');
-  const navs = [
-    requiredElement('.canvas-bottom .navigation-controls'),
-    requiredElement('.three-bottom .navigation-controls'),
-  ];
+    catalog = requiredElement('#furniture-catalog'),
+    editTools = requiredElement('#three-edit-tools');
   const controls = [
+    'title-btn',
     'project-settings',
     'project-btn',
     'export-btn',
@@ -69,12 +67,10 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     'grid-toggle',
     'snap-toggle',
     'dim-toggle',
-    'fit-btn',
     'three-cutaway',
     'three-top',
-    'three-reset',
   ].map((id) => requiredElement('#' + id));
-  const movable = [tools, catalog, ...navs, ...controls],
+  const movable = [tools, catalog, editTools, ...controls],
     slots = new Map(
       movable.map((el) => {
         const marker = document.createComment('desktop slot');
@@ -91,7 +87,8 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     for (const [el, marker] of slots) marker.after(el);
     if (!mobile.matches) return;
     const mode = getMode();
-    dock.append(mode === '3d' ? catalog : tools, navs[mode === '3d' ? 1 : 0]);
+    if (mode === '3d') dock.append(catalog, editTools);
+    else dock.append(tools);
     // Inactive navigation remains in the hidden view, not in the dock.
     menu.append(...controls);
     for (const el of controls) {

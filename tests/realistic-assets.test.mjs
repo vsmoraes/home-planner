@@ -34,3 +34,8 @@ test('library shares originals, preserves object IDs and isolates colors, and fa
  const broken=createAssetLibrary(T,{load:async()=>{throw Error('offline');}});assert.equal(await broken.request(product),null);assert.equal(broken.peek(product),null);broken.dispose();assert.equal(assetFor('unknown'),null);
 });
 
+
+test('explicit quality levels provide bounded progressive budgets',()=>{
+ const performance=qualityProfile({preference:'performance',dpr:3}),balanced=qualityProfile({preference:'balanced',dpr:3}),ultra=qualityProfile({preference:'ultra',dpr:3});
+ assert.equal(performance.shadows,false);assert.ok(balanced.textureSize>performance.textureSize);assert.ok(ultra.textureSize>balanced.textureSize);assert.ok(ultra.shadowSize>balanced.shadowSize);assert.ok(ultra.pixelRatio<=2);
+});

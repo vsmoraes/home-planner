@@ -7,7 +7,7 @@ export default defineConfig({
   build: {
     target: 'es2022',
     rollupOptions: {
-      input: { planner: resolve('index.html'), photo: resolve('photo.html') },
+      input: { planner: resolve('index.html') },
     },
   },
 });

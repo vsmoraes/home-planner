@@ -1,12 +1,12 @@
 # Home Planner
 
-Home Planner is a browser-based, mobile-first floor plan and interior design application. Draw to scale, furnish rooms, explore the result in interactive 3D, and create architectural images in Photo Studio. The application stores projects locally and does not require an account or backend.
+Home Planner is a browser-based, mobile-first floor plan and interior design application. Draw to scale, furnish rooms, and explore the result in interactive 3D. The application stores projects locally and does not require an account or backend.
 
 ## Features
 
-- Precision 2D plans: walls, openings, columns, dimensions, multiple levels, snapping, undo/redo and metric/imperial units.
-- 3D visualization and interior finishes, floor and wall materials, furniture and configurable objects.
-- Alternative layouts, walkthroughs and Photo Studio with raster and experimental path-traced rendering.
+- Precision 2D plans with architectural furniture silhouettes: walls, openings, columns, dimensions, multiple levels, snapping, undo/redo and metric/imperial units.
+- Precision Studio responsive interface, 3D visualization and interior finishes, floor and wall materials, furniture and configurable objects.
+- Alternative layouts, walkthroughs and adaptive real-time graphics quality.
 - Local autosave, portable JSON project import/export, SVG and print output.
 - Responsive desktop and touch controls; WebGL features depend on device capabilities.
 
@@ -21,9 +21,13 @@ npm run dev
 
 Open the URL printed by Vite. No API credentials are required. Generated vendor and catalog assets are prepared automatically. Export JSON backups before clearing browser storage; project data is specific to the browser and origin.
 
+## Graphics quality
+
+In the 3D editor, choose **View → Graphics quality**. Automatic adapts to your device; Performance reduces rendering cost; Balanced enables physical materials and shadows; Ultra uses higher texture/shadow budgets and optional ambient occlusion. The Reference grid setting is independent of the 2D plan and off by default. Rendering remains local.
+
 ## Contribute an object
 
-Home Planner's catalog is data-driven: anyone can add furniture or decor with a small pull request. Create an `object.json` file in `catalog/objects/<unique-id>/`, choose an existing shape, category, dimensions and material, and the app generates its catalog preview automatically. No TypeScript or rendering code is required. Optional self-contained CC0 GLB models and PNG/JPEG previews support realistic 3D and Photo Studio.
+Home Planner's catalog is data-driven: anyone can add furniture or decor with a small pull request. Create an `object.json` file in `catalog/objects/<unique-id>/`, choose an existing shape, category, dimensions and material, and the app generates its catalog preview automatically. No TypeScript or rendering code is required. Optional self-contained CC0 GLB models and PNG/JPEG previews support realistic 3D.
 
 See the [object contribution guide](catalog/README.md) for a copyable JSON example, 3D model limits, validation commands and PR checklist. Run `npm run catalog:validate` before opening your PR.
 
@@ -41,7 +45,6 @@ See the [object contribution guide](catalog/README.md) for a copyable JSON examp
 | `npm run preview`             | Serve the built `dist/` locally                                 |
 | `npm run test:e2e`            | Playwright desktop and mobile regression tests (build first)    |
 | `npm run test:legacy-browser` | Extended planner browser regression (build first)               |
-| `npm run test:photo`          | Photo Studio GPU smoke test (build first)                       |
 
 For domain-only testing without a browser, use `npm run test:unit`. Install browser binaries with `npx playwright install chromium firefox webkit` before running the full Vitest and Playwright suites. See [engineering documentation](docs/engineering.md) for architecture, migration scope and release policy.
 
@@ -51,7 +54,6 @@ For domain-only testing without a browser, use `npm run test:unit`. Install brow
 src/            App entry points, controllers and styles
 src/domain/     Project model, geometry, precision and furniture catalog
 src/rendering/  Shared Three.js assets, materials and rendering helpers
-src/photo/      Photo Studio scene, camera and path tracing
 src/ui/         DOM, layout, controls and interaction helpers
 src/i18n/       Translations and localization
 catalog/        Community object definitions, schema and contribution guide
@@ -66,13 +68,16 @@ dist/           Generated deployment output (not committed)
 ## Roadmap
 
 - [x] Establish the immutable v2.0.0 rollback checkpoint.
-- [x] Introduce Vite, strict TypeScript for core geometry, domain, walkthrough and photo camera modules, and Vitest.
-- [x] Migrate canonical project state, furniture, materials, dimensions and Photo Studio to strict TypeScript.
+- [x] Introduce Vite, strict TypeScript for core geometry, domain and walkthrough modules, and Vitest.
+- [x] Migrate canonical project state, furniture, materials, dimensions and rendering to strict TypeScript.
 - [x] Migrate the editor, design and interactive 3D controllers; remove the JavaScript migration bridge.
 - [x] Expand measured application coverage with real browser integrations and CI gates.
 - [ ] Extend desktop/mobile GPU fidelity and performance regression coverage.
-- [ ] Profile path-traced Photo Studio: sample convergence, responsiveness, memory, fallbacks and image fidelity.
-- [x] Organize application modules into domain, rendering, Photo Studio, UI and localization directories.
+- [x] Replace Photo Studio with a focused two-view workspace.
+- [x] Move view switching to one responsive header and render architectural furniture silhouettes.
+- [x] Introduce automatic, performance, balanced and ultra rendering profiles.
+- [ ] Benchmark Ultra ambient occlusion and improve models and materials against reference screenshots.
+- [x] Organize application modules into domain, rendering, UI and localization directories.
 - [x] Add an extensible, validated furniture catalog and community object contribution workflow.
 - [ ] Explore a visual object-definition editor and automated visual previews of custom GLB models.
 - [ ] Extract the remaining editor state, persistence and UI controller responsibilities behind typed interfaces.
@@ -82,4 +87,4 @@ dist/           Generated deployment output (not committed)
 
 Geometry is represented in millimetres. Existing version 1 project files and browser storage keys remain unchanged. Preserve unknown or optional properties when editing project data, and maintain backwards-compatible defaults. Do not treat this tool as a structural engineering or survey-grade design system.
 
-The stable release and rollback are available at [v2.0.0](https://github.com/vsmoraes/home-planner/releases/tag/v2.0.0). The older `stable/1.5.0` and experimental branches remain available. Development is on `main`; commits on `main` may automatically deploy to production. The owner has authorized this workflow. The stable checkpoints remain available for rollback.
+The previous stable release and rollback are available at [v2.1.0](https://github.com/vsmoraes/home-planner/releases/tag/v2.1.0). The older `stable/1.5.0` and experimental branches remain available. Development is on `main`; commits on `main` may automatically deploy to production. The owner has authorized this workflow. The stable checkpoints remain available for rollback.
