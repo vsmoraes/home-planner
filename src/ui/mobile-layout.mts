@@ -1,3 +1,4 @@
+import { cancelDismiss, dismissWithMotion } from './motion.mjs';
 // The same controls move between desktop slots and the mobile dock; there are
 // no duplicate IDs, disconnected handlers, or second project state.
 const levels = ['collapsed', 'compact', 'expanded'] as const;
@@ -51,78 +52,94 @@ function requiredElement(selector: string): HTMLElement {
   return el;
 }
 export function installMobileLayout({ getMode }: { getMode: () => string }) {
-  const mobile = matchMedia('(max-width:900px)'),
-    dock = requiredElement('#mobile-dock'),
-    menu = requiredElement('#mobile-menu-panel'),
-    toggle = requiredElement('#mobile-menu');
-  const tools = requiredElement('.tools-panel'),
-    catalog = requiredElement('#furniture-catalog'),
-    editTools = requiredElement('#three-edit-tools');
-  const controls = [
-    'title-btn',
-    'project-settings',
-    'project-btn',
-    'export-btn',
-    'help-btn',
-    'grid-toggle',
-    'snap-toggle',
-    'dim-toggle',
-    'three-cutaway',
-    'three-top',
-  ].map((id) => requiredElement('#' + id));
-  const movable = [tools, catalog, editTools, ...controls],
-    slots = new Map(
-      movable.map((el) => {
-        const marker = document.createComment('desktop slot');
-        el.before(marker);
-        return [el, marker] as const;
-      }),
-    );
+  const mobile = matchMedia('(max-width:900px)');
+  const dock = requiredElement('#mobile-dock');
+  const menu = requiredElement('#mobile-menu-panel');
+  const toggle = requiredElement('#mobile-menu');
+  const tools = requiredElement('.tools-panel');
+  const catalog = requiredElement('#furniture-catalog');
+  const editTools = requiredElement('#three-edit-tools');
+  const drawingMenu = requiredElement('#drawing-extra-tools');
+  const drawingGrid = requiredElement('#drawing-extra-grid');
+  const projectGrid = requiredElement('#studio-project-grid');
+  const controls = ['project-settings', 'project-btn', 'export-btn', 'redo'].map((id) =>
+    requiredElement('#' + id),
+  );
+  const secondary = [...document.querySelectorAll<HTMLElement>('#tool-list [data-tool]')].filter(
+    (el) => ['window', 'column', 'label', 'pan'].includes(el.dataset.tool ?? ''),
+  );
+  const viewControls = ['three-cutaway', 'three-top'].map((id) => requiredElement('#' + id));
+  const panels = ['view-options-panel', 'precision-panel'].map((id) => requiredElement('#' + id));
+  const movable = [
+    tools,
+    catalog,
+    editTools,
+    drawingMenu,
+    ...secondary,
+    ...controls,
+    ...panels,
+    ...viewControls,
+  ];
+  const slots = new Map(
+    movable.map((el) => {
+      const marker = document.createComment('desktop slot');
+      el.before(marker);
+      return [el, marker] as const;
+    }),
+  );
   function closeMenu() {
+    cancelDismiss(menu);
     menu.hidden = true;
     toggle.setAttribute('aria-expanded', 'false');
   }
   function update() {
     closeMenu();
     for (const [el, marker] of slots) marker.after(el);
-    if (!mobile.matches) return;
-    const mode = getMode();
-    if (mode === '3d') dock.append(catalog, editTools);
-    else dock.append(tools);
-    // Inactive navigation remains in the hidden view, not in the dock.
-    menu.append(...controls);
-    for (const el of controls) {
-      const three = el.id.startsWith('three-'),
-        plan = ['grid-toggle', 'snap-toggle', 'dim-toggle', 'fit-btn'].includes(el.id);
-      el.hidden = three ? mode !== '3d' : plan ? mode === '3d' : false;
+    for (const el of secondary) {
+      if (mobile.matches || ['label', 'pan'].includes(el.dataset.tool ?? ''))
+        drawingGrid.append(el);
     }
+    if (!mobile.matches) {
+      requiredElement('.precision-shortcuts').prepend(requiredElement('#three-cutaway'));
+      return;
+    }
+    if (getMode() === '3d') {
+      dock.append(editTools);
+      editTools.insertBefore(catalog, requiredElement('#studio-more'));
+    } else dock.append(tools);
+    dock.before(drawingMenu, ...panels);
+    projectGrid.append(...controls);
+    requiredElement('#studio-view-buttons').append(...viewControls);
   }
   toggle.onclick = () => {
+    cancelDismiss(menu);
     menu.hidden = !menu.hidden;
     toggle.setAttribute('aria-expanded', String(!menu.hidden));
   };
+  requiredElement('#mobile-menu-close').onclick = () => {
+    dismissWithMotion(menu, closeMenu);
+    toggle.focus();
+  };
   menu.addEventListener('click', (e) => {
-    if (e.target instanceof Element && e.target.closest('button')) closeMenu();
-  });
-  document.addEventListener('pointerdown', (e) => {
     if (
-      !menu.hidden &&
-      e.target instanceof Node &&
-      !menu.contains(e.target) &&
-      !toggle.contains(e.target)
+      e.target instanceof Element &&
+      e.target.closest('button') &&
+      !e.target.closest('#mobile-menu-close')
     )
       closeMenu();
   });
-  document.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && !menu.hidden) {
-      closeMenu();
-      toggle.focus();
-    }
-  });
-  mobile.addEventListener('change', () => {
-    if (!mobile.matches) controls.forEach((el) => (el.hidden = false));
-    update();
-  });
+  document.addEventListener(
+    'keydown',
+    (e) => {
+      if (e.key === 'Escape' && !menu.hidden) {
+        closeMenu();
+        toggle.focus();
+        e.stopPropagation();
+      }
+    },
+    true,
+  );
+  mobile.addEventListener('change', update);
   update();
   return update;
 }

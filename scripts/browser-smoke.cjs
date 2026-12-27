@@ -12,6 +12,35 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
  try{
   for(let i=0;i<30;i++){try{if((await fetch(url)).ok)break;}catch{}await wait(100);}
   browser=await chromium.launch({executablePath:process.env.CHROMIUM_PATH,headless:true,args:['--enable-webgl','--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+
+  async function showProjectMenu(page){if(await page.locator('#mobile-menu').isVisible() && !await page.locator('#mobile-menu-panel').isVisible())await page.locator('#mobile-menu').click();}
+  async function historyRedo(page){
+    const wasOpen=await page.locator('#inspector.open').isVisible(), designOpen=await page.locator('#design-inspector.open').isVisible();
+    if(!await page.locator('#redo').isVisible())await showProjectMenu(page);
+    await page.locator('#redo').click();
+    if(wasOpen)await properties(page);
+    if(designOpen)await properties(page,true);
+  }
+  async function properties(page,three=false){
+    const panel=page.locator(three?'#design-inspector':'#inspector');
+    if(await panel.isVisible())return;
+    if(await page.locator('#studio-selection-edit').isVisible()){await page.locator('#studio-selection-edit').click();return;}
+    if(await page.locator('#mobile-menu').isVisible()){await showProjectMenu(page);await page.locator('#project-settings').click();}
+    else if(three){await page.locator('#studio-materials').click();}
+    else{await page.locator('#more-tools').click();await page.locator('#drawing-extra-grid [data-command="project-settings"]').click();}
+  }
+  async function removeSelected(page,three=false){
+    await properties(page,three);
+    if(three){await page.locator('#studio-inspector-more').click();await page.locator('#studio-inspector-menu [data-command="three-quick-delete"]').click();}
+    else await page.locator('#studio-plan-delete').click();
+  }
+  async function viewControl(page,selector){
+    if(!await page.locator(selector).isVisible()){
+      if(!await page.locator('#view-options-panel').isVisible())await page.locator('#studio-more').click();
+    }
+    await page.locator(selector).click();
+    if(await page.locator('#view-options-panel').isVisible())await page.locator('#view-options-close').click();
+  }
   // Catalog layout is independent of WebGL. Check the real canvas rectangle,
   // the single launcher, and orientation changes at common mobile sizes.
   for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:844,height:390}]){
@@ -23,7 +52,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#confirm-new').click();
    const loaded=await savedExample();assert.notEqual(loaded.id,first.id);assert.equal(loaded.levels[0].furniture.length,80);
    await page.locator('#undo').click();assert.equal((await savedExample()).id,first.id);
-   await page.locator('#redo').click();assert.equal((await savedExample()).id,loaded.id);
+   await historyRedo(page);assert.equal((await savedExample()).id,loaded.id);
    await page.reload();await page.locator('#plan [data-id]').first().waitFor();
    assert.deepEqual(await savedExample(),loaded);
    // Ensure the large SVG keeps the same model DOM nodes while panning and
@@ -54,6 +83,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.ok(await page.locator('.catalog-item').count()>=3);
    await page.locator('#clear-catalog-search').click();
    assert.equal(await page.locator('#furniture-search').inputValue(),'');
+   if(!await page.locator('#object-panel').isVisible()) await page.locator('#furniture-catalog').click();
    await page.locator('#furniture-search').fill('double bed');
    assert.deepEqual(await page.locator('.catalog-item').evaluateAll(items=>items.map(item=>item.dataset.product)),searchCatalog('double bed').map(p=>p.id));assert.equal(await page.locator('[data-product="bed-double"]').count(),1);
    await page.waitForFunction(()=>document.querySelector('[data-product="bed-double"] img')?.naturalWidth===288);
@@ -102,18 +132,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.ok(await page.locator('[data-draw-preview]').isVisible());assert.deepEqual((await saved()).levels,before.levels);
    await page.mouse.up();assert.equal((await saved()).levels[0].walls.length,before.levels[0].walls.length+1);
    assert.equal(await page.locator('.tool[data-tool="select"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#inspector.open').count(),0);
-   assert.ok(await page.locator('#quick-delete').isVisible());await page.locator('#inspector-toggle').click();assert.ok(await page.locator('#inspector.open').isVisible());await page.locator('#close-inspector').click();
-   assert.ok(await page.locator('#quick-delete').isVisible());await page.locator('#undo').click();assert.deepEqual((await saved()).levels,before.levels);
+   assert.ok(await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());await properties(page);assert.ok(await page.locator('#inspector.open').isVisible());await page.locator('#close-inspector').click();
+   assert.ok(await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());await page.locator('#undo').click();assert.deepEqual((await saved()).levels,before.levels);
 
    // Unit settings must be reachable with nothing selected, and the bottom mode switch
    // must remain clickable while the properties sheet is open.
-   await page.locator('#inspector-toggle').click();
+   await properties(page);
    await page.locator('#inspector [data-unit="imperial"]').click();
    assert.equal((await saved()).unit,'imperial');
    assert.deepEqual((await saved()).levels,before.levels);
    assert.equal(await page.locator('#inspector [data-unit="imperial"]').getAttribute('aria-pressed'),'true');
    await page.locator('#undo').click();assert.equal((await saved()).unit,'metric');
-   await page.locator('#redo').click();assert.equal((await saved()).unit,'imperial');
+   await historyRedo(page);assert.equal((await saved()).unit,'imperial');
    await page.locator('#inspector [data-unit="metric"]').click();
    await page.locator('#inspector [data-appearance="dark"]').click();
    assert.equal(await page.locator('html').getAttribute('data-appearance'),'dark');
@@ -124,7 +154,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await gridRange.press('ArrowUp');assert.equal((await saved()).grid,260);
    assert.equal(await page.locator('#f-grid').inputValue(),'0.26');
    await page.locator('#undo').click();assert.equal((await saved()).grid,250);
-   await page.locator('#redo').click();assert.equal((await saved()).grid,260);
+   await historyRedo(page);assert.equal((await saved()).grid,260);
    await page.locator('#undo').click();assert.equal((await saved()).grid,250);
 
    await page.locator('[data-view="3d"]:visible').click();
@@ -135,8 +165,9 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.ok(await page.locator('.object-panel').isVisible());
    assert.equal(await page.locator('#three-properties-label').textContent(),'Project properties');
    assert.equal(await page.locator('#three-cutaway').getAttribute('aria-pressed'),'true');
-   if(mobile)await page.locator('#mobile-menu').click();await page.locator('#three-cutaway').click();assert.equal(await page.locator('#three-cutaway').getAttribute('aria-pressed'),'false');
-   if(mobile)await page.locator('#mobile-menu').click();await page.locator('#three-cutaway').click();assert.deepEqual((await saved()).levels,before.levels);
+   await viewControl(page,'#three-cutaway');assert.equal(await page.locator('#three-cutaway').getAttribute('aria-pressed'),'false');
+   await viewControl(page,'#three-cutaway');assert.deepEqual((await saved()).levels,before.levels);
+   if(!await page.locator('#object-panel').isVisible()) await page.locator('#furniture-catalog').click();
    await page.locator('#furniture-search').fill('double bed');
    assert.deepEqual(await page.locator('.catalog-item').evaluateAll(items=>items.map(item=>item.dataset.product)),searchCatalog('double bed').map(p=>p.id));assert.equal(await page.locator('[data-product="bed-double"]').count(),1);
    await page.locator('[data-product="bed-double"]').click();
@@ -152,29 +183,29 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.notEqual((await saved()).levels[0].furniture[0].width,1600);
    await page.locator('#undo').click();
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
-   await page.locator('#three-properties').click();
-   if(mobile){const sheet=await page.locator('#design-inspector').boundingBox();assert.ok(sheet.height<viewport.height*.35);await page.locator('#design-expand').click();}
+   await properties(page,true);
+   if(mobile){const sheet=await page.locator('#design-inspector').boundingBox();assert.ok(sheet.height<=viewport.height*.36+2);await page.locator('#design-expand').click();}
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
    assert.equal(await page.locator('#furniture-width,#furniture-height,#furniture-depth').count(),3);assert.equal(await page.locator('#furniture-elevation').count(),0);
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
    assert.ok(await page.locator('.furniture-summary img').evaluate(img=>img.complete&&img.naturalWidth>0));
    await page.locator('#furniture-rotation-slider').press('ArrowUp');assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation+1);
-   await page.locator('[data-furniture-material="fabric"]').click();
+   await page.locator('[data-design-section="material"]').click();await page.locator('[data-furniture-material="fabric"]').click();
    assert.equal((await saved()).levels[0].furniture[0].material,'fabric');
-   await page.locator('#duplicate-furniture').click();assert.equal((await saved()).levels[0].furniture.length,2);
-   assert.equal(await page.locator('#design-inspector.open').count(),0);await page.locator('#three-quick-delete').click();assert.equal((await saved()).levels[0].furniture.length,1);
+   await page.locator('#studio-inspector-copy').click();assert.equal((await saved()).levels[0].furniture.length,2);
+   assert.equal(await page.locator('#design-inspector.open').count(),0);await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,1);
    await page.locator('[data-view="2d"]:visible').click();
    assert.equal(await page.locator('#plan [data-furniture-id]').count(),1);
    assert.equal(await page.locator('#plan [data-furniture-id]').getAttribute('pointer-events'),'none');
    const original=await saved(),wallId=original.levels[0].walls[0].id;
    // Pick an exposed wall segment not occupied by an opening.
    await page.locator('#plan [data-id="'+wallId+'"]').first().click({position:{x:10,y:5}});
-   assert.ok(await page.locator('#quick-delete').isVisible());
-   await page.locator('#quick-delete').click();
+   assert.ok(await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());
+   await removeSelected(page);
    assert.equal((await saved()).levels[0].walls.length,original.levels[0].walls.length-1);
    await page.locator('#undo').click();assert.deepEqual((await saved()).levels,original.levels);
    await page.locator('[data-view="3d"]:visible').click();await page.locator('#three-canvas canvas').waitFor();
-   await page.locator('#three-properties').click();
+   await properties(page,true);
    assert.equal(await page.locator('#design-title').textContent(),'Project properties');
    assert.equal(await page.locator('#surface-picker,#object-choice').count(),0);
    assert.ok(await page.locator('[id="3d-f-grid"]').isVisible());
@@ -187,16 +218,14 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#design-inspector [data-unit="imperial"]').click();
    assert.equal((await saved()).unit,'imperial');
    await page.locator('[data-view="2d"]:visible').click();
-   await page.locator('#inspector-toggle').click();
+   await properties(page);
    assert.equal(await page.locator('#inspector [data-unit="imperial"]').getAttribute('aria-pressed'),'true');
    await page.locator('#inspector [data-unit="metric"]').click();
    await page.locator('[data-view="3d"]:visible').click();
    await page.locator('#three-canvas canvas').waitFor();
    const canvas=page.locator('#three-canvas canvas');
    async function cameraControl(selector){
-     const control=page.locator(selector);
-     if(mobile&&!await control.isVisible())await page.locator('#mobile-menu').click();
-     await control.click();
+     await viewControl(page,selector);
    }
    async function selectPoint(x,y,z,top=true){
      if(await page.locator('#design-close').isVisible())await page.locator('#design-close').click();
@@ -207,16 +236,16 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
      const p=new THREE.Vector3((x-origin.x)/1000,y/1000,(z-origin.z)/1000).applyMatrix4(matrix);
      const position={x:(p.x+1)*rect.width/2,y:(1-p.y)*rect.height/2};
      if(mobile)await canvas.tap({position});else await canvas.click({position});
-     assert.equal(await page.locator('#design-inspector.open').count(),0);assert.ok(await page.locator('#three-selected').isVisible());await page.locator('#three-properties').click();await page.locator('#design-inspector.open').waitFor();
+     assert.ok(await page.locator('#design-inspector').isVisible()||await page.locator('#studio-selection-bar').isVisible());await properties(page,true);await page.locator('#design-inspector.open').waitFor();
    }
    f=(await saved()).levels[0].furniture[0];
    await selectPoint(f.x,f.elevation+f.height,f.y);
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
-   await page.locator('#delete-furniture').click();assert.equal((await saved()).levels[0].furniture.length,0);
+   await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,0);
    if(await page.locator('#furniture-catalog').getAttribute('aria-expanded')==='false')await page.locator('#furniture-catalog').click();await page.locator('#furniture-search').fill('wall-mounted washbasin');
-   await page.locator('[data-product="basin-wall"]').click();assert.equal(await page.locator('#design-inspector.open').count(),0);await page.locator('#three-properties').click();assert.ok(await page.locator('#furniture-elevation-slider').isVisible());
+   await page.locator('[data-product="basin-wall"]').click();assert.equal(await page.locator('#design-inspector.open').count(),0);await properties(page,true);await page.locator('#furniture-elevation').focus();await page.locator('#furniture-elevation-slider').waitFor({state:'visible'});
    assert.equal(await page.locator('#furniture-width').count(),1);
-   await page.locator('#delete-furniture').click();assert.equal((await saved()).levels[0].furniture.length,0);
+   await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,0);
    if(await page.locator('#design-close').isVisible())await page.locator('#design-close').click();
    // Orbit, pan and zoom don't change the plan or replace the canvas.
    const beforeMotion=await saved(),rect=await canvas.boundingBox();
@@ -239,7 +268,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#new-cutout').click();
    data=await saved();assert.equal(data.levels[0].openings.filter(o=>o.kind==='cutout').length,1);
    await page.locator('#undo').click();assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,0);
-   await page.locator('#redo').click();assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,1);
+   await historyRedo(page);assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,1);
    const win=before.levels[0].openings.find(o=>o.kind==='window'&&o.wallId===before.levels[0].walls[2].id);
    const windowWall=before.levels[0].walls[2],wp=M.at(windowWall,win.offset);
    // Automatic cutaway hides foreground walls, so use the visible wall's opening list.
@@ -249,7 +278,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    const elev=page.locator('#opening-sill-slider'),quantum=Number(await elev.getAttribute('data-quantum'));assert.ok(quantum>0);await elev.press('ArrowUp');
    assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
    await page.locator('#undo').click();assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill);
-   await page.locator('#redo').click();assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
+   await historyRedo(page);assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
    await selectWindow();
    await page.locator('#opening-sill').fill('0.5');await page.locator('#opening-sill').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,500);
    await page.locator('#opening-width').fill('1.5');await page.locator('#opening-width').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).width,1500);

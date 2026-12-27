@@ -65,6 +65,12 @@ docs/           Architecture and engineering guidance
 dist/           Generated deployment output (not committed)
 ```
 
+## Precision Studio controls
+
+Home Planner uses a single control system across the 2D and 3D editors. On desktop, the drawing rail, expandable tools and property inspector have dedicated workspace space. On smaller screens, a fixed five-slot tool dock and one contextual sheet preserve the canvas and prevent competing menus. Object actions live in the selection sheet or the inspector, not on top of the scene.
+
+The editing commands, project format and undo history are shared across layouts. Controls support keyboard focus, explicit close actions and reduced-motion preferences. The layout regression tests exercise panel separation, viewport overflow, mobile project navigation and selection actions.
+
 ## Roadmap
 
 - [x] Establish the immutable v2.0.0 rollback checkpoint.

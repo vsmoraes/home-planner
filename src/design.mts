@@ -376,6 +376,7 @@ export function createDesign({
     if (changed && !keepPanel) close();
     catalogOpen = false;
     selection = { kind, id, side, ...(kind === 'furniture' ? { ids: groupIds(level(), id) } : {}) };
+    if (changed && innerWidth > 900) open();
     render();
   }
   function selectObjects(list: string[], primary = list.at(-1), keepTools = false) {
@@ -696,11 +697,10 @@ export function createDesign({
     const button = eventElement(event)?.closest<HTMLButtonElement>('[data-design-section]');
     if (!button) return;
     const section = button.dataset.designSection;
+    panel.dataset.studioTab = section;
     for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-design-section]'))
       tab.setAttribute('aria-pressed', String(tab === button));
-    quickSurface(
-      section === 'material' ? /^Material$/ : section === 'style' ? /^Color$/ : /^Dimensions$/,
-    );
+    props.parentElement?.scrollTo({ top: 0, behavior: 'auto' });
   });
   function furnitureProperties(o: Furniture) {
     const p = F.getProduct(o.product);
@@ -737,10 +737,22 @@ export function createDesign({
         .join('') +
       '</div>';
     return (
+      '<div class="studio-object-fields" data-studio-section="transform">' +
+      section(
+        'Position',
+        '<div class="field-row">' +
+          dim('furniture-x', 'Centre X', o.x) +
+          dim('furniture-y', 'Centre Y', o.y) +
+          '</div>' +
+          field('furniture-rotation', 'Rotation (°)', o.rotation) +
+          (F.canElevate(o) ? dim('furniture-elevation', 'Elevation', o.elevation) : ''),
+      ) +
       section(
         'Dimensions',
-        dim('furniture-width', 'Width', o.width) +
+        '<div class="field-row">' +
+          dim('furniture-width', 'Width', o.width) +
           dim('furniture-depth', 'Depth', o.depth) +
+          '</div>' +
           dim('furniture-height', 'Height', o.height),
       ) +
       ('<p class="collision-warning" role="status" ' +
@@ -748,33 +760,20 @@ export function createDesign({
         '>Possible overlap: ' +
         warning.join(', ') +
         '. Check spacing.</p>') +
-      section(
-        'Placement',
-        dim('furniture-x', 'Centre X', o.x) +
-          dim('furniture-y', 'Centre Y', o.y) +
-          (F.canElevate(o)
-            ? dim('furniture-elevation', 'Elevation', o.elevation)
-            : desc(
-                o.elevation === 0
-                  ? 'Floor-standing · elevation locked'
-                  : 'Existing elevation preserved · fixed mounting',
-              )) +
-          field('furniture-rotation', 'Rotation (°)', o.rotation),
-      ) +
+      '</div>' +
+      '<div data-studio-section="material">' +
       section('Material', swatches) +
+      '</div>' +
+      '<div data-studio-section="style">' +
       section('Color', colors('furniture-color', o.color)) +
       '<div class="property-section furniture-summary"><img alt="" src="' +
       furnitureThumbnail(p) +
       '"><div><strong>' +
       esc(F.mountingLabel(p)) +
-      '</strong></div></div>' +
-      section(
-        'Actions',
-        btn('duplicate-furniture', 'Duplicate', 'subtle') +
-          btn('delete-furniture', 'Delete furniture', 'danger'),
-      )
+      '</strong></div></div></div>'
     );
   }
+
   function editFurniture(patch: Partial<Furniture>) {
     const o = level().furniture.find((f) => f.id === selection?.id);
     if (!o || o.locked || ids().length !== 1)
@@ -832,6 +831,16 @@ export function createDesign({
             ? currentName + ' floor'
             : selection.kind[0].toUpperCase() + selection.kind.slice(1)) + ' selected'
       : '';
+    $('#studio-selection-name').dataset.three = selection
+      ? currentName || selection.kind[0].toUpperCase() + selection.kind.slice(1)
+      : '';
+    $('#studio-selection-detail').dataset.three = currentFurniture
+      ? M.formatDistance(currentFurniture.width, unit()) +
+        ' × ' +
+        M.formatDistance(currentFurniture.depth, unit())
+      : selection
+        ? 'Selected element'
+        : '';
     del.hidden = !['furniture', 'cutout'].includes(selection?.kind ?? '') || locked;
     del.setAttribute('aria-label', selection ? 'Delete ' + selection.kind : 'Delete selection');
     const label = selection
@@ -998,6 +1007,11 @@ export function createDesign({
     const thumbnail = $<HTMLImageElement>('#design-thumb');
     thumbnail.hidden = !product;
     if (product) thumbnail.src = furnitureThumbnail(product);
+    $('#studio-design-subtitle').textContent = product
+      ? F.mountingLabel(product)
+      : selection
+        ? 'Selected element'
+        : '';
     $('#design-tabs').hidden = !product;
     const k = selection ? selection.kind + '|' + selection.id : 'project';
     const settings = panel.querySelector<HTMLElement>('.measurement-settings');
@@ -1005,6 +1019,7 @@ export function createDesign({
     if (k === lastKey) patchProperties(props, html);
     else {
       props.innerHTML = html;
+      panel.dataset.studioTab = 'transform';
       for (const tab of document.querySelectorAll<HTMLButtonElement>('[data-design-section]'))
         tab.setAttribute('aria-pressed', String(tab.dataset.designSection === 'transform'));
       if (props.parentElement) props.parentElement.scrollTop = 0;

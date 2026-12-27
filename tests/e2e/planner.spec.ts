@@ -109,7 +109,7 @@ test('Precision Studio workspace and drawing keep a compact frame', async ({ pag
   const viewport = page.viewportSize()!;
   const header = (await page.locator('.topbar').boundingBox())!;
   const canvas = (await plan.boundingBox())!;
-  expect(header.height).toBeLessThanOrEqual(56);
+  expect(header.height).toBeLessThanOrEqual(60);
   expect(canvas.height).toBeGreaterThan(viewport.height * 0.75);
   const paper = (await plan.locator('[data-room-paper]').first().boundingBox())!;
   expect(paper.width).toBeGreaterThan(45);
@@ -133,4 +133,174 @@ test('Precision Studio workspace and drawing keep a compact frame', async ({ pag
     body: await page.screenshot(),
     contentType: 'image/png',
   });
+});
+
+test('drawing controls use separate layout slots and the project menu is exclusive', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const plan = page.locator('#plan'),
+    more = page.locator('#more-tools'),
+    menu = page.locator('#drawing-extra-tools');
+  const before = (await plan.boundingBox())!;
+  await more.click();
+  await expect(menu).toBeVisible();
+  await expect(more).toHaveAttribute('aria-expanded', 'true');
+  await expect(page.locator('[data-tool="label"]')).toBeVisible();
+  const after = (await plan.boundingBox())!,
+    panel = (await menu.boundingBox())!;
+  const mobile = page.viewportSize()!.width <= 900;
+  if (mobile) {
+    expect(after.height).toBeLessThan(before.height);
+    expect(after.y + after.height).toBeLessThanOrEqual(panel.y + 1);
+    const dock = (await page.locator('#mobile-dock').boundingBox())!;
+    expect(panel.y + panel.height).toBeLessThanOrEqual(dock.y + 1);
+    await page.locator('#mobile-menu').click();
+    await expect(menu).toBeHidden();
+    await expect(page.locator('#mobile-menu-panel')).toBeVisible();
+    await expect(page.locator('#studio-project-grid button')).toHaveCount(6);
+    await page.locator('#mobile-menu-close').click();
+    await expect(page.locator('#mobile-menu-panel')).toBeHidden();
+    // Opening the menu from an active inspector must close the inspector
+    // before showing the menu. Undo/redo must remain accessible.
+    await page.locator('#mobile-menu').click();
+    await page.locator('#project-settings').click();
+    await expect(page.locator('#inspector')).toBeVisible();
+    await page.locator('#inspector [data-unit="imperial"]').click();
+    await page.locator('#undo').click();
+    await page.locator('#mobile-menu').click();
+    await expect(page.locator('#inspector')).toBeHidden();
+    await expect(page.locator('#mobile-menu-panel')).toBeVisible();
+    await page.locator('#redo').click();
+    await expect(page.locator('#mobile-menu-panel')).toBeHidden();
+    expect(await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).unit, key)).toBe(
+      'imperial',
+    );
+  } else {
+    expect(after.width).toBeLessThan(before.width);
+    expect(panel.x + panel.width).toBeLessThanOrEqual(after.x + 1);
+    await page.locator('#drawing-extra-close').click();
+  }
+  await expect(menu).toBeHidden();
+  await expect(more).toHaveAttribute('aria-expanded', 'false');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(
+    page.viewportSize()!.width,
+  );
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await more.click();
+  const duration = await menu.evaluate((el) => parseFloat(getComputedStyle(el).animationDuration));
+  expect(duration).toBeLessThanOrEqual(0.001);
+});
+
+test('short landscape uses a side menu and preserves drawing height', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  const plan = page.locator('#plan'),
+    menu = page.locator('#drawing-extra-tools');
+  const before = (await plan.boundingBox())!;
+  await page.locator('#more-tools').click();
+  await expect(menu).toBeVisible();
+  const after = (await plan.boundingBox())!,
+    panel = (await menu.boundingBox())!;
+  expect(after.height).toBeGreaterThanOrEqual(before.height - 2);
+  expect(after.x + after.width).toBeLessThanOrEqual(panel.x + 1);
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844);
+});
+
+test('selected 2D element actions are reachable without canvas overlays', async ({ page }) => {
+  await page.goto('/');
+  const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
+  const wall = page.locator('#plan [data-id="' + saved.levels[0].walls[0].id + '"]').first();
+  const box = (await wall.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const mobile = page.viewportSize()!.width <= 900;
+  if (mobile) {
+    await expect(page.locator('#studio-selection-bar')).toBeVisible();
+    await page.locator('#studio-selection-more').click();
+    await expect(page.locator('#studio-action-sheet')).toBeVisible();
+    await expect(page.locator('#studio-selection-bar')).toBeHidden();
+    await page.locator('#studio-action-grid [data-command="inspector-toggle"]').click();
+  }
+  await expect(page.locator('#inspector')).toBeVisible();
+  await expect(page.locator('#studio-plan-delete')).toBeVisible();
+  await expect(page.locator('#f-clearLength')).toBeVisible();
+  await page.locator('#studio-plan-delete').click();
+  expect(
+    await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).levels[0].walls.length, key),
+  ).toBe(saved.levels[0].walls.length - 1);
+  await page.locator('#undo').click();
+  expect(
+    await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).levels[0].walls.length, key),
+  ).toBe(saved.levels[0].walls.length);
+});
+
+test('3D selection actions use a reserved inspector or mobile sheet and preserve object history', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    !['chromium', 'mobile-chromium'].includes(testInfo.project.name),
+    'WebGL regression on Chromium',
+  );
+  test.setTimeout(90_000);
+  await page.goto('/');
+  const initial = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
+    key,
+  );
+  const mobile = page.viewportSize()!.width <= 900;
+  await page.locator('[data-view="3d"]').click();
+  await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20_000 });
+  await page.locator('#furniture-catalog').click();
+  await page.locator('#furniture-search').fill('double bed');
+  await page.locator('[data-product="bed-double"]').click();
+  await expect(page.locator('#studio-selection-bar')).toBeVisible();
+  expect(
+    await page.evaluate(
+      (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
+      key,
+    ),
+  ).toBe(initial + 1);
+  if (mobile) {
+    const scene = (await page.locator('#three-canvas').boundingBox())!;
+    await page.locator('#studio-selection-more').click();
+    const sheet = page.locator('#studio-action-sheet');
+    await expect(sheet).toBeVisible();
+    const menu = (await sheet.boundingBox())!,
+      resized = (await page.locator('#three-canvas').boundingBox())!;
+    const dock = (await page.locator('#mobile-dock').boundingBox())!;
+    expect(resized.height).toBeLessThan(scene.height);
+    expect(resized.y + resized.height).toBeLessThanOrEqual(menu.y + 1);
+    expect(menu.y + menu.height).toBeLessThanOrEqual(dock.y + 1);
+    await testInfo.attach('mobile-object-actions', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await sheet.locator('[data-command="quick-duplicate"]').click();
+  } else {
+    await page.locator('#studio-selection-edit').click();
+    await expect(page.locator('#design-inspector')).toBeVisible();
+    await page.locator('#studio-inspector-more').click();
+    await expect(page.locator('#studio-inspector-menu')).toBeVisible();
+    const scene = (await page.locator('#three-canvas').boundingBox())!,
+      menu = (await page.locator('#studio-inspector-menu').boundingBox())!;
+    expect(scene.x + scene.width).toBeLessThanOrEqual(menu.x + 1);
+    await testInfo.attach('desktop-object-actions', {
+      body: await page.screenshot(),
+      contentType: 'image/png',
+    });
+    await page.locator('#studio-inspector-copy').click();
+  }
+  expect(
+    await page.evaluate(
+      (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
+      key,
+    ),
+  ).toBe(initial + 2);
+  await page.locator('#undo').click();
+  expect(
+    await page.evaluate(
+      (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
+      key,
+    ),
+  ).toBe(initial + 1);
 });

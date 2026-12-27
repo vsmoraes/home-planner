@@ -96,6 +96,7 @@ function isCatalogEntry(v: unknown): v is CatalogEntry {
 import { createVariation, relatedVariations, variationRoot } from './domain/variations.mjs';
 import { installLocalization, t, getLocale, originalText } from './i18n/i18n.mjs';
 import { bindSheetGrip, installMobileLayout, sheetLevel } from './ui/mobile-layout.mjs';
+import { installStudioControls } from './ui/studio-controls.mjs';
 import {
   appearanceKey,
   normalizeAppearance,
@@ -137,6 +138,8 @@ const $ = required,
   storageKey = 'custom-home.project.v1',
   catalogKey = 'custom-home.catalog.v1';
 const icons: Record<string, string> = {
+  eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  walk: '<circle cx="13" cy="4" r="2"/><path d="m8 21 3-7 3 2 3 5M5 11l5-3 3 4 5 1M10 8l1 6"/>',
   vertical: '<path d="M12 3v18M8 7l4-4 4 4m-8 10 4 4 4-4"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
   more: '<circle cx="5" cy="12" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="19" cy="12" r="1"/>',
@@ -283,6 +286,7 @@ let tool: Tool = 'select',
   defaultColumn = { width: 350, depth: 350 },
   wallDraw = { x: 0, y: 0, length: 3000, angle: 0 };
 const camera: Camera2D = { x: 0, y: 0, s: 0.06 };
+let lastFit: Camera2D | null = null;
 const level = () => project.levels[project.activeLevel];
 let viewMode: '2d' | '3d' = '2d',
   viewer: Viewer | null = null,
@@ -433,7 +437,7 @@ $$('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 $('#three-properties').onclick = design.showProperties;
 $('#studio-select').onclick = () => design.pick(null);
 $('#studio-materials').onclick = () => {
-  design.showProperties();
+  if (!$('#design-inspector').classList.contains('open')) design.showProperties();
   if (!$('#design-tabs').hidden) $('[data-design-section="material"]').click();
 };
 $('#studio-more').onclick = () => $('#view-options').click();
@@ -448,8 +452,14 @@ $('#three-cutaway').onclick = () => {
   b.classList.toggle('active', enabled);
   viewer?.setCutaway(enabled);
 };
-$('#three-reset').onclick = () => viewer?.reset();
-$('#three-top').onclick = () => viewer?.reset(true);
+$('#three-reset').onclick = () => {
+  closeViewOptions();
+  viewer?.reset();
+};
+$('#three-top').onclick = () => {
+  closeViewOptions();
+  viewer?.reset(true);
+};
 $('#three-minus').onclick = () => viewer?.zoom(1.22);
 $('#three-plus').onclick = () => viewer?.zoom(0.82);
 function closeViewOptions() {
@@ -733,6 +743,7 @@ function fit() {
   camera.s = M.clamp(Math.min(sx, sy), 0.006, 0.6);
   camera.x = b.x + b.width / 2 - w / (2 * camera.s);
   camera.y = b.y + b.height / 2 - h / (2 * camera.s);
+  lastFit = { ...camera };
   renderCanvas();
 }
 function zoom(f: number, cx?: number, cy?: number, defer = false) {
@@ -923,7 +934,7 @@ function setTool(t: unknown) {
   renderAll();
 }
 function select(id: string | null) {
-  if (selected !== id || !id) panel2D(false);
+  if (selected !== id || !id) panel2D(!!id && innerWidth > 900);
   selected = id;
   renderAll();
 }
@@ -1900,6 +1911,24 @@ function renderInspector() {
   $('#inspector-toggle').setAttribute('aria-label', buttonLabel);
   $('#quick-delete').hidden = !obj;
   $('#app').classList.toggle('has-2d-selection', !!obj);
+  $('#app').classList.toggle('has-2d-tool', ['wall', 'door', 'window', 'column'].includes(tool));
+  $('#studio-plan-actions').hidden = !obj;
+  $('#studio-plan-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
+  $('#studio-selection-name').dataset.plan = obj
+    ? obj.kind[0].toUpperCase() + obj.kind.slice(1)
+    : ['wall', 'door', 'window', 'column'].includes(tool)
+      ? (TOOL.find((t) => t.id === tool)?.title ?? '') + ' tool'
+      : '';
+  $('#studio-selection-detail').dataset.plan =
+    obj?.kind === 'wall'
+      ? M.formatDistance(clearWallSpan(obj, l.walls).length, u) +
+        ' · ' +
+        M.formatDistance(obj.thickness, u)
+      : obj && 'width' in obj
+        ? M.formatDistance(obj.width, u)
+        : obj
+          ? 'Selected element'
+          : '';
   $('#quick-delete').setAttribute('aria-label', obj ? 'Delete ' + obj.kind : 'Delete selection');
   $('#quick-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
   let title = 'Project properties',
@@ -1911,21 +1940,14 @@ function renderInspector() {
         connections = wallConnections(l, obj);
       html += section(
         'Geometry',
-        row(
-          dimField('clearLength', 'Clear length', span.length),
+        dimField('clearLength', 'Clear length', span.length) +
+          dimField('thickness', 'Thickness', obj.thickness) +
+          dimField('height', 'Height', obj.height) +
           field('angle', 'Angle', Number(((M.angle(obj) * 180) / Math.PI).toFixed(2)), '°'),
-        ) +
-          row(
-            dimField('thickness', 'Thickness', obj.thickness),
-            dimField('height', 'Height', obj.height),
-          ) +
-          '<div class="stat"><span>Structural centreline</span><strong>' +
-          M.formatDistance(M.length(obj), u) +
-          '</strong></div><p class="property-description">Clear length excludes wall junctions. New corner connections add the required length automatically. ' +
-          (connections.a && connections.b
-            ? 'Both ends connected — length and angle locked.'
-            : 'Resizing preserves connected ends.') +
-          '</p>',
+      );
+      html += section(
+        'Position',
+        row(dimField('ax', 'Start X', obj.a.x), dimField('ay', 'Start Y', obj.a.y)),
       );
       const junctionField = (k: Endpoint, label: string) => {
         const j = junctionOptions(obj, l.walls, k);
@@ -1939,42 +1961,54 @@ function renderInspector() {
       };
       html += section(
         'Junctions',
-        row(junctionField('a', 'Start allowance'), junctionField('b', 'End allowance')) +
-          '<p class="property-description">Added outside the clear length. Editing a single connected junction changes the adjoining wall thickness; shared junctions are calculated automatically.</p>',
+        junctionField('a', 'Start allowance') + junctionField('b', 'End allowance'),
       );
       const rooms = cachedRooms(l).filter((r) => r.segments.some((seg) => seg.wallId === obj.id));
       if (rooms.length)
-        html += section(
-          'Internal room measurements',
-          rooms
-            .map(
-              (r) =>
-                '<div class="stat"><span>' +
-                safe(r.name) +
-                '</span><strong>' +
-                M.formatArea(r.area, u) +
-                '</strong></div>' +
-                r.segments
-                  .filter((seg) => seg.wallId === obj.id)
-                  .map(
-                    (seg) =>
-                      '<div class="stat"><span>Inner wall face</span><strong>' +
-                      M.formatDistance(seg.length, u) +
-                      '</strong></div>',
-                  )
-                  .join(''),
-            )
-            .join('') +
-            '<p class="property-description">Room spans end at the inside face of each partition.</p>',
-        );
-      html += section(
-        'Start point (centreline)',
-        row(dimField('ax', 'X', obj.a.x), dimField('ay', 'Y', obj.a.y)),
-      );
-      html += section(
-        'End point (centreline)',
-        row(dimField('bx', 'X', obj.b.x), dimField('by', 'Y', obj.b.y)),
-      );
+        html +=
+          '<details class="studio-advanced"><summary>Internal room measurements</summary>' +
+          section(
+            'Internal room measurements',
+            rooms
+              .map(
+                (r) =>
+                  '<div class="stat"><span>' +
+                  safe(r.name) +
+                  '</span><strong>' +
+                  M.formatArea(r.area, u) +
+                  '</strong></div>' +
+                  r.segments
+                    .filter((seg) => seg.wallId === obj.id)
+                    .map(
+                      (seg) =>
+                        '<div class="stat"><span>Inner wall face</span><strong>' +
+                        M.formatDistance(seg.length, u) +
+                        '</strong></div>',
+                    )
+                    .join(''),
+              )
+              .join('') +
+              '<p class="property-description">Room spans end at the inside face of each partition.</p>',
+          ) +
+          '</details>';
+      html +=
+        '<details class="studio-advanced"><summary>Wall details</summary>' +
+        section(
+          'End point (centreline)',
+          row(dimField('bx', 'X', obj.b.x), dimField('by', 'Y', obj.b.y)),
+        ) +
+        section(
+          'Structural centreline',
+          '<div class="stat"><strong>' +
+            M.formatDistance(M.length(obj), u) +
+            '</strong></div>' +
+            '<p class="property-description">Clear length excludes wall junctions. ' +
+            (connections.a && connections.b
+              ? 'Both ends connected — length and angle locked.'
+              : 'Resizing preserves connected ends.') +
+            ' Junction allowances are outside the clear length.</p>',
+        ) +
+        '</details>';
     } else if (isOpening(obj) && obj.kind !== 'cutout') {
       const w = l.walls.find((w) => w.id === obj.wallId);
       html += section(
@@ -2030,11 +2064,7 @@ function renderInspector() {
           row(dimField('bx', 'End X', obj.b.x), dimField('by', 'End Y', obj.b.y)),
       );
     }
-    html += section(
-      'Actions',
-      button('delete-element', 'Delete ' + obj.kind, 'trash', 'danger') +
-        button('clear-selection', 'Deselect', 'x'),
-    );
+    html += section('Actions', button('clear-selection', 'Deselect', 'x'));
   } else if (tool === 'wall') {
     title = 'Draw wall';
     html += section(
@@ -2083,7 +2113,8 @@ function renderInspector() {
   }
   if (!obj && ['wall', 'door', 'window', 'column'].includes(tool))
     html += generalProperties('general-', tool !== 'wall' && tool !== 'column');
-  $('#inspector-title').textContent = title;
+  $('#inspector-title').textContent = obj ? title.replace(' properties', '') : title;
+  $('#studio-plan-subtitle').textContent = obj ? 'Selected element' : '';
   $('#project-properties').hidden = title === 'Project properties';
   $('#inspector .measurement-settings').hidden = title !== 'Project properties';
   const key = obj ? obj.id : tool;
@@ -2471,6 +2502,13 @@ new ResizeObserver(() => {
   if (!initialized) {
     initialized = true;
     fit();
+  } else if (
+    lastFit &&
+    camera.x === lastFit.x &&
+    camera.y === lastFit.y &&
+    camera.s === lastFit.s
+  ) {
+    fit();
   } else if (oldSize.w && oldSize.h) {
     camera.x += (oldSize.w - s.w) / (2 * camera.s);
     camera.y += (oldSize.h - s.h) / (2 * camera.s);
@@ -2479,10 +2517,11 @@ new ResizeObserver(() => {
   oldSize = s;
 }).observe(svg);
 
-$('#tool-list').addEventListener('click', (e) => {
-  const b = eventElement(e)?.closest<HTMLElement>('[data-tool]');
-  if (b) setTool(b.dataset.tool);
-});
+for (const el of [$('#tool-list'), $('#drawing-extra-grid')])
+  el.addEventListener('click', (e) => {
+    const b = eventElement(e)?.closest<HTMLElement>('[data-tool]');
+    if (b) setTool(b.dataset.tool);
+  });
 $$('[data-unit]').forEach(
   (b) =>
     (b.onclick = () => {
@@ -2695,6 +2734,7 @@ function newProject(useExample = false) {
     toast(useExample ? 'Furnished 100 m² example loaded' : 'Blank plan created');
   };
 }
+$('#studio-new-plan').onclick = () => newProject();
 $('#project-btn').onclick = () => {
   modal(
     'Project files',
@@ -2713,6 +2753,13 @@ $('#project-btn').onclick = () => {
         'copy',
       ) +
       option('rename', 'Rename project', 'Change the current project name', 'file') +
+      option(
+        'studio-project-settings',
+        'Settings',
+        'Project properties and preferences',
+        'sliders',
+      ) +
+      option('studio-project-help', 'Help', 'Editor help and shortcuts', 'help') +
       savedPlans(),
   );
   $('#new').onclick = () => newProject();
@@ -2722,6 +2769,11 @@ $('#project-btn').onclick = () => {
     $('#import-file').click();
   };
   $('#rename').onclick = rename;
+  $('#studio-project-help').onclick = () => $('#help-btn').click();
+  $('#studio-project-settings').onclick = () => {
+    $<HTMLDialogElement>('#modal').close();
+    $('#project-settings').click();
+  };
   $('#variations').onclick = showVariations;
   $$('[data-saved-plan]').forEach(
     (b) =>
@@ -2935,6 +2987,7 @@ $('#help-btn').onclick = () =>
 document.addEventListener('click', (e) => {
   if (eventElement(e)?.closest<HTMLElement>('#help-close')) $<HTMLDialogElement>('#modal').close();
 });
+installStudioControls(I);
 // Fit the first frame synchronously; otherwise a late ResizeObserver can replace
 // scale-dependent SVG nodes during the first pan after a reload.
 svg.dataset.tool = tool;

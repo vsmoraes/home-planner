@@ -215,7 +215,8 @@ function sync(a: ChildNode, b: ChildNode) {
     return;
   }
   for (const attr of [...a.attributes])
-    if (!b.hasAttribute(attr.name)) a.removeAttribute(attr.name);
+    if (!b.hasAttribute(attr.name) && !(a instanceof HTMLDetailsElement && attr.name === 'open'))
+      a.removeAttribute(attr.name);
   for (const attr of [...b.attributes])
     if (a.getAttribute(attr.name) !== attr.value) a.setAttribute(attr.name, attr.value);
   syncChildren(a, b);

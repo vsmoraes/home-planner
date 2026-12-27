@@ -511,6 +511,9 @@ export async function makeViewer(
   }
   function reset(top = false) {
     if (!last || walking) return;
+    // A disclosure can change the canvas size within the same event. Fit to
+    // its current rectangle rather than waiting for the ResizeObserver.
+    resize();
     const v = top
       ? new THREE.Vector3(0, 1, 0.015).normalize()
       : new THREE.Vector3(0.025, 2.15, 1.0).normalize();
