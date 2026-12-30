@@ -22,6 +22,15 @@ export function setLocale(value: unknown) {
   return locale;
 }
 const extra: Record<string, [string, string]> = {
+  'Choose property': ['Elegir propiedad', 'Escolher propriedade'],
+  'Edit property': ['Editar propiedad', 'Editar propriedade'],
+  'All properties': ['Todas las propiedades', 'Todas as propriedades'],
+  'Back to quick properties': ['Volver a propiedades rápidas', 'Voltar às propriedades rápidas'],
+  'Read only': ['Solo lectura', 'Somente leitura'],
+  Details: ['Detalles', 'Detalhes'],
+  On: ['Sí', 'Sim'],
+  Off: ['No', 'Não'],
+  Done: ['Listo', 'Concluir'],
   'Living / dining / kitchen': ['Salón / comedor / cocina', 'Sala / jantar / cozinha'],
   'Living / dining': ['Salón / comedor', 'Sala / jantar'],
   'Example home': ['Vivienda de ejemplo', 'Casa de exemplo'],

@@ -134,6 +134,7 @@ import { planGesture, previewEndpoints } from './ui/interactions.mjs';
 import { normalizeQuality } from './rendering/realistic-assets.mjs';
 import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
 import { dimensionFieldMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
+import { installPropertyPills } from './ui/property-pill.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
 import { createDesign } from './design.mjs';
@@ -444,7 +445,8 @@ $('#three-properties').onclick = design.showProperties;
 $('#studio-select').onclick = () => design.pick(null);
 $('#studio-materials').onclick = () => {
   if (!$('#design-inspector').classList.contains('open')) design.showProperties();
-  if (!$('#design-tabs').hidden) $('[data-design-section="material"]').click();
+  if (isCompactLayout()) $('#design-inspector').dataset.quickIntent = 'material';
+  else if (!$('#design-tabs').hidden) $('[data-design-section="material"]').click();
 };
 $('#studio-more').onclick = () => $('#view-options').click();
 $('#studio-precision').onclick = () => {
@@ -2523,12 +2525,15 @@ const sliderOptions = {
   unit: () => project.unit,
   render: renderAll,
 };
-bindSliders($('#properties'), {
+const planSliders = bindSliders($('#properties'), {
   ...sliderOptions,
   commit: (field, raw, canonical) =>
     field.dataset.field ? updateField(field.dataset.field, raw, canonical) : false,
 });
-bindSliders($('#design-properties'), { ...sliderOptions, commit: design.updateProperty });
+const designSliders = bindSliders($('#design-properties'), {
+  ...sliderOptions,
+  commit: design.updateProperty,
+});
 $('#properties').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && eventElement(e)?.matches('input[type=number]')) {
     e.preventDefault();
@@ -2978,6 +2983,7 @@ $('#help-btn').onclick = () =>
 document.addEventListener('click', (e) => {
   if (eventElement(e)?.closest<HTMLElement>('#help-close')) $<HTMLDialogElement>('#modal').close();
 });
+installPropertyPills({ icon: I, planSliders, designSliders });
 installStudioControls(I);
 // Fit the first frame synchronously; otherwise a late ResizeObserver can replace
 // scale-dependent SVG nodes during the first pan after a reload.

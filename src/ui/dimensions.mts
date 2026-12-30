@@ -233,7 +233,11 @@ function sync(a: ChildNode, b: ChildNode) {
     return;
   }
   for (const attr of [...a.attributes])
-    if (!b.hasAttribute(attr.name) && !(a instanceof HTMLDetailsElement && attr.name === 'open'))
+    if (
+      !b.hasAttribute(attr.name) &&
+      !['data-quick-active', 'data-quick-path'].includes(attr.name) &&
+      !(a instanceof HTMLDetailsElement && attr.name === 'open')
+    )
       a.removeAttribute(attr.name);
   for (const attr of [...b.attributes])
     if (a.getAttribute(attr.name) !== attr.value) a.setAttribute(attr.name, attr.value);
@@ -327,10 +331,10 @@ export function bindSliders(
     end();
     render();
   }
-  function queue(el: HTMLInputElement) {
+  function queue(el: HTMLInputElement, raw = Number(el.value)) {
     start(el);
     if (active !== el) return;
-    pending = Number(el.value);
+    pending = raw;
     if (!frame) frame = requestAnimationFrame(flush);
   }
   function invalid(field: HTMLInputElement, value: boolean) {
@@ -458,8 +462,19 @@ export function bindSliders(
     if (field) drafts.delete(field);
   });
   if (typeof window !== 'undefined') window.addEventListener('blur', finish);
-  return finish;
+  // The pill scrubs the very same native range and transaction boundary. Its
+  // pointer target is different, but no additional model value is maintained.
+  return {
+    start: (el: HTMLInputElement, pid: number) => {
+      if (!el.disabled) start(el, pid);
+    },
+    update: (el: HTMLInputElement, raw: number) => {
+      if (active === el) queue(el, raw);
+    },
+    finish,
+  };
 }
+export type SliderBinding = ReturnType<typeof bindSliders>;
 
 interface DimensionFieldOptions extends MarkupOptions {
   display: unknown;

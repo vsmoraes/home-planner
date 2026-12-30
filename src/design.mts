@@ -665,7 +665,10 @@ export function createDesign({
       catalogOpen = false;
       open();
       render();
-      if (isCompactLayout()) viewer()?.focusSelection();
+    }
+    if (isCompactLayout()) {
+      panel.dataset.quickIntent = name.test('Color') ? 'color' : 'material';
+      return;
     }
     const target = [...props.querySelectorAll('.section-title')].find((x) =>
       name.test(originalText(x)),
@@ -1425,7 +1428,6 @@ export function createDesign({
     catalogOpen = false;
     open();
     render();
-    if (isCompactLayout()) viewer()?.focusSelection();
   }
   function dismiss() {
     if (precisionOpen) {

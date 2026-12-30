@@ -16,6 +16,7 @@ for (const { width, height, layout } of viewports) {
     await page.goto('/');
     await expect(page.locator('#app')).toHaveAttribute('data-layout', layout);
     const compact = layout !== 'desktop';
+    const baseline = (await page.locator('#plan').boundingBox())!;
     if (compact) {
       await page.locator('#mobile-menu').click();
       await page.locator('#project-settings').click();
@@ -25,16 +26,30 @@ for (const { width, height, layout } of viewports) {
     }
     const inspector = page.locator('#inspector');
     await expect(inspector).toBeVisible();
-    if (layout === 'compact-sheet') await inspector.locator('.sheet-grip').press('End');
+    if (compact) await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
     const plan = (await page.locator('#plan').boundingBox())!;
     const panel = (await inspector.boundingBox())!;
     expect(plan.height).toBeGreaterThan(35);
     expect(panel.x).toBeGreaterThanOrEqual(0);
     expect(panel.x + panel.width).toBeLessThanOrEqual(width + 1);
     expect(panel.y + panel.height).toBeLessThanOrEqual(height + 1);
+    if (compact) {
+      expect(panel.width).toBeLessThanOrEqual(270);
+      expect(panel.height).toBeLessThanOrEqual(52);
+      expect(plan).toEqual(baseline);
+      await expect(inspector.locator('.quick-property-close')).toBeInViewport();
+      await inspector.locator('.quick-property-value').click();
+      await expect(page.locator('#f-grid')).toBeVisible();
+      await expect(page.locator('#f-grid-slider')).toBeVisible();
+      expect((await inspector.boundingBox())!.height).toBeLessThanOrEqual(110);
+      expect(await page.locator('#plan').boundingBox()).toEqual(baseline);
+      await inspector.locator('.quick-property-expand').click();
+      await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+      expect(await page.locator('#plan').boundingBox()).toEqual(baseline);
+    } else {
+      expect(plan.x + plan.width).toBeLessThanOrEqual(panel.x + 2);
+    }
     await expect(inspector.locator('#close-inspector')).toBeInViewport();
-    if (layout === 'compact-sheet') expect(plan.y + plan.height).toBeLessThanOrEqual(panel.y + 2);
-    else expect(plan.x + plan.width).toBeLessThanOrEqual(panel.x + 2);
     const root = await page.evaluate(() => ({
       w: document.documentElement.scrollWidth,
       h: document.documentElement.scrollHeight,
@@ -61,13 +76,13 @@ for (const { width, height, layout } of viewports) {
         expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
       }
     }
-    if (layout === 'compact-sheet') {
-      await inspector.locator('.sheet-grip').press('Home');
-      await expect(inspector).toHaveAttribute('data-sheet', 'collapsed');
+    if (compact) {
+      await inspector.locator('#close-inspector').click();
+      await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
       await expect(body).toBeHidden();
-      await inspector.locator('.sheet-grip').press('ArrowUp');
-      await expect(inspector).toHaveAttribute('data-sheet', 'compact');
-      await expect(body).toBeVisible();
+      await inspector.locator('.quick-property-close').click();
+      await expect(inspector).toBeHidden();
+      expect(await page.locator('#plan').boundingBox()).toEqual(baseline);
     }
   });
 }
@@ -138,13 +153,16 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   expect(sceneBox.x + sceneBox.width).toBeLessThanOrEqual(933);
   await expect(page.locator('#catalog-category')).toBeInViewport();
   await page.locator('[data-product=bed-double]').click();
+  const baseline = (await page.locator('#three-canvas').boundingBox())!;
   await page.locator('#studio-selection-edit').click();
   const inspector = page.locator('#design-inspector');
   await expect(inspector).toBeVisible();
   const panel = (await inspector.boundingBox())!;
   const resized = (await page.locator('#three-canvas').boundingBox())!;
-  expect(resized.x + resized.width).toBeLessThanOrEqual(panel.x + 1);
+  expect(resized).toEqual(baseline);
+  expect(panel.height).toBeLessThanOrEqual(52);
   expect(panel.x + panel.width).toBeLessThanOrEqual(933);
+  await inspector.locator('.quick-property-value').click();
   const width = page.locator('#furniture-width');
   await width.fill('1.80');
   await width.press('Enter');
@@ -157,6 +175,95 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
       ),
     )
     .toBe(1800);
+  await inspector.locator('.quick-property-name').click();
+  await inspector.locator('[data-property-key="group:furniture-material"]').click();
+  await inspector.locator('.quick-property-value').click();
+  await expect(inspector.locator('.material-swatch').first()).toBeVisible();
+  const material = inspector.locator('.material-swatch[aria-pressed=false]').first();
+  const materialKey = await material.getAttribute('data-furniture-material');
+  await material.click();
+  await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.at(-1).material,
+        projectKey,
+      ),
+    )
+    .toBe(materialKey);
+  await inspector.locator('.quick-property-name').click();
+  await inspector.locator('[data-property-key="group:furniture-color"]').click();
+  await inspector.locator('.quick-property-value').click();
+  const color = inspector.locator('.color-swatch[aria-pressed=false]').first();
+  const colorKey = await color.getAttribute('data-color');
+  await color.click();
+  await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+  await expect
+    .poll(() =>
+      page.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.at(-1).color,
+        projectKey,
+      ),
+    )
+    .toBe(colorKey);
+  expect(await page.locator('#three-canvas').boundingBox()).toEqual(baseline);
+  await inspector.locator('.quick-property-expand').click();
+  await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
   await page.locator('#design-close').click();
+  await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+  await inspector.locator('.quick-property-close').click();
   await expect(inspector).toBeHidden();
+});
+
+test('mobile pill changes properties, scrubs one undo step and remembers its anchor', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#mobile-menu').click();
+  await page.locator('#project-settings').click();
+  const panel = page.locator('#inspector');
+  const name = panel.locator('.quick-property-name');
+  const value = panel.locator('.quick-property-value');
+  const read = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), projectKey);
+  const original = await read();
+  await expect(name).toContainText('Grid');
+  const box = (await value.boundingBox())!;
+  await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(box.x + box.width / 2 + 45, box.y + box.height / 2, { steps: 9 });
+  await page.mouse.up();
+  await expect.poll(async () => (await read()).grid).not.toBe(original.grid);
+  await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
+  await page.locator('#undo').click();
+  await expect.poll(async () => (await read()).grid).toBe(original.grid);
+  if (!(await panel.isVisible())) {
+    await page.locator('#mobile-menu').click();
+    await page.locator('#project-settings').click();
+  }
+  await name.click();
+  await panel.locator('[data-property-key="toggle:showGrid"]').click();
+  await value.click();
+  await expect.poll(async () => (await read()).showGrid).toBe(!original.showGrid);
+  await name.click();
+  await panel.locator('[data-property-key="group:unit"]').click();
+  await value.click();
+  await panel.locator('[data-unit=imperial]').click();
+  await expect.poll(async () => (await read()).unit).toBe('imperial');
+  await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
+  const drag = (await name.boundingBox())!;
+  await page.mouse.move(drag.x + drag.width / 2, drag.y + drag.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(drag.x + drag.width / 2 + 180, 90, { steps: 10 });
+  await page.mouse.up();
+  await expect(panel).toHaveAttribute('data-quick-edge', 'top');
+  const top = (await panel.boundingBox())!;
+  expect(top.x).toBeGreaterThan(80);
+  expect(top.y).toBeLessThan(150);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await expect(page.locator('#app')).toHaveAttribute('data-layout', 'compact-side');
+  await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
+  const rotated = (await panel.boundingBox())!;
+  expect(rotated.x).toBeGreaterThan(500);
+  expect(rotated.y).toBeLessThan(150);
 });

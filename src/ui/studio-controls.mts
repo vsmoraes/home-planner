@@ -208,7 +208,7 @@ export function installStudioControls(icon: Icon) {
     }
     bar.hidden =
       (!selection && !(mode === '2d' && app.classList.contains('has-2d-tool'))) ||
-      otherPanel ||
+      (otherPanel && !(mobile.matches && inspectorOpen)) ||
       !drawing.hidden ||
       !sheet.hidden ||
       !project.hidden;

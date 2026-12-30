@@ -166,6 +166,7 @@ test('drawing controls use separate layout slots and the project menu is exclusi
     await page.locator('#mobile-menu').click();
     await page.locator('#project-settings').click();
     await expect(page.locator('#inspector')).toBeVisible();
+    await page.locator('#inspector .quick-property-expand').click();
     await page.locator('#inspector [data-unit="imperial"]').click();
     await page.locator('#undo').click();
     await page.locator('#mobile-menu').click();
@@ -222,6 +223,7 @@ test('selected 2D element actions are reachable without canvas overlays', async 
     await page.locator('#studio-action-grid [data-command="inspector-toggle"]').click();
   }
   await expect(page.locator('#inspector')).toBeVisible();
+  if (mobile) await page.locator('#inspector .quick-property-expand').click();
   await expect(page.locator('#studio-plan-delete')).toBeVisible();
   await expect(page.locator('#f-clearLength')).toBeVisible();
   await page.locator('#studio-plan-delete').click();
