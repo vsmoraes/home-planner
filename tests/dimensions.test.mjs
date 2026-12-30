@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as M from '../src/domain/model.mjs';
-import {dimensionRange,normalizeSlider,sliderMarkup,dimensionFieldMarkup,bindSliders} from '../src/ui/dimensions.mjs';
+import {dimensionRange,normalizeSlider,sliderMarkup,dimensionFieldMarkup,bindSliders,rangeAtPointer} from '../src/ui/dimensions.mjs';
 test('opening sliders stay within wall and neighbouring openings; arches retain geometry',()=>{
  const l=M.blank().levels[0],w=M.wall({x:0,y:0},{x:6000,y:0},150,2700);l.walls.push(w);
  const o={...M.createOpening(w,'cutout',2500,1000),height:1000,sill:600,shape:'arch'};
@@ -30,7 +30,7 @@ test('slider snapping preserves exact boundaries and supports disabled snapping'
 test('sliders keep canonical geometry in both unit systems and expose correct accessible value',()=>{
  const l=M.blank().levels[0],config={id:'f-width',label:'Width',key:'width',value:914.4,level:l,obj:null,grid:250,snap:true};
  const metric=sliderMarkup({...config,unit:'metric'}),imperial=sliderMarkup({...config,unit:'imperial'});
- assert.match(metric,/aria-valuetext="0.91 m"/);assert.match(imperial,/aria-valuetext="3.00 ft"/);
+ assert.match(metric,/aria-valuetext="0.914 m"/);assert.match(imperial,/aria-valuetext="3.00 ft"/);
  for(const markup of [metric,imperial]){assert.match(markup,/id="f-width-slider"/);assert.match(markup,/data-range-for="f-width"/);assert.match(markup,/value="914.4"/);}
  assert.ok(Math.abs(M.fromDisplay(M.toDisplay(914.4,'imperial'),'imperial')-914.4)<1e-9);
 });
@@ -48,18 +48,18 @@ test('pointer input updates once per frame and one history boundary per gesture'
  class FakeElement {}
  class FakeInput extends FakeElement {hasAttribute(){return false;}}
  globalThis.Element=FakeElement;globalThis.HTMLInputElement=FakeInput;
- const field=Object.assign(new FakeInput(),{value:'',dataset:{},dispatchEvent(){committed.push({value:this.value,canonical:Number(this.dataset.sliderCanonical)});}});
+ const field=Object.assign(new FakeInput(),{value:'',dataset:{canonical:'200'},dispatchEvent(){committed.push({value:this.value,canonical:Number(this.dataset.sliderCanonical)});}});
  const el=Object.assign(new FakeInput(),{value:'200',min:'0',max:'1000',dataset:{rangeFor:'width',quantum:'50',angle:'false'},closest(){return this;}});
  globalThis.document={getElementById:()=>field,addEventListener:(name,fn)=>docListeners.set(name,fn)};
  globalThis.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq;};globalThis.cancelAnimationFrame=id=>frames.delete(id);
  try{
-  bindSliders(root,{begin:()=>starts++,end:()=>ends++,unit:()=>'imperial',render:()=>renders++,commit:(_field,value,canonical)=>{committed.push({value,canonical});return true;}});
-  listeners.get('pointerdown')({target:el,pointerId:1});
-  el.value='382';listeners.get('input')({target:el});el.value='418';listeners.get('input')({target:el});
+  const binding=bindSliders(root,{begin:()=>starts++,end:()=>ends++,unit:()=>'imperial',render:()=>renders++,commit:(_field,value,canonical)=>{committed.push({value,canonical});field.dataset.canonical=String(canonical);el.value=String(canonical);return true;}});
+  binding.start(el,1);
+  binding.update(el,382);binding.update(el,418);
   assert.equal(starts,1);assert.equal(committed.length,0);assert.equal(frames.size,1);
   const fn=[...frames.values()][0];frames.clear();fn();
   assert.equal(committed[0].canonical,400);assert.equal(Number(committed[0].value),M.toDisplay(400,'imperial'));
-  assert.equal(ends,0);el.value='491';listeners.get('input')({target:el});
+  assert.equal(ends,0);binding.update(el,491);
   docListeners.get('pointerup')({pointerId:1});listeners.get('change')({target:el});
   assert.deepEqual(committed.map(x=>x.canonical),[400,500]);assert.equal(starts,1);assert.equal(ends,1);assert.equal(renders,1);assert.equal(frames.size,0);
  }finally{for(const [k,v] of Object.entries(old)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
@@ -74,4 +74,14 @@ test('shared field shows one exact number, unit and optional scrubber',()=>{
  assert.equal([...markup.matchAll(/type="range"/g)].length,1);
  assert.equal([...markup.matchAll(/data-dimension-step=/g)].length,2);
  assert.doesNotMatch(dimensionFieldMarkup({...options,key:'x'}),/type="range"|data-dimension-step=/);
+});
+
+test('pointer track and exact editing use canonical values without display drift',()=>{
+ const range={min:0,max:1000,step:10};
+ assert.equal(rangeAtPointer(8,0,216,range),0);
+ assert.equal(rangeAtPointer(108,0,216,range),500);
+ assert.equal(rangeAtPointer(208,0,216,range),1000);
+ assert.equal(M.editableDistance(1234,'metric'),'1.234');
+ assert.equal(M.parseEditableDistance(1.234,'metric'),1234);
+ assert.equal(M.editableDistance(914.4,'imperial'),'3.00');
 });

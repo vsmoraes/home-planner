@@ -2,7 +2,13 @@ import { COMPACT_LAYOUT_QUERY } from './mobile-layout.mjs';
 import type { SliderBinding } from './dimensions.mjs';
 import { t } from '../i18n/i18n.mjs';
 import { installInspectorEditor } from './inspector-editor.mjs';
-import { attachedPlacement, type Bounds } from './inspector-placement.mjs';
+import {
+  attachedPlacement,
+  anchoredPlacement,
+  normalizedAnchor,
+  type Bounds,
+  type Placement,
+} from './inspector-placement.mjs';
 
 // Presentation only: keep the original inspector subtree, IDs, event handlers,
 // validation, localization and undo transactions. Never duplicate a field.
@@ -16,7 +22,7 @@ type Property = {
   locked: boolean;
   range?: HTMLInputElement;
 };
-type Anchor = { x: 0 | 1; y: 0 | 1 };
+type Anchor = { x: number; y: number };
 const anchorKey = 'home-planner.property-anchor.v1';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const clean = (v: string | null | undefined) => (v ?? '').trim();
@@ -136,7 +142,7 @@ export function defaultQuickProperty(items: Property[]) {
     'group:floor-material',
   ];
   return (
-    preferred.map((key) => items.find((p) => p.key === key)).find(Boolean) ??
+    preferred.map((key) => items.find((p) => p.key === key && !p.locked)).find(Boolean) ??
     items.find((p) => !p.locked) ??
     items[0]
   );
@@ -160,7 +166,7 @@ export function installPropertyPills({
   let anchor: Anchor = { x: 0, y: 1 };
   try {
     const a = JSON.parse(localStorage.getItem(anchorKey) ?? 'null');
-    if ((a?.x === 0 || a?.x === 1) && (a?.y === 0 || a?.y === 1)) anchor = a;
+    if ([a?.x, a?.y].every((v) => typeof v === 'number' && v >= 0 && v <= 1)) anchor = a;
   } catch {}
   const remember = () => {
     try {
@@ -221,7 +227,7 @@ export function installPropertyPills({
     fullClose.append(done);
     const editor = installInspectorEditor(panel, body);
     let manuallyDocked = false,
-      frozen: Bounds | null = null;
+      resting: Placement | null = null;
     let mode: Mode = 'pill',
       items: Property[] = [],
       active: Property | undefined,
@@ -314,15 +320,29 @@ export function installPropertyPills({
     }
     function setMode(next: Mode, focusControl = false) {
       if (mode === next) return;
+      const previous = mode;
+      panel.getAnimations().forEach((animation) => animation.cancel());
       if (mode === 'edit' && body.contains(document.activeElement))
         (document.activeElement as HTMLElement)?.blur();
       if (mode === 'edit' && next !== 'edit') sliders.finish();
-      if (next === 'edit' || next === 'picker') frozen = selectionBounds();
-      else frozen = null;
+      if (mode === 'full') editor.capture();
+      if (next === 'pill' || next === 'full') resting = null;
       mode = next;
       clearMarks();
       sync();
       updateInert();
+      if (
+        !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        (previous === 'full' || next === 'full')
+      ) {
+        panel.animate(
+          [
+            { opacity: 0.85, translate: '0 4px' },
+            { opacity: 1, translate: '0 0' },
+          ],
+          { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' },
+        );
+      }
       if (focusControl) {
         if (next === 'full') focus(fullClose);
         else if (next === 'picker')
@@ -365,42 +385,61 @@ export function installPropertyPills({
         }),
       );
     }
+    function area(): Bounds {
+      const a = app.getBoundingClientRect(),
+        c = workspace.getBoundingClientRect(),
+        canvas = $(id === 'inspector' ? 'plan' : 'three-canvas').getBoundingClientRect();
+      const bounds = canvas.width > 0 && canvas.height > 0 ? canvas : c;
+      const left = Math.max(a.left, c.left, bounds.left) + 8;
+      const top = Math.max(a.top, c.top, bounds.top) + 8;
+      return {
+        left,
+        top,
+        right: Math.max(left + 1, Math.min(a.right, c.right, bounds.right) - 8),
+        bottom: Math.max(top + 50, Math.min(a.bottom, c.bottom, bounds.bottom) - 58),
+      };
+    }
     function place() {
       if (!isOpen() || gesture || scrub) return;
-      const a = app.getBoundingClientRect(),
-        c = workspace.getBoundingClientRect();
+      const a = app.getBoundingClientRect();
       if (mode === 'full') {
-        const top = topbar.getBoundingClientRect().bottom - a.y,
-          bottom = dock.getBoundingClientRect().top || a.bottom;
+        const top = topbar.getBoundingClientRect().bottom - a.y;
         panel.style.setProperty('--quick-top', top + 'px');
-        panel.style.setProperty('--quick-height', Math.max(0, bottom - a.y - top) + 'px');
+        panel.style.setProperty('--quick-height', Math.max(0, a.bottom - a.y - top) + 'px');
         return;
       }
-      const left = Math.max(a.left, c.left) + 8,
-        right = Math.min(a.right, c.right) - 8;
-      const top = Math.max(a.top, c.top) + 8,
-        bottom = Math.max(top + 50, Math.min(a.bottom, c.bottom) - 58);
-      const maxHeight = Math.max(50, bottom - top);
-      panel.style.setProperty('--quick-max-height', maxHeight + 'px');
-      const target = mode === 'pill' ? selectionBounds() : (frozen ?? selectionBounds());
-      // Determine the disclosure direction from the resting pill before measuring
-      // the transient editor, so the chosen anchor does not overlap the control.
-      const resting =
-        target && attachedPlacement(target, { left, top, right, bottom }, panel.offsetWidth, 50);
-      panel.dataset.quickEdge = resting ? resting.edge : anchor.y === 1 ? 'bottom' : 'top';
-      const w = panel.offsetWidth,
-        h = panel.offsetHeight,
-        x = anchor.x ? right - w : left,
-        y = anchor.y ? bottom - h : top;
-      const placed =
-        resting && target ? attachedPlacement(target, { left, top, right, bottom }, w, h) : null;
-      panel.dataset.quickAttached = String(!!placed);
-      if (placed) panel.dataset.quickEdge = placed.edge;
+      const available = area(),
+        { left, top, right, bottom } = available,
+        w = panel.offsetWidth;
+      const target = selectionBounds();
+      const attached = target && attachedPlacement(target, available, w, 50);
+      if (mode === 'pill' || !resting)
+        resting = attached || anchoredPlacement(available, w, 50, anchor);
+      const base = resting;
+      const baseTop = clamp(base.top, top, bottom - 50);
+      let edge = base.edge;
+      const above = baseTop - top + 50,
+        below = bottom - baseTop;
+      if (
+        mode !== 'pill' &&
+        (edge === 'bottom' ? above : below) < 150 &&
+        Math.max(above, below) > Math.min(above, below) + 40
+      )
+        edge = above > below ? 'bottom' : 'top';
+      panel.dataset.quickEdge = edge;
       panel.style.setProperty(
-        '--quick-left',
-        clamp(placed?.left ?? x, left, right - w) - a.x + 'px',
+        '--quick-max-height',
+        Math.max(50, edge === 'bottom' ? above : below) + 'px',
       );
-      panel.style.setProperty('--quick-top', clamp(placed?.top ?? y, top, bottom - h) - a.y + 'px');
+      const h = panel.offsetHeight;
+      panel.dataset.quickAttached = String(!!attached);
+      panel.style.setProperty('--quick-left', clamp(base.left, left, right - w) - a.x + 'px');
+      panel.style.setProperty(
+        '--quick-top',
+        clamp(baseTop - (edge === 'bottom' ? Math.max(0, h - 50) : 0), top, bottom - h) -
+          a.y +
+          'px',
+      );
     }
     function sync() {
       const open = isOpen();
@@ -414,7 +453,7 @@ export function installPropertyPills({
           context = '';
           gesture = null;
           scrub = null;
-          frozen = null;
+          resting = null;
         }
         wasOpen = false;
         header.hidden = true;
@@ -434,7 +473,7 @@ export function installPropertyPills({
       if (nextContext !== context) {
         sliders.finish();
         manuallyDocked = false;
-        frozen = null;
+        resting = null;
         // A drill-down from the dedicated editor (e.g. wall → opening)
         // stays in that editor. Only quick interactions reset to the pill.
         if (mode !== 'full') mode = 'pill';
@@ -523,7 +562,8 @@ export function installPropertyPills({
         return;
       }
       if (!active) setMode('full', true);
-      else if (!active.locked) {
+      else if (active.locked) setMode('full', true);
+      else {
         const toggle = active.node.querySelector<HTMLButtonElement>('[role=switch]');
         if (toggle) {
           toggle.click();
@@ -549,7 +589,7 @@ export function installPropertyPills({
     );
     // Drag from the property name; a click still opens the native-sized picker.
     choose.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || mode === 'full') return;
+      if (e.button !== 0 || mode !== 'pill') return;
       const r = panel.getBoundingClientRect(),
         a = app.getBoundingClientRect();
       gesture = {
@@ -571,28 +611,24 @@ export function installPropertyPills({
       gesture.moved = true;
       panel.classList.add('quick-dragging');
       const a = app.getBoundingClientRect(),
-        c = workspace.getBoundingClientRect(),
+        c = area(),
         r = panel.getBoundingClientRect();
       panel.style.setProperty(
         '--quick-left',
-        clamp(gesture.left + dx, c.left - a.x + 8, c.right - a.x - r.width - 8) + 'px',
+        clamp(gesture.left + dx, c.left - a.x, c.right - a.x - r.width) + 'px',
       );
       panel.style.setProperty(
         '--quick-top',
-        clamp(gesture.top + dy, c.top - a.y + 8, c.bottom - a.y - r.height - 8) + 'px',
+        clamp(gesture.top + dy, c.top - a.y, c.bottom - a.y - r.height) + 'px',
       );
     });
     const stopDrag = (e: PointerEvent) => {
       if (!gesture || gesture.id !== e.pointerId) return;
       if (gesture.moved) {
-        const r = panel.getBoundingClientRect(),
-          c = workspace.getBoundingClientRect();
-        anchor = {
-          x: r.x + r.width / 2 > c.x + c.width / 2 ? 1 : 0,
-          y: r.y + r.height / 2 > c.y + c.height / 2 ? 1 : 0,
-        };
+        const r = panel.getBoundingClientRect();
+        anchor = normalizedAnchor(area(), r.width, 50, r.left, r.top);
         manuallyDocked = true;
-        frozen = null;
+        resting = null;
         remember();
         noChoose = true;
       }
@@ -612,7 +648,7 @@ export function installPropertyPills({
         anchor.x = e.key === 'ArrowRight' ? 1 : 0;
       else anchor.y = e.key === 'ArrowDown' ? 1 : 0;
       manuallyDocked = true;
-      frozen = null;
+      resting = null;
       remember();
       place();
     });
@@ -645,7 +681,8 @@ export function installPropertyPills({
       if (!scrub || scrub.id !== e.pointerId) return;
       if (scrub.moved) {
         noValue = true;
-        sliders.finish();
+        if (e.type === 'pointercancel') sliders.cancel();
+        else sliders.finish();
       }
       scrub = null;
       place();
@@ -741,6 +778,8 @@ export function installPropertyPills({
     const full = controllers.some((c) => c.full());
     workspace.inert = full;
     bar.inert = full;
+    dock.inert = full;
+    app.classList.toggle('properties-full', full);
   }
   function layout() {
     for (const c of controllers) {
@@ -793,6 +832,12 @@ export function installPropertyPills({
         e.target instanceof HTMLInputElement &&
         e.target.hasAttribute('data-dimension') &&
         e.target.dataset.display !== e.target.value
+      )
+        return;
+      if (
+        e.target instanceof HTMLInputElement &&
+        e.target.matches('[data-range-for]') &&
+        (planSliders.editing() || designSliders.editing())
       )
         return;
       if (controllers.some((c) => c.escape())) {

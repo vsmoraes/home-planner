@@ -41,7 +41,7 @@ for (const { width, height, layout } of viewports) {
       await inspector.locator('.quick-property-value').click();
       await expect(page.locator('#f-grid')).toBeVisible();
       await expect(page.locator('#f-grid-slider')).toBeVisible();
-      expect((await inspector.boundingBox())!.height).toBeLessThanOrEqual(110);
+      expect((await inspector.boundingBox())!.height).toBeLessThanOrEqual(150);
       expect(await page.locator('#plan').boundingBox()).toEqual(baseline);
       await inspector.locator('.quick-property-expand').click();
       await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
@@ -62,24 +62,19 @@ for (const { width, height, layout } of viewports) {
     expect(await body.evaluate((el) => el.scrollWidth <= el.clientWidth + 1)).toBe(true);
     if (compact) {
       const dock = page.locator('#mobile-dock');
-      const bounds = (await dock.boundingBox())!;
-      expect(bounds.y + bounds.height).toBeLessThanOrEqual(height + 1);
-      for (const selector of [
-        '[data-tool=select]',
-        '[data-tool=wall]',
-        '[data-tool=door]',
-        '[data-tool=measure]',
-        '#more-tools',
-      ]) {
-        const box = (await dock.locator(selector).boundingBox())!;
-        expect(box.x).toBeGreaterThanOrEqual(bounds.x - 1);
-        expect(box.x + box.width).toBeLessThanOrEqual(bounds.x + bounds.width + 1);
-      }
+      await expect(dock).toBeHidden();
+      expect((await body.boundingBox())!.height).toBeGreaterThan(150);
+      expect(
+        await inspector
+          .locator('.editor-tabs button')
+          .evaluateAll((buttons) => buttons.every((b) => b.scrollWidth <= b.clientWidth + 1)),
+      ).toBe(true);
     }
     if (compact) {
       await inspector.locator('#close-inspector').click();
       await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
       await expect(body).toBeHidden();
+      await expect(page.locator('#mobile-dock')).toBeVisible();
       await inspector.locator('.quick-property-close').click();
       await expect(inspector).toBeHidden();
       expect(await page.locator('#plan').boundingBox()).toEqual(baseline);
@@ -258,8 +253,13 @@ test('mobile pill changes properties, scrubs one undo step and remembers its anc
   await page.mouse.move(drag.x + drag.width / 2, drag.y + drag.height / 2);
   await page.mouse.down();
   await page.mouse.move(drag.x + drag.width / 2 + 180, 90, { steps: 10 });
+  const beforeRelease = (await panel.boundingBox())!;
   await page.mouse.up();
   await expect(panel).toHaveAttribute('data-quick-edge', 'top');
+  const afterRelease = (await panel.boundingBox())!;
+  expect(
+    Math.hypot(afterRelease.x - beforeRelease.x, afterRelease.y - beforeRelease.y),
+  ).toBeLessThan(20);
   const top = (await panel.boundingBox())!;
   expect(top.x).toBeGreaterThan(80);
   expect(top.y).toBeLessThan(150);
@@ -267,6 +267,52 @@ test('mobile pill changes properties, scrubs one undo step and remembers its anc
   await expect(page.locator('#app')).toHaveAttribute('data-layout', 'compact-side');
   await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
   const rotated = (await panel.boundingBox())!;
-  expect(rotated.x).toBeGreaterThan(500);
+  expect(rotated.x).toBeGreaterThan(200);
   expect(rotated.y).toBeLessThan(150);
+});
+
+test('mobile full editor remembers its section after Done and reopens without the dock', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.locator('#mobile-menu').click();
+  await page.locator('#project-settings').click();
+  const panel = page.locator('#inspector');
+  await panel.locator('.quick-property-expand').click();
+  const other = panel.locator('.editor-tabs button[data-editor-tab="defaults"]');
+  await other.click();
+  await expect(other).toHaveAttribute('aria-selected', 'true');
+  await panel.locator('#close-inspector').click();
+  await panel.locator('.quick-property-expand').click();
+  await expect(other).toHaveAttribute('aria-selected', 'true');
+  await expect(page.locator('#mobile-dock')).toBeHidden();
+});
+
+test('landscape geometry stays reachable and undo preserves a selected wall', async ({ page }) => {
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const id = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)!).levels[0].walls[0].id,
+    projectKey,
+  );
+  const wall = page.locator('#plan [data-id="' + id + '"]').first();
+  const box = (await wall.boundingBox())!;
+  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+  const panel = page.locator('#inspector');
+  await panel.locator('.quick-property-expand').click();
+  await panel.locator('[data-editor-tab=size]').click();
+  const body = panel.locator('.properties');
+  expect((await body.boundingBox())!.height).toBeGreaterThan(150);
+  const field = page.locator('#f-height');
+  const initial = await field.inputValue();
+  const button = field.locator('xpath=../..').locator('[data-dimension-step="1"]');
+  await button.click();
+  await expect(field).not.toHaveValue(initial);
+  await page.locator('#undo').click();
+  await expect(field).toHaveValue(initial);
+  await expect(panel).toHaveAttribute('data-quick-mode', 'full');
+  await expect(panel.locator('[data-editor-tab=size]')).toHaveAttribute('aria-selected', 'true');
+  await expect(wall).toHaveAttribute('data-selected', 'true');
 });

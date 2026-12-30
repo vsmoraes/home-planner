@@ -55,6 +55,15 @@ export const toDisplay = (mm: number, u: string) => mm / (u === 'imperial' ? MM_
 export const fromDisplay = (n: unknown, u: string) =>
   Number(n) * (u === 'imperial' ? MM_PER_FT : 1000);
 export const inputValue = (mm: number, u: string) => Number(toDisplay(mm, u).toFixed(2));
+/** Exact editing displays preserve millimetre precision without adding zeros to
+ * common dimensions. Plan annotations remain deliberately compact. */
+export function editableDistance(mm: number, unit: string) {
+  const decimals = unit === 'imperial' ? 4 : 3;
+  const [whole, fraction = ''] = toDisplay(mm, unit).toFixed(decimals).split('.');
+  return whole + '.' + fraction.replace(/0+$/, '').padEnd(2, '0');
+}
+export const parseEditableDistance = (raw: number, unit: string) =>
+  Number(fromDisplay(raw, unit).toFixed(6));
 export function formatDistance(mm: number, u: string) {
   if (u === 'imperial') {
     const sign = mm < 0 ? '−' : '',

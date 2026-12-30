@@ -58,3 +58,35 @@ export function attachedPlacement(
   };
   return candidates.map(score).sort((a, b) => a.cost - b.cost)[0];
 }
+
+/** Store the resting position in available canvas coordinates rather than
+ * snapping to a faraway corner. Near-edge drops still align cleanly. */
+export function normalizedAnchor(
+  area: Bounds,
+  width: number,
+  height: number,
+  left: number,
+  top: number,
+) {
+  const ratio = (pos: number, start: number, span: number) => {
+    if (span <= 0 || pos - start <= 12) return 0;
+    if (start + span - pos <= 12) return 1;
+    return clamp((pos - start) / span, 0, 1);
+  };
+  return {
+    x: ratio(left, area.left, area.right - area.left - width),
+    y: ratio(top, area.top, area.bottom - area.top - height),
+  };
+}
+export function anchoredPlacement(
+  area: Bounds,
+  width: number,
+  height: number,
+  anchor: { x: number; y: number },
+): Placement {
+  return {
+    left: area.left + clamp(anchor.x, 0, 1) * Math.max(0, area.right - area.left - width),
+    top: area.top + clamp(anchor.y, 0, 1) * Math.max(0, area.bottom - area.top - height),
+    edge: anchor.y > 0.5 ? 'bottom' : 'top',
+  };
+}

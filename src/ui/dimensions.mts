@@ -22,6 +22,7 @@ interface MarkupOptions extends SliderOptions {
 interface BindingOptions {
   begin: () => void;
   end: () => void;
+  cancel?: () => void;
   unit: () => Unit;
   render: () => void;
   commit: (field: HTMLInputElement, raw: string, canonical?: number) => boolean | void;
@@ -172,7 +173,7 @@ export function sliderMarkup({
   angle = false,
 }: MarkupOptions) {
   const { min, max, step } = dimensionRange(key, value, level, obj, { grid, snap, angle, unit });
-  const display = angle ? value : M.inputValue(value, unit).toFixed(2),
+  const display = angle ? value : M.editableDistance(value, unit),
     suffix = angle ? '°' : M.unitName(unit);
   return (
     '<input class="dimension-slider" type="range" id="' +
@@ -240,12 +241,20 @@ function sync(a: ChildNode, b: ChildNode) {
         'data-quick-path',
         'data-editor-group',
         'data-editor-visible',
+        'aria-invalid',
       ].includes(attr.name) &&
       !(a instanceof HTMLDetailsElement && attr.name === 'open')
     )
       a.removeAttribute(attr.name);
-  for (const attr of [...b.attributes])
+  for (const attr of [...b.attributes]) {
+    if (
+      attr.name === 'hidden' &&
+      a.matches('.dimension-error') &&
+      a.closest('.dimension-field')?.querySelector('[aria-invalid=true]')
+    )
+      continue;
     if (a.getAttribute(attr.name) !== attr.value) a.setAttribute(attr.name, attr.value);
+  }
   syncChildren(a, b);
   if (
     (a instanceof HTMLInputElement || a instanceof HTMLSelectElement) &&
@@ -269,17 +278,28 @@ export function patchProperties(root: Element, html: string) {
   tmp.innerHTML = html;
   syncChildren(root, tmp);
 }
-/** Live slider transactions: at most one model update per animation frame; one
- * committed history action per pointer gesture or keyboard adjustment. */
+/**
+ * Slider positions are interpreted in canonical units. The native range
+ * remains the keyboard and accessibility control, but pointer gestures use
+ * one explicitly owned capture/transaction across browser event orders.
+ */
+export function rangeAtPointer(x: number, left: number, width: number, range: SliderRange) {
+  const inset = Math.min(8, width / 4);
+  const fraction = M.clamp((x - left - inset) / Math.max(1, width - inset * 2), 0, 1);
+  return normalizeSlider(range.min + fraction * (range.max - range.min), range);
+}
 export function bindSliders(
   root: HTMLElement,
-  { begin, end, unit, render, commit }: BindingOptions,
+  { begin, end, cancel, unit, render, commit }: BindingOptions,
 ) {
   let active: HTMLInputElement | null = null,
     activeField: HTMLInputElement | null = null,
+    activeContext = '',
     pending: number | null = null,
     frame = 0,
-    pointer: number | null = null;
+    pointer: number | null = null,
+    nativePointer = false,
+    frozenRange: SliderRange | null = null;
   const target = (e: Event) =>
     e.target instanceof Element
       ? e.target.closest<HTMLInputElement>('input[data-range-for]')
@@ -297,20 +317,23 @@ export function bindSliders(
     max: Number(el.max),
     step: Number(el.dataset.quantum),
   });
-  const start = (el: HTMLInputElement, pid: number | null = null) => {
+  const context = () => root.dataset?.editContext ?? '';
+  const start = (el: HTMLInputElement, pid: number | null = null, owned = false) => {
     if (active === el) return;
     finish();
     activeField = fieldFor(el);
-    if (!activeField) return;
+    if (!activeField || el.disabled) return;
     active = el;
     activeRange = el;
+    activeContext = context();
     pointer = pid;
+    nativePointer = owned;
+    frozenRange = rangeOf(el);
     begin();
   };
   function applyCanonical(field: HTMLInputElement, el: HTMLInputElement, n: number) {
     drafts.delete(field);
     const v = el.dataset.angle === 'true' ? n : M.toDisplay(n, unit());
-    // Direct typed command, never mutate an input to simulate a user change event.
     return commit(field, String(v), n);
   }
   function flush() {
@@ -322,25 +345,54 @@ export function bindSliders(
     const el = active,
       raw = pending;
     pending = null;
-    // A changed selection replaces the old inputs. Never edit the new selection.
-    if (!root.contains(activeField) || fieldFor(el) !== activeField) return;
-    applyCanonical(activeField, el, normalizeSlider(raw, rangeOf(el)));
+    // Never let a delayed update edit a newly selected object, even if its
+    // inspector uses the very same field ID.
+    if (context() !== activeContext || !root.contains(activeField) || fieldFor(el) !== activeField)
+      return;
+    const value = normalizeSlider(raw, frozenRange ?? rangeOf(el));
+    if (Number(activeField.dataset.canonical) !== value) {
+      applyCanonical(activeField, el, value);
+    }
   }
-  function finish() {
+  function finish(rollback = false) {
     if (!active) return;
-    flush();
+    const el = active,
+      pid = pointer,
+      owned = nativePointer;
+    if (rollback && cancel) {
+      if (frame) cancelAnimationFrame(frame);
+      pending = null;
+      frame = 0;
+    } else flush();
     activeRange = null;
     active = null;
     activeField = null;
     pointer = null;
-    end();
+    nativePointer = false;
+    frozenRange = null;
+    if (owned && pid !== null && el.hasPointerCapture?.(pid)) el.releasePointerCapture(pid);
+    if (rollback && cancel) cancel();
+    else end();
     render();
   }
   function queue(el: HTMLInputElement, raw = Number(el.value)) {
     start(el);
-    if (active !== el) return;
+    if (active !== el || !Number.isFinite(raw)) return;
     pending = raw;
     if (!frame) frame = requestAnimationFrame(flush);
+  }
+  function position(e: PointerEvent) {
+    if (!nativePointer || !active || pointer !== e.pointerId || !frozenRange) return;
+    const rect = active.getBoundingClientRect();
+    const value = rangeAtPointer(e.clientX, rect.left, rect.width, frozenRange);
+    active.value = String(value);
+    active.style.setProperty(
+      '--range-progress',
+      (frozenRange.max === frozenRange.min
+        ? 0
+        : (100 * (value - frozenRange.min)) / (frozenRange.max - frozenRange.min)) + '%',
+    );
+    queue(active, value);
   }
   function invalid(field: HTMLInputElement, value: boolean) {
     if (value) field.setAttribute('aria-invalid', 'true');
@@ -350,12 +402,23 @@ export function bindSliders(
   }
   root.addEventListener('pointerdown', (e) => {
     const el = target(e);
-    if (el) start(el, e.pointerId);
+    if (!el || el.disabled || e.button !== 0) return;
+    // Owning this gesture avoids browser-dependent native input/change events
+    // arriving before or after pointerup and splitting the undo transaction.
+    e.preventDefault();
+    el.focus({ preventScroll: true });
+    start(el, e.pointerId, true);
+    el.setPointerCapture?.(e.pointerId);
+    position(e);
+  });
+  document.addEventListener('pointermove', (e) => {
+    if (nativePointer && pointer === e.pointerId) position(e);
   });
   root.addEventListener('input', (e) => {
     const el = target(e);
-    if (el) queue(el);
-    else {
+    if (el) {
+      if (!nativePointer) queue(el);
+    } else {
       const field = numeric(e);
       if (field) {
         drafts.add(field);
@@ -365,9 +428,18 @@ export function bindSliders(
   });
   root.addEventListener('change', (e) => {
     const el = target(e);
-    if (el && pointer === null && active === el) {
-      pending = Number(el.value);
-      finish();
+    if (el) {
+      if (nativePointer) return;
+      const field = fieldFor(el);
+      if (
+        pointer === null &&
+        field &&
+        (active === el || Number(field.dataset.canonical) !== Number(el.value))
+      ) {
+        queue(el);
+        finish();
+      }
+      return;
     }
     const field = numeric(e);
     if (!field) return;
@@ -379,6 +451,8 @@ export function bindSliders(
       invalid(field, true);
       return;
     }
+    // A native change event may follow blur of a cancelled or unchanged draft.
+    if (raw === field.dataset.display) return;
     begin();
     const result = commit(field, raw);
     end();
@@ -386,7 +460,7 @@ export function bindSliders(
     if (result === false && root.contains(field)) {
       restoreDraft(field);
       invalid(field, true);
-    }
+    } else if (root.contains(field)) invalid(field, false);
   });
   root.addEventListener('click', (e) => {
     const button =
@@ -411,10 +485,17 @@ export function bindSliders(
     end();
     render();
   });
-  for (const name of ['pointerup', 'pointercancel'] as const)
-    document.addEventListener(name, (e) => {
-      if (active && pointer === e.pointerId) finish();
-    });
+  document.addEventListener('pointerup', (e) => {
+    if (!active || pointer !== e.pointerId) return;
+    if (nativePointer) position(e);
+    finish();
+  });
+  document.addEventListener('pointercancel', (e) => {
+    if (active && pointer === e.pointerId) finish(true);
+  });
+  root.addEventListener('lostpointercapture', (e) => {
+    if (nativePointer && active && pointer === e.pointerId) finish(true);
+  });
   root.addEventListener('keydown', (e) => {
     const field = numeric(e);
     if (field && e.key === 'Enter') {
@@ -431,8 +512,14 @@ export function bindSliders(
       return;
     }
     const el = target(e);
+    if (!el) return;
+    if (e.key === 'Escape' && active === el) {
+      e.preventDefault();
+      e.stopPropagation();
+      finish(true);
+      return;
+    }
     if (
-      !el ||
       ![
         'ArrowLeft',
         'ArrowRight',
@@ -462,13 +549,12 @@ export function bindSliders(
     if (active === target(e) && pointer === null) finish();
   });
   root.addEventListener('focusout', (e) => {
-    if (active === target(e)) finish();
+    if (active === target(e) && pointer === null) finish();
     const field = numeric(e);
     if (field) drafts.delete(field);
   });
-  if (typeof window !== 'undefined') window.addEventListener('blur', finish);
-  // The pill scrubs the very same native range and transaction boundary. Its
-  // pointer target is different, but no additional model value is maintained.
+  root.addEventListener('planner:finish-edit', () => finish());
+  if (typeof window !== 'undefined') window.addEventListener('blur', () => finish());
   return {
     start: (el: HTMLInputElement, pid: number) => {
       if (!el.disabled) start(el, pid);
@@ -476,7 +562,9 @@ export function bindSliders(
     update: (el: HTMLInputElement, raw: number) => {
       if (active === el) queue(el, raw);
     },
-    finish,
+    finish: () => finish(),
+    cancel: () => finish(true),
+    editing: () => active !== null,
   };
 }
 export type SliderBinding = ReturnType<typeof bindSliders>;
@@ -548,7 +636,9 @@ export function dimensionFieldMarkup(options: DimensionFieldOptions) {
         options.value +
         '" data-display="' +
         esc(display) +
-        '" step="' +
+        '" aria-describedby="' +
+        esc(id) +
+        '-error" step="' +
         esc(inputStep) +
         '" inputmode="decimal" aria-label="' +
         esc(labelText) +
@@ -565,7 +655,9 @@ export function dimensionFieldMarkup(options: DimensionFieldOptions) {
     '</div>' +
     slider +
     (numeric
-      ? '<small class="dimension-error" role="status" hidden>Enter a valid dimension.</small>'
+      ? '<small id="' +
+        esc(id) +
+        '-error" class="dimension-error" role="status" hidden>Enter a valid dimension.</small>'
       : '') +
     '</div>'
   );

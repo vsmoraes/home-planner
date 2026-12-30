@@ -1,6 +1,6 @@
 import { originalText, t } from '../i18n/i18n.mjs';
 import type { PlanElement, Room, Unit } from '../domain/domain-types';
-import { formatDistance, formatArea, distance } from '../domain/model.mjs';
+import { editableDistance, unitName, formatArea, distance } from '../domain/model.mjs';
 import { furnitureParts, getProduct } from '../domain/furniture.mjs';
 
 // The editor is a presentation of the original controls, not another form.
@@ -158,7 +158,8 @@ const escape = (v: unknown) =>
     (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]!,
   );
 function diagram(p: Preview, tab: Tab) {
-  const num = (v: number | undefined) => (v === undefined ? '' : escape(formatDistance(v, p.unit)));
+  const num = (v: number | undefined) =>
+    v === undefined ? '' : escape(editableDistance(v, p.unit) + ' ' + unitName(p.unit));
   const rect = (x: number, y: number, w: number, h: number, fill = 'var(--pale)', r = 3) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="var(--accent)" stroke-width="1.3"/>`;
   const line = (x1: number, y1: number, x2: number, y2: number, stroke = 'var(--accent)') =>
@@ -190,14 +191,16 @@ function diagram(p: Preview, tab: Tab) {
       txt(156, 78, num(p.y), 'start') +
       (p.angle !== undefined ? txt(205, 23, `${Number(p.angle.toFixed(1))}°`) : '');
   } else if (p.kind === 'wall') {
-    const w = Math.min(210, Math.max(70, ((p.w ?? 1) / Math.max(p.w ?? 1, p.h ?? 1)) * 210)),
-      h = Math.min(65, Math.max(12, ((p.h ?? 1) / Math.max(p.w ?? 1, p.h ?? 1)) * 65));
+    const scale = Math.min(210 / Math.max(1, p.w ?? 1), 65 / Math.max(1, p.h ?? 1)),
+      w = Math.max(4, (p.w ?? 1) * scale),
+      h = Math.max(4, (p.h ?? 1) * scale);
     const x = (300 - w) / 2,
       y = 15 + (65 - h) / 2;
     content =
       rect(x, y, w, h, safeColor) +
       hdim(x, y + h + 12, w, num(p.w)) +
-      vdim(x + w + 12, y, h, num(p.h));
+      vdim(x + w + 12, y, h, num(p.h)) +
+      txt(150, 114, escape(t('Thickness')) + ' · ' + num(p.d));
   } else if (p.kind === 'door' || p.kind === 'window' || p.kind === 'cutout') {
     if (tab === 'swing' && p.kind === 'door') {
       const left = p.hinge !== 'end',
@@ -303,12 +306,24 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
     groupList: Tab[] = [];
   let sections: HTMLElement[] = [];
   let wasEnabled = false;
+  let previousPreferred = '';
+  const memory = new Map<string, { tab: Tab; scrolls: Map<Tab, number>; preferred: string }>();
+  let scrolls = new Map<Tab, number>();
+  const capture = () => {
+    if (!wasEnabled || !context || !body.getClientRects().length) return;
+    scrolls.set(tab, body.scrollTop);
+    memory.set(context, { tab, scrolls, preferred: previousPreferred });
+    if (memory.size > 40) memory.delete(memory.keys().next().value!);
+  };
+  body.id ||= panel.id + '-property-body';
+  body.setAttribute('role', 'tabpanel');
   const apply = () => {
     for (const n of sections) n.dataset.editorVisible = String(n.dataset.editorGroup === tab);
     nav.querySelectorAll<HTMLButtonElement>('button').forEach((b) => {
       const on = b.dataset.editorTab === tab;
       b.setAttribute('aria-selected', String(on));
       b.tabIndex = on ? 0 : -1;
+      if (on) body.setAttribute('aria-labelledby', b.id);
     });
     const key =
       (panel.dataset.editorPreview ?? '') + '|' + tab + '|' + document.documentElement.lang;
@@ -330,10 +345,12 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
   function choose(next: Tab, focus = false) {
     if (!groupList.includes(next)) return;
     if (tab !== next) {
-      (document.activeElement as HTMLElement)?.blur();
+      capture();
+      if (body.contains(document.activeElement)) (document.activeElement as HTMLElement)?.blur();
       tab = next;
-      body.scrollTop = 0;
       apply();
+      body.scrollTop = scrolls.get(tab) ?? 0;
+      capture();
     }
     if (focus)
       nav.querySelector<HTMLButtonElement>('[aria-selected=true]')?.focus({ preventScroll: true });
@@ -356,6 +373,7 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
   });
   function sync(enabled: boolean, ctx: string, preferred?: HTMLElement) {
     if (!enabled) {
+      if (wasEnabled) capture();
       wasEnabled = false;
       previewKey = '';
       panel.removeAttribute('data-editor-active');
@@ -373,7 +391,10 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
     const fresh = next !== context;
     if (fresh) {
       context = next;
-      tab = 'size';
+      const saved = memory.get(next);
+      tab = saved?.tab ?? 'size';
+      scrolls = saved?.scrolls ?? new Map();
+      previousPreferred = saved?.preferred ?? '';
       previewKey = '';
     }
     sections = [
@@ -404,13 +425,18 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
     }
     actions.hidden = !actions.childElementCount;
     groupList = order.filter((g) => tabs.has(g));
-    if (fresh || entering || !groupList.includes(tab)) {
-      const preferredGroup = preferred?.closest<HTMLElement>('[data-editor-group]')?.dataset
-        .editorGroup as Tab | undefined;
+    const preferredGroup = preferred?.closest<HTMLElement>('[data-editor-group]')?.dataset
+      .editorGroup as Tab | undefined;
+    const preferredKey = preferred?.querySelector('[id]')?.id ?? preferredGroup ?? '';
+    if (
+      !groupList.includes(tab) ||
+      ((fresh || entering) && preferredGroup && preferredKey !== previousPreferred)
+    ) {
       tab =
         (preferredGroup && groupList.includes(preferredGroup) ? preferredGroup : groupList[0]) ??
         'general';
     }
+    previousPreferred = preferredKey;
     const displayLabel = (g: Tab) =>
       t(
         g === 'size' && kind === 'wall'
@@ -428,6 +454,8 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
           b.type = 'button';
           b.dataset.editorTab = g;
           b.setAttribute('role', 'tab');
+          b.id = panel.id + '-tab-' + g;
+          b.setAttribute('aria-controls', body.id);
           b.textContent = displayLabel(g);
           b.onclick = () => choose(g);
           return b;
@@ -437,6 +465,7 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
     nav.style.setProperty('--editor-tab-count', String(Math.min(groupList.length, 4)));
     nav.hidden = groupList.length <= 1;
     apply();
+    if (fresh || entering) body.scrollTop = scrolls.get(tab) ?? 0;
   }
-  return { sync, choose, actions, additional };
+  return { sync, choose, capture, actions, additional };
 }

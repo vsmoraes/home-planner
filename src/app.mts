@@ -368,6 +368,9 @@ function viewButtons() {
 }
 async function setView(mode: unknown) {
   if (mode !== '2d' && mode !== '3d') return;
+  if (mode !== viewMode)
+    for (const root of ['#properties', '#design-properties'])
+      $(root).dispatchEvent(new Event('planner:finish-edit'));
   if (mode === '2d') {
     viewer?.stopWalk();
     setImmersive(false);
@@ -687,6 +690,13 @@ function endSlider() {
   )
     remember({ project: before, ui });
 }
+function cancelSlider() {
+  if (!sliderGesture) return;
+  const { before, ui } = sliderGesture;
+  sliderGesture = null;
+  project = before;
+  ({ defaultOpening, defaultColumn, wallDraw, draft } = ui);
+}
 function restoreHistory(entry: HistoryEntry) {
   if ('project' in entry) {
     project = entry.project;
@@ -713,25 +723,36 @@ function mutate(fn: () => unknown) {
   renderAll();
   return true;
 }
+function preserveHistorySelection(previousProject: string) {
+  if (previousProject !== project.id || (selected && !current())) {
+    if (selected) panel2D(false);
+    selected = null;
+    if (previousProject !== project.id) design.reset();
+  }
+}
 function undo() {
+  planSliders.finish();
+  designSliders.finish();
   if (!undoStack.length) return;
   const entry = undoStack.pop();
   if (!entry) return;
+  const previousProject = project.id;
   redoStack.push(historyNow(entry));
   restoreHistory(entry);
-  if (selected) panel2D(false);
-  selected = null;
+  preserveHistorySelection(previousProject);
   save();
   renderAll();
 }
 function redo() {
+  planSliders.finish();
+  designSliders.finish();
   if (!redoStack.length) return;
   const entry = redoStack.pop();
   if (!entry) return;
+  const previousProject = project.id;
   undoStack.push(historyNow(entry));
   restoreHistory(entry);
-  if (selected) panel2D(false);
-  selected = null;
+  preserveHistorySelection(previousProject);
   save();
   renderAll();
 }
@@ -928,6 +949,7 @@ function addOpening(p: Point) {
 }
 function setTool(t: unknown) {
   if (!isTool(t)) return;
+  $('#properties').dispatchEvent(new Event('planner:finish-edit'));
   $('.tools-panel').classList.remove('more-open');
   $('#more-tools').setAttribute(
     'aria-expanded',
@@ -944,6 +966,7 @@ function setTool(t: unknown) {
   renderAll();
 }
 function select(id: string | null) {
+  if (selected !== id) planSliders.finish();
   if (selected !== id || !id || !$('#inspector').classList.contains('open')) panel2D(!!id);
   selected = id;
   renderAll();
@@ -1413,7 +1436,12 @@ function planMarkup({
     for (const room of rooms) {
       for (const seg of room.segments) {
         covered.add(seg.wallId);
-        if (seg.length < 50 || seg.length * camera.s < 38) continue;
+        const width = M.formatDistance(seg.length, project.unit).length * sz * camera.s * 0.48 + 10;
+        if (
+          seg.length < 50 ||
+          seg.length * camera.s < (exporting || selected === seg.wallId ? 38 : Math.max(38, width))
+        )
+          continue;
         s +=
           '<g data-room-dimension="' +
           safe(room.id) +
@@ -1442,7 +1470,12 @@ function planMarkup({
     for (const w of l.walls) {
       if (covered.has(w.id)) continue;
       const span = clearWallSpan(w, l.walls);
-      if (span.length < 50 || span.length * camera.s < 38) continue;
+      const width = M.formatDistance(span.length, project.unit).length * sz * camera.s * 0.5 + 10;
+      if (
+        span.length < 50 ||
+        span.length * camera.s < (exporting || selected === w.id ? 38 : Math.max(38, width))
+      )
+        continue;
       const center = M.bounds(l, { includeFurniture: false }),
         a = M.angle(w),
         mid = M.at(w, M.length(w) / 2),
@@ -1771,10 +1804,10 @@ const dimField = (key: string, label: string, val: number) =>
   field(
     key,
     label,
-    M.inputValue(val, project.unit).toFixed(2),
+    M.editableDistance(val, project.unit),
     M.unitName(project.unit),
     'number',
-    '0.01',
+    'any',
     val,
   );
 const row = (...fields: string[]) => '<div class="field-row">' + fields.join('') + '</div>';
@@ -1879,7 +1912,7 @@ function generalProperties(prefix = '', includeDefaults = true) {
 }
 function updateProjectField(key: string, raw: string, canonical?: number) {
   if (!isProjectNumber(key)) return false;
-  const val = canonical ?? M.fromDisplay(Number(Number(raw).toFixed(2)), project.unit);
+  const val = canonical ?? M.parseEditableDistance(Number(raw), project.unit);
   if (!String(raw).trim() || !Number.isFinite(val) || val <= 0) {
     if (!sliderGesture) toast('Dimension must be positive.');
     renderAll();
@@ -2121,7 +2154,8 @@ function renderInspector() {
   $('#studio-plan-subtitle').textContent = obj ? 'Selected element' : '';
   $('#project-properties').hidden = title === 'Project properties';
   $('#inspector .measurement-settings').hidden = title !== 'Project properties';
-  const key = obj ? obj.id : tool;
+  const key = project.id + '|' + level().id + '|' + (obj?.id ?? tool);
+  prop.dataset.editContext = key;
   if (key === inspectorKey) patchProperties(prop, html);
   else {
     prop.innerHTML = html;
@@ -2164,8 +2198,7 @@ function updateField(key: string, raw: string, canonical?: number) {
     'columnWidth',
     'columnDepth',
   ];
-  if (distances.includes(key))
-    val = canonical ?? M.fromDisplay(Number(Number(raw).toFixed(2)), unit);
+  if (distances.includes(key)) val = canonical ?? M.parseEditableDistance(Number(raw), unit);
   if (key !== 'name' && key !== 'hinge' && (!Number.isFinite(val) || String(raw).trim() === '')) {
     if (!sliderGesture) toast('Enter a valid number.');
     renderInspector();
@@ -2537,6 +2570,7 @@ $$('[data-unit]').forEach(
 const sliderOptions = {
   begin: beginSlider,
   end: endSlider,
+  cancel: cancelSlider,
   unit: () => project.unit,
   render: renderAll,
 };

@@ -175,7 +175,7 @@ export function createDesign({
       angle,
       suffix: angle ? '°' : M.unitName(unit()),
       type,
-      inputStep: '0.01',
+      inputStep: 'any',
     });
   };
   const sel = (id: string, label: string, value: unknown, options: string[][]) =>
@@ -202,14 +202,14 @@ export function createDesign({
   const btn = (id: string, label: string, cls = 'primary') =>
     '<button id="' + id + '" class="button full ' + cls + '">' + label + '</button>';
   const dim = (id: string, label: string, v: number) =>
-    field(id, label, M.inputValue(v, unit()).toFixed(2), 'number', v);
+    field(id, label, M.editableDistance(v, unit()), 'number', v);
   const number = (raw: string) => {
     if (!raw.trim() || !Number.isFinite(Number(raw)))
       throw Error('Enter valid numbers for all dimensions.');
     return Number(raw);
   };
   const getDim = (raw: string, canonical?: number) =>
-    canonical ?? M.fromDisplay(Number(number(raw).toFixed(2)), unit());
+    canonical ?? M.parseEditableDistance(number(raw), unit());
   let roomCacheKey = '',
     roomCache: Room[] = [];
   const rooms = () => {
@@ -251,7 +251,9 @@ export function createDesign({
             '"></button>',
         )
         .join('') +
-      '</div>'
+      '</div><p class="swatch-selection">' +
+      esc(items.find(([k]) => k === current)?.[1] ?? current) +
+      '</p>'
     );
   }
   function colors(id: string, color: string) {
@@ -279,7 +281,9 @@ export function createDesign({
       id +
       '" aria-label="Custom color" type="color" value="' +
       esc(color) +
-      '"><span>+</span></label></div>'
+      '"><span>+</span></label></div><p class="swatch-selection">' +
+      esc(color.toUpperCase()) +
+      '</p>'
     );
   }
   function open() {
@@ -318,6 +322,7 @@ export function createDesign({
   $('#catalog-expand').onclick = () =>
     setCatalogSheet(catalogPanel.classList.contains('expanded') ? 'compact' : 'expanded');
   function close() {
+    props.dispatchEvent(new Event('planner:finish-edit'));
     cancelDismiss(panel);
     cancelDismiss(catalogPanel);
     catalogOpen = false;
@@ -349,6 +354,7 @@ export function createDesign({
     clearSelection();
   }
   function select(kind: SelectionKind, id: string, side: WallSide = 'left', keepPanel = false) {
+    props.dispatchEvent(new Event('planner:finish-edit'));
     if (!id) {
       clearSelection();
       return;
@@ -369,7 +375,9 @@ export function createDesign({
     render();
   }
   function selectObjects(list: string[], primary = list.at(-1), keepTools = false) {
+    props.dispatchEvent(new Event('planner:finish-edit'));
     if (!list.length) {
+      close();
       selection = null;
       transformMode = 'move';
       render();
@@ -727,7 +735,9 @@ export function createDesign({
             '"></button>',
         )
         .join('') +
-      '</div>';
+      '</div><p class="swatch-selection">' +
+      esc(F.FURNITURE_MATERIALS[o.material]) +
+      '</p>';
     return (
       '<div class="studio-object-fields" data-studio-section="transform">' +
       section(
@@ -1023,7 +1033,8 @@ export function createDesign({
         ? 'Selected element'
         : '';
     $('#design-tabs').hidden = !product;
-    const k = selection ? selection.kind + '|' + selection.id : 'project';
+    const k = level().id + '|' + (selection ? selection.kind + '|' + selection.id : 'project');
+    props.dataset.editContext = k + '|' + (selection?.side ?? '') + '|' + ids().join(',');
     const settings = panel.querySelector<HTMLElement>('.measurement-settings');
     if (settings) settings.hidden = !!selection;
     if (k === lastKey) patchProperties(props, html);

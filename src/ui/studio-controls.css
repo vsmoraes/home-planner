@@ -442,7 +442,7 @@ dialog[open] {animation:studio-dialog-reveal var(--studio-motion) var(--studio-e
 #app :is(.inspector,.design-inspector) .dimension-field input.dimension-slider {
   grid-column:1/-1;appearance:none;-webkit-appearance:none;display:block;
   width:100%;height:26px;min-height:26px;opacity:1;margin:0;padding:0 2px;
-  border:0;background:transparent;box-shadow:none;cursor:ew-resize;touch-action:pan-y;
+  border:0;background:transparent;box-shadow:none;cursor:ew-resize;touch-action:none;
 }
 .dimension-slider::-webkit-slider-runnable-track {
   height:4px;border-radius:99px;background:linear-gradient(to right,var(--accent) 0%,var(--accent) var(--range-progress,0%),var(--line) var(--range-progress,0%),var(--line) 100%);
@@ -546,7 +546,7 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
   min-width:0;max-width:100%;min-height:52px;padding:3px 1px;gap:4px;
   text-align:center;white-space:normal;line-height:1.1;overflow:hidden;
 }
-#app .mobile-dock button>span:not([data-icon]) {overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:nowrap}
+#app .mobile-dock button>span:not([data-icon]) {overflow:hidden;text-overflow:ellipsis;max-width:100%;white-space:normal;line-height:1.15;overflow-wrap:normal;text-overflow:clip}
 #app .mobile-dock [data-tool=select],#app .mobile-dock [data-transform=move] {grid-column:1;grid-row:1}
 #app .mobile-dock [data-tool=wall],#app .mobile-dock [data-transform=rotate] {grid-column:2;grid-row:1}
 #app .mobile-dock [data-tool=door],#app .mobile-dock [data-transform=resize] {grid-column:3;grid-row:1}
@@ -666,8 +666,8 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
   #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .properties > :not([data-quick-path],[data-quick-active]) {display:none!important}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .properties .field[data-quick-active] {display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:4px;padding:0!important;margin:0!important;align-items:center}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .properties .field[data-quick-active] > label {display:none}
-  #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .properties .field.dimension-scrubbable[data-quick-active] {grid-template-columns:minmax(150px,1.5fr) minmax(48px,1fr)!important;gap:5px}
-  #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .field[data-quick-active] .dimension-slider {grid-column:2;height:44px;min-height:44px;padding:0 4px;align-self:center}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .properties .field.dimension-scrubbable[data-quick-active] {grid-template-columns:minmax(0,1fr)!important;gap:2px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .field[data-quick-active] .dimension-slider {grid-column:1;height:44px;min-height:44px;padding:0 4px;align-self:center}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .field[data-quick-active] .dimension-entry {grid-column:1;gap:2px}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .dimension-entry input[data-dimension] {padding-inline:4px 16px}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .dimension-entry .suffix {right:3px;font-size:10px}
@@ -703,10 +703,10 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 #app :is(#inspector,#design-inspector)[data-editor-active] > :is(.studio-inspector-footer,#studio-inspector-actions,.inspector-footer),
 #app :is(#inspector,#design-inspector)[data-editor-active] #studio-inspector-menu {display:none!important}
 #app :is(#inspector,#design-inspector)[data-editor-active] .editor-tabs:not([hidden]) {
-  display:grid;grid-template-columns:repeat(var(--editor-tab-count,4),minmax(0,1fr));align-items:stretch;gap:3px;flex:none;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);
+  display:flex;flex-wrap:wrap;align-items:stretch;gap:4px;flex:none;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);
 }
 .editor-tabs::-webkit-scrollbar {display:none}
-.editor-tabs button {flex:1 0 auto;min-height:44px;min-width:0;padding:5px 3px;border-radius:8px;color:var(--muted);background:var(--input);font-size:12px;line-height:1.2;font-weight:650;white-space:normal;overflow-wrap:anywhere;transition:background var(--studio-fast) ease,color var(--studio-fast) ease}
+.editor-tabs button {flex:1 1 auto;min-height:44px;min-width:max-content;padding:5px 8px;border-radius:8px;color:var(--muted);background:var(--input);font-size:12px;line-height:1.2;font-weight:650;white-space:nowrap;transition:background var(--studio-fast) ease,color var(--studio-fast) ease}
 .editor-tabs button[aria-selected=true] {background:var(--pale);color:var(--accent-dark);box-shadow:inset 0 0 0 1px var(--accent)}
 .editor-tabs button:focus-visible {outline-offset:-2px}
 #app :is(#inspector,#design-inspector)[data-editor-active] > .properties {display:block!important;flex:1 1 0;min-height:0;min-width:0;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;padding:10px;scroll-padding:10px;container-type:inline-size}
@@ -725,8 +725,8 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 #app :is(#inspector,#design-inspector)[data-editor-active] .dimension-step {min-width:34px;min-height:44px;flex-basis:34px;width:34px;border-radius:8px}
 #app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry {gap:4px;min-width:0}
 #app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry .input-wrap {min-width:0}
-#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry input[data-dimension] {padding-inline:7px 17px}
-@container(max-width:285px) {
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry input[data-dimension] {padding-inline:6px 21px}
+@container(max-width:310px) {
   #app :is(#inspector,#design-inspector)[data-editor-active] .properties .field.dimension-field {grid-template-columns:minmax(0,1fr)!important}
 }
 #app :is(#inspector,#design-inspector)[data-editor-active] .editor-preview:not([hidden]) {display:block;max-width:760px;margin:0 auto 10px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 12px}
@@ -740,7 +740,7 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 .editor-action-footer .studio-menu-item {display:flex;flex:1 1 0;min-width:0;max-width:230px;min-height:48px;align-items:center;justify-content:center;gap:5px;padding:5px 3px;flex-direction:column;text-align:center;border-radius:10px;background:var(--input);font-size:11px;line-height:1.15;white-space:normal}
 .editor-action-footer .studio-menu-item svg {width:19px;height:19px}
 .editor-more-actions .studio-menu-item {min-height:48px;background:var(--panel);border:1px solid var(--line);border-radius:10px;white-space:normal}
-.editor-action-footer .studio-menu-item.danger {color:#b94040;background:var(--input)}
+.editor-action-footer .studio-menu-item.danger {color:var(--danger);background:var(--danger-bg)}
 @media(max-width:900px),(max-width:1100px) and (max-height:600px) {
   #app .studio-selection-bar {display:none!important}
   #app > :is(#inspector,#design-inspector)[data-quick-selection=true]:not([data-quick-mode=full]) {width:min(230px,calc(100% - 16px))}
@@ -751,8 +751,8 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
   #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-action-footer:not([hidden]) {padding:8px 12px}
   #app.walking > #design-inspector,#app.immersive > #design-inspector {display:none!important}
   /* Preserve the full touch target and readable field even at 230 px. */
-  #app > :is(#inspector,#design-inspector)[data-quick-selection=true][data-quick-mode=edit] .properties .field.dimension-scrubbable[data-quick-active] {grid-template-columns:minmax(130px,1.5fr) minmax(42px,1fr)!important;gap:3px}
-  #app > :is(#inspector,#design-inspector)[data-quick-selection=true][data-quick-mode=edit] .dimension-step {width:36px;flex-basis:36px;min-width:36px}
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true][data-quick-mode=edit] .properties .field.dimension-scrubbable[data-quick-active] {grid-template-columns:minmax(0,1fr)!important;gap:2px}
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true][data-quick-mode=edit] .dimension-step {width:44px;flex-basis:44px;min-width:44px;min-height:44px}
 }
 /* Override legacy mobile sheet rules and icon sizing, including SVG diagrams. */
 #app :is(#inspector,#design-inspector)[data-editor-active] .editor-preview > svg {display:block;width:100%!important;height:auto!important;min-height:84px;max-height:150px;aspect-ratio:300/122}
@@ -760,4 +760,48 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
   #app[data-layout] > :is(#inspector,#design-inspector).open[data-quick-mode]:not([data-quick-mode=full]) {top:var(--quick-top,70px)!important;left:var(--quick-left,8px)!important;right:auto!important;bottom:auto!important;transform:none;transition:none}
   #app[data-layout] > :is(#inspector,#design-inspector).open[data-quick-selection=true][data-quick-mode]:not([data-quick-mode=full]) {width:min(230px,calc(100% - 16px))!important}
   #app[data-layout] > :is(#inspector,#design-inspector).open[data-quick-selection=true][data-quick-mode]:not([data-quick-mode=full]) > .quick-property-bar:not([hidden]) {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px}
+}
+
+/* Compact full editor is a dedicated screen: keep the header, reclaim the
+   selection dock, and let the body be the only scroll owner. */
+@media(max-width:900px),(max-width:1100px) and (max-height:600px) {
+  #app.properties-full .mobile-dock {visibility:hidden;pointer-events:none}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] > :is(.inspector-header,.design-header) {min-height:50px;padding:4px 12px!important}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-action-footer:not([hidden]) {padding:6px 10px max(6px,env(safe-area-inset-bottom))}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-action-footer .studio-menu-item {flex-direction:row;min-height:44px;font-size:12px;padding:4px 5px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .dimension-step {min-width:44px;width:44px;flex-basis:44px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .dimension-entry input[data-dimension] {padding-inline:8px 22px;min-height:44px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=edit] .dimension-step {min-height:44px}
+  #app .mobile-dock button>span:not([data-icon]) {white-space:normal;overflow:visible;text-overflow:clip;line-height:1.15}
+  #app .mobile-dock button {min-width:0}
+  .toast {bottom:calc(124px + env(safe-area-inset-bottom))}
+  #app.properties-full .toast {bottom:calc(72px + env(safe-area-inset-bottom))}
+  #app[data-layout=compact-sheet] .object-panel.catalog-open:not(.collapsed) {display:grid;grid-template-columns:minmax(0,1.5fr) minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);grid-template-areas:"heading heading" "search categories" "items items";align-items:start}
+  #app[data-layout=compact-sheet] .catalog-heading {grid-area:heading}
+  #app[data-layout=compact-sheet] #catalog-search {grid-area:search}
+  #app[data-layout=compact-sheet] #object-categories {grid-area:categories;padding:6px 10px 0 0}
+  #app[data-layout=compact-sheet] #object-catalog {grid-area:items;height:100%}
+  #app[data-layout=compact-sheet] #object-panel .catalog-count {font-size:10px}
+  #app[data-layout=compact-sheet] #object-panel .catalog-tools {padding:6px 6px 4px 10px}
+}
+@media (max-width:1100px) and (max-height:600px) and (orientation:landscape) {
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] > .properties:has(>.editor-preview:not([hidden])) {display:grid!important;grid-template-columns:minmax(148px,.65fr) minmax(0,1.35fr);gap:10px;align-items:start;align-content:start}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-preview:not([hidden]) {position:sticky;top:0;width:100%;margin:0;grid-column:1;grid-row:1}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-preview:not([hidden]) ~ :is(#properties,#design-properties) {grid-column:2;grid-row:1;min-width:0}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-preview > svg {min-height:0;max-height:110px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-tabs {padding-block:3px}
+}
+@media (max-width:540px) and (max-height:700px) {
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-preview > svg {min-height:0;max-height:94px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-preview:not([hidden]) {padding:5px 8px}
+}
+@media(prefers-reduced-motion:reduce) {
+  #app :is(.editor-tabs button,.dimension-slider,.dimension-step,.catalog-item,.quick-property-picker,.quick-property-bar,.toast) {animation:none!important;transition:none!important}
+}
+.swatch-selection {font-size:12px;color:var(--muted);font-weight:550;margin:0;line-height:1.35}
+/* Keep four short desktop tabs on one row at the narrow sidebar breakpoint;
+   longer localized labels still wrap as whole buttons. */
+@media(min-width:901px) and (max-width:1180px) and (min-height:601px) {
+  #app :is(#inspector,#design-inspector)[data-editor-active] .editor-tabs {gap:3px;padding-inline:6px}
+  #app :is(#inspector,#design-inspector)[data-editor-active] .editor-tabs button {font-size:11px;padding-inline:4px}
 }

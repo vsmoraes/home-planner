@@ -469,6 +469,38 @@ export async function makeViewer(
     });
   }
   controls.addEventListener('change', render);
+  let focusFrame = 0;
+  function cancelFocus() {
+    if (focusFrame) cancelAnimationFrame(focusFrame);
+    focusFrame = 0;
+  }
+  controls.addEventListener('start', cancelFocus);
+  function moveFocus(target: Three.Vector3, offset: Three.Vector3, animate: boolean) {
+    cancelFocus();
+    const destination = target.clone().add(offset);
+    if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      controls.target.copy(target);
+      camera.position.copy(destination);
+      controls.update();
+      render();
+      return;
+    }
+    const startTarget = controls.target.clone(),
+      startPosition = camera.position.clone();
+    const start = performance.now();
+    const tick = (now: number) => {
+      focusFrame = 0;
+      if (!active || walking) return;
+      const progress = Math.min(1, (now - start) / 220);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      controls.target.lerpVectors(startTarget, target, eased);
+      camera.position.lerpVectors(startPosition, destination, eased);
+      controls.update();
+      render();
+      if (progress < 1) focusFrame = requestAnimationFrame(tick);
+    };
+    focusFrame = requestAnimationFrame(tick);
+  }
   function resize() {
     if (!active) return;
     const w = Math.max(1, host.clientWidth),
@@ -512,6 +544,7 @@ export async function makeViewer(
   }
   function reset(top = false) {
     if (!last || walking) return;
+    cancelFocus();
     // A disclosure can change the canvas size within the same event. Fit to
     // its current rectangle rather than waiting for the ResizeObserver.
     resize();
@@ -947,9 +980,7 @@ export async function makeViewer(
       orbit.radius = distance;
       orbit.phi = Math.min(orbit.phi, Math.PI * 0.31);
       offset.setFromSpherical(orbit);
-      controls.target.copy(target);
-      camera.position.copy(target).add(offset);
-      controls.update();
+      moveFocus(target, offset, true);
     } else if (frame && !roomFocus) reset();
     render();
   }
@@ -1110,6 +1141,7 @@ export async function makeViewer(
     }
   }
   function highlight(sel: Selection | null) {
+    if (sel?.id !== selection?.id) cancelFocus();
     if (handleDrag && sel?.id !== handleDrag.original.id) stopHandle(true);
     furniture.highlight(sel?.kind === 'furniture' ? sel.ids || [sel.id] : null);
     if (sel?.id !== newObjectId) newObjectId = null;
@@ -1482,10 +1514,7 @@ export async function makeViewer(
       offset.setFromSpherical(orbit);
     }
     if (markNew) newObjectId = o.id;
-    controls.target.copy(target);
-    camera.position.copy(target).add(offset);
-    controls.update();
-    render();
+    moveFocus(target, offset, !markNew);
     return true;
   }
   function setTransformMode(mode: TransformMode, lock = false) {
@@ -1496,6 +1525,7 @@ export async function makeViewer(
     render();
   }
   function startHandle(e: PointerEvent, h: Handle) {
+    cancelFocus();
     if (!active || e.button !== 0 || handleDrag || pointers.size) return;
     const o = selectedObject();
     if (
@@ -1995,6 +2025,7 @@ export async function makeViewer(
   );
   function zoom(factor: number) {
     if (walking) return;
+    cancelFocus();
     const offset = camera.position.clone().sub(controls.target);
     const d = THREE.MathUtils.clamp(
       offset.length() * factor,
@@ -2092,6 +2123,7 @@ export async function makeViewer(
   }
   function startWalk() {
     if (walking) return true;
+    cancelFocus();
     if (!last || !currentLevel?.walls.length) return false;
     const world = walkWorld(currentLevel),
       position = walkSpawn(world, placementAnchor());
@@ -2176,6 +2208,7 @@ export async function makeViewer(
     render();
   }
   function hide() {
+    cancelFocus();
     stopWalk();
     setPresentation(false);
     stopHandle(true);

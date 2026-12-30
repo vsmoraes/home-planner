@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { attachedPlacement } from '../src/ui/inspector-placement.mjs';
+import {
+  attachedPlacement,
+  normalizedAnchor,
+  anchoredPlacement,
+} from '../src/ui/inspector-placement.mjs';
 import { sectionTab, previewData } from '../src/ui/inspector-editor.mjs';
 import type { Wall } from '../src/domain/domain-types';
 
@@ -24,6 +28,18 @@ describe('attached selection inspector', () => {
     expect(
       attachedPlacement({ left: 500, top: 100, right: 600, bottom: 150 }, area, 230, 50),
     ).toBeNull();
+  });
+  test('manual placement preserves its dropped position and scales with the viewport', () => {
+    const anchor = normalizedAnchor(area, 230, 50, 73, 230);
+    const dropped = anchoredPlacement(area, 230, 50, anchor);
+    expect(dropped.left).toBeCloseTo(73);
+    expect(dropped.top).toBeCloseTo(230);
+    expect(dropped.edge).toBe('top');
+    const wide = { ...area, right: 830 };
+    const rotated = anchoredPlacement(wide, 230, 50, anchor);
+    expect(rotated.left).toBeGreaterThan(73);
+    expect(rotated.left + 230).toBeLessThanOrEqual(wide.right);
+    expect(normalizedAnchor(area, 230, 50, 10, 660)).toEqual({ x: 0, y: 1 });
   });
   test('classifies real property sections and measures live wall data', () => {
     expect(sectionTab('Geometry', 'wall')).toBe('size');

@@ -99,7 +99,19 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     const normalScale = viewport && Math.abs(viewport.scale - 1) < 0.02;
     if (normalScale) app.style.setProperty('--studio-visual-height', viewport.height + 'px');
     else app.style.removeProperty('--studio-visual-height');
-    app.classList.toggle('keyboard-open', !!normalScale && viewport.height < innerHeight - 120);
+    const keyboard = !!normalScale && viewport.height < innerHeight - 120;
+    app.classList.toggle('keyboard-open', keyboard);
+    if (keyboard)
+      requestAnimationFrame(() => {
+        const field = document.activeElement;
+        if (!(field instanceof HTMLElement)) return;
+        const scroll = field.closest<HTMLElement>('.properties');
+        if (!scroll) return;
+        const r = field.getBoundingClientRect(),
+          b = scroll.getBoundingClientRect();
+        if (r.bottom > b.bottom - 10) scroll.scrollTop += r.bottom - b.bottom + 10;
+        else if (r.top < b.top + 10) scroll.scrollTop -= b.top - r.top + 10;
+      });
   };
   viewport?.addEventListener('resize', fitViewport);
   fitViewport();
