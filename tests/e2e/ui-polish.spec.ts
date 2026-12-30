@@ -103,6 +103,8 @@ test('exact entry, keyboard slider and step buttons share one value and undo his
   await expect.poll(readGrid).toBe(500);
   await expect(slider).toHaveValue('500');
   const step = Number(await slider.getAttribute('data-quantum'));
+  await field.focus();
+  await expect(slider).toBeVisible();
   await slider.press('ArrowRight');
   await expect.poll(readGrid).toBe(500 + step);
   await field.locator('xpath=../..').locator('[data-dimension-step="1"]').click();
@@ -119,6 +121,7 @@ test('exact entry, keyboard slider and step buttons share one value and undo his
   await field.press('Escape');
   await expect(field).toHaveValue('0.50');
   expect(await readGrid()).toBe(500);
+  await field.focus();
   await slider.scrollIntoViewIfNeeded();
   const box = (await slider.boundingBox())!;
   const before = await slider.getAttribute('aria-valuetext');
@@ -154,7 +157,7 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await expect(page.locator('#catalog-category')).toBeInViewport();
   await page.locator('[data-product=bed-double]').click();
   const baseline = (await page.locator('#three-canvas').boundingBox())!;
-  await page.locator('#studio-selection-edit').click();
+  await expect(page.locator('#studio-selection-bar')).toBeHidden();
   const inspector = page.locator('#design-inspector');
   await expect(inspector).toBeVisible();
   const panel = (await inspector.boundingBox())!;
@@ -211,7 +214,7 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
   await page.locator('#design-close').click();
   await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-  await inspector.locator('.quick-property-close').click();
+  await page.keyboard.press('Escape');
   await expect(inspector).toBeHidden();
 });
 

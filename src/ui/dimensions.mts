@@ -235,7 +235,12 @@ function sync(a: ChildNode, b: ChildNode) {
   for (const attr of [...a.attributes])
     if (
       !b.hasAttribute(attr.name) &&
-      !['data-quick-active', 'data-quick-path'].includes(attr.name) &&
+      ![
+        'data-quick-active',
+        'data-quick-path',
+        'data-editor-group',
+        'data-editor-visible',
+      ].includes(attr.name) &&
       !(a instanceof HTMLDetailsElement && attr.name === 'open')
     )
       a.removeAttribute(attr.name);

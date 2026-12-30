@@ -80,6 +80,7 @@ import { bindSheetGrip, sheetLevel, isCompactLayout } from './ui/mobile-layout.m
 import * as F from './domain/furniture.mjs';
 import { furnitureThumbnail } from './rendering/furniture-view.mjs';
 import { dimensionFieldMarkup, patchProperties } from './ui/dimensions.mjs';
+import { previewData } from './ui/inspector-editor.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
 import * as I from './domain/interior.mjs';
@@ -144,7 +145,13 @@ export function createDesign({
     roomFocusId = '',
     pickerKey = '';
   const section = (name: string, body: string) =>
-    '<div class="property-section"><h3 class="section-title">' + name + '</h3>' + body + '</div>';
+    '<div class="property-section" data-editor-section="' +
+    esc(name) +
+    '"><h3 class="section-title">' +
+    name +
+    '</h3>' +
+    body +
+    '</div>';
   const desc = (t: string) => '<p class="property-description">' + esc(t) + '</p>';
   const field = (
     id: string,
@@ -354,7 +361,11 @@ export function createDesign({
     if (changed && !keepPanel) close();
     catalogOpen = false;
     selection = { kind, id, side, ...(kind === 'furniture' ? { ids: groupIds(level(), id) } : {}) };
-    if (changed && !isCompactLayout()) open();
+    if (
+      (changed || !panel.classList.contains('open')) &&
+      (!keepPanel || !panel.classList.contains('open'))
+    )
+      open();
     render();
   }
   function selectObjects(list: string[], primary = list.at(-1), keepTools = false) {
@@ -440,7 +451,6 @@ export function createDesign({
     return (
       dim('opening-width', 'Width', o.width) +
       dim('opening-height', 'Height', o.height) +
-      dim('opening-offset', 'Centre from wall start', o.offset) +
       (o.kind === 'cutout'
         ? sel('opening-shape', 'Shape', o.shape ?? 'rectangle', [
             ['rectangle', 'Rectangle'],
@@ -813,8 +823,22 @@ export function createDesign({
             ? currentName + ' floor'
             : selection.kind[0].toUpperCase() + selection.kind.slice(1)) + ' selected'
       : '';
+    panel.dataset.editorKind = selection?.kind ?? 'project';
+    panel.dataset.editorPreview =
+      selection && multiple
+        ? ''
+        : previewData(
+            current,
+            unit(),
+            undefined,
+            selection?.kind === 'wall' && current && 'kind' in current && current.kind === 'wall'
+              ? I.wallFinish(current, selection.side ?? 'left').color
+              : selection?.kind === 'floor'
+                ? I.floorFinish(level(), selection.id).color
+                : undefined,
+          );
     $('#studio-selection-name').dataset.threeKey = selection
-      ? selection.kind + ':' + selection.id
+      ? selection.kind + ':' + selection.id + ':' + (selection.side ?? '') + ':' + ids().join(',')
       : '';
     $('#studio-selection-name').dataset.three = selection
       ? currentName || selection.kind[0].toUpperCase() + selection.kind.slice(1)
@@ -983,7 +1007,8 @@ export function createDesign({
       title = o.kind === 'cutout' ? 'Wall cutout' : o.kind === 'door' ? 'Door' : 'Window';
       html =
         (o.kind !== 'door' ? section('Elevation', elevationControls(o)) : '') +
-        section('Dimensions', openingDimensions(o));
+        section('Dimensions', openingDimensions(o)) +
+        section('Position', dim('opening-offset', 'Centre from wall start', o.offset));
     } else {
       html = projectProperties();
     }
@@ -1453,6 +1478,7 @@ export function createDesign({
   return {
     render,
     pick,
+    clearSelection,
     close,
     reset,
     dismiss,

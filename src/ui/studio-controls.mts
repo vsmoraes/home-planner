@@ -165,6 +165,9 @@ export function installStudioControls(icon: Icon) {
   }
   let previousMode = '',
     previousSelection = '',
+    previousCompact = false,
+    previousTool = '',
+    pendingAuto = false,
     signature = '';
   function fill(container: HTMLElement, actions: Action[], after?: () => void) {
     container.replaceChildren(...actions.map((a) => proxy(a, after)));
@@ -180,7 +183,17 @@ export function installStudioControls(icon: Icon) {
     const currentSelection = selection
       ? $('studio-selection-name').dataset[three ? 'threeKey' : 'planKey'] || name
       : '';
-    if (mode !== previousMode || currentSelection !== previousSelection) {
+    const tool =
+      mode === '2d' && app.classList.contains('has-2d-tool')
+        ? ($('studio-selection-name').dataset.planKey ?? '')
+        : '';
+    const selectionChanged = mode !== previousMode || currentSelection !== previousSelection;
+    if (mobile.matches && (selectionChanged || !previousCompact || tool !== previousTool))
+      pendingAuto = !!currentSelection || !!tool;
+    if (!mobile.matches) pendingAuto = false;
+    previousCompact = mobile.matches;
+    previousTool = tool;
+    if (selectionChanged) {
       setSheet(false);
       setInline(false);
       if (mode !== previousMode) {
@@ -192,6 +205,21 @@ export function installStudioControls(icon: Icon) {
     }
     if (more.getAttribute('aria-expanded') !== 'true' && !drawing.hidden) drawing.hidden = true;
     if (three && !drawing.hidden) setDrawing(false);
+    // Open the existing property system once per new selection (including
+    // newly placed objects and multi-select), unless a tool/catalog is active.
+    const competing =
+      !drawing.hidden ||
+      !project.hidden ||
+      !sheet.hidden ||
+      (three &&
+        (view.classList.contains('catalog-visible') ||
+          !$('view-options-panel').hidden ||
+          !$('precision-panel').hidden));
+    if (pendingAuto && mobile.matches && !competing) {
+      pendingAuto = false;
+      const panel = $(three ? 'design-inspector' : 'inspector');
+      if (!panel.classList.contains('open')) click(three ? 'three-properties' : 'inspector-toggle');
+    }
     const inspectorOpen = three
       ? view.classList.contains('design-open')
       : $('inspector').classList.contains('open');
@@ -207,6 +235,7 @@ export function installStudioControls(icon: Icon) {
       if (!drawing.hidden) setDrawing(false);
     }
     bar.hidden =
+      mobile.matches ||
       (!selection && !(mode === '2d' && app.classList.contains('has-2d-tool'))) ||
       (otherPanel && !(mobile.matches && inspectorOpen)) ||
       !drawing.hidden ||
@@ -247,10 +276,38 @@ export function installStudioControls(icon: Icon) {
           ? { ...a, label: $('precision-lock').textContent || 'Lock' }
           : a,
       );
-    const next = mode + JSON.stringify(actions);
+    const next = mode + String(selection) + JSON.stringify(actions);
     if (next !== signature) {
       signature = next;
       fill($('studio-action-grid'), actions, () => setSheet(false));
+      // Primary object actions are directly visible in the editor footer.
+      // All remaining applicable commands live in its Actions tab, not a menu.
+      const direct = actions.filter((a) =>
+        three
+          ? [
+              'quick-duplicate',
+              'precision-lock',
+              'three-quick-delete',
+              'quick-cutout',
+              'quick-focus-room',
+            ].includes(a.target)
+          : a.target === 'quick-delete',
+      );
+      const secondary = actions.filter(
+        (a) =>
+          !direct.includes(a) &&
+          !['studio-materials', 'three-properties', 'inspector-toggle'].includes(a.target),
+      );
+      if (three && selection) {
+        secondary.push({ label: 'Precision', icon: 'sliders', target: 'precision-toggle' });
+        secondary.push({ label: 'Deselect', icon: 'x', target: 'studio-select' });
+      }
+
+      const editorId = three ? 'design-inspector' : 'inspector';
+      const footer = document.getElementById(editorId + '-direct-actions'),
+        extra = document.getElementById(editorId + '-extra-actions');
+      if (footer) fill(footer, selection ? direct : []);
+      if (extra) fill(extra, selection ? secondary : []);
       fill(
         inline,
         actions.filter(
@@ -262,7 +319,11 @@ export function installStudioControls(icon: Icon) {
     inlineSection.hidden = !three || !selection;
     $<HTMLButtonElement>('studio-inspector-copy').hidden = !available(actions3[0]);
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-command]')) {
-      const target = $<HTMLButtonElement>(b.dataset.command!);
+      const target = document.getElementById(b.dataset.command!) as HTMLButtonElement | null;
+      if (!target) {
+        b.disabled = true;
+        continue;
+      }
       b.disabled = target.disabled;
       if (target.hasAttribute('aria-pressed'))
         b.setAttribute('aria-pressed', target.getAttribute('aria-pressed')!);

@@ -25,6 +25,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const panel=page.locator(three?'#design-inspector':'#inspector');
     if(!await panel.isVisible()){
       if(await page.locator('#studio-selection-edit').isVisible()){await page.locator('#studio-selection-edit').click();}
+      else if(await page.locator('#studio-selection-name').getAttribute(three?'data-three-key':'data-plan-key')){await page.locator(three?'#three-properties':'#inspector-toggle').evaluate(el=>el.click());}
       else if(await page.locator('#mobile-menu').isVisible()){await showProjectMenu(page);await page.locator('#project-settings').click();}
       else if(three){await page.locator('#studio-materials').click();}
       else{await page.locator('#more-tools').click();await page.locator('#drawing-extra-grid [data-command="project-settings"]').click();}
@@ -35,13 +36,24 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function dismissProperties(page,three=false){
     const panel=page.locator(three?'#design-inspector':'#inspector');
     const close=panel.locator(three?'#design-close':'#close-inspector');
-    if(await close.isVisible())await close.click();
+    if(await close.isVisible())await close.evaluate(el=>el.click());
     if(await panel.locator('.quick-property-close').isVisible())await panel.locator('.quick-property-close').click();
   }
   async function removeSelected(page,three=false){
     await properties(page,three);
-    if(three){await page.locator('#studio-inspector-more').click();await page.locator('#studio-inspector-menu [data-command="three-quick-delete"]').click();}
-    else await page.locator('#studio-plan-delete').click();
+    await page.locator((three?'#design-inspector':'#inspector')+' .editor-action-footer [data-command="'+(three?'three-quick-delete':'quick-delete')+'"]').click();
+  }
+  async function property(page,selector){
+    const target=page.locator(selector).first();
+    const group=await target.evaluate(el=>{const section=el.closest('[data-editor-group]');const panel=el.closest('#inspector,#design-inspector');return section&&panel?{group:section.dataset.editorGroup,panel:panel.id}:null;});
+    if(group){
+      const tab=page.locator('#'+group.panel+' [data-editor-tab="'+group.group+'"]');
+      if(await tab.isVisible()&&await tab.getAttribute('aria-selected')!=='true')await tab.click();
+      if(selector.endsWith('-slider')){
+        const field=page.locator(selector.slice(0,-7));await field.focus();
+      }
+    }
+    return target;
   }
   async function viewControl(page,selector){
     if(!await page.locator(selector).isVisible()){
@@ -144,26 +156,26 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.mouse.move(rect2.x+rect2.width*.42,rect2.y+rect2.height*.40,{steps:8});
    assert.ok(await page.locator('[data-draw-preview]').isVisible());assert.deepEqual((await saved()).levels,before.levels);
    await page.mouse.up();assert.equal((await saved()).levels[0].walls.length,before.levels[0].walls.length+1);
-   assert.equal(await page.locator('.tool[data-tool="select"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#inspector.open').count(),0);
-   assert.ok(await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());await properties(page);assert.ok(await page.locator('#inspector.open').isVisible());await dismissProperties(page);
-   assert.ok(await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());await page.locator('#undo').click();assert.deepEqual((await saved()).levels,before.levels);
+   assert.equal(await page.locator('.tool[data-tool="select"]').getAttribute('aria-pressed'),'true');assert.equal(await page.locator('#inspector.open').count(),mobile?1:0);
+   assert.ok(await page.locator('#inspector').isVisible()||await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());await properties(page);assert.ok(await page.locator('#inspector.open').isVisible());await dismissProperties(page);
+   assert.ok(await page.locator('#studio-selection-name').getAttribute('data-plan-key'));await page.locator('#undo').click();assert.deepEqual((await saved()).levels,before.levels);
 
    // Unit settings must be reachable with nothing selected, and the bottom mode switch
    // must remain clickable while the properties sheet is open.
    await properties(page);
-   await page.locator('#inspector [data-unit="imperial"]').click();
+   await (await property(page,'#inspector [data-unit="imperial"]')).click();
    assert.equal((await saved()).unit,'imperial');
    assert.deepEqual((await saved()).levels,before.levels);
    assert.equal(await page.locator('#inspector [data-unit="imperial"]').getAttribute('aria-pressed'),'true');
    await page.locator('#undo').click();assert.equal((await saved()).unit,'metric');
    await historyRedo(page);assert.equal((await saved()).unit,'imperial');
-   await page.locator('#inspector [data-unit="metric"]').click();
-   await page.locator('#inspector [data-appearance="dark"]').click();
+   await (await property(page,'#inspector [data-unit="metric"]')).click();
+   await (await property(page,'#inspector [data-appearance="dark"]')).click();
    assert.equal(await page.locator('html').getAttribute('data-appearance'),'dark');
    assert.deepEqual((await saved()).levels,before.levels);
-   await page.locator('#inspector [data-appearance="light"]').click();
+   await (await property(page,'#inspector [data-appearance="light"]')).click();
    assert.equal(await page.locator('html').getAttribute('data-appearance'),'light');
-   const gridRange=page.locator('#f-grid-slider');
+   const gridRange=await property(page,'#f-grid-slider');
    await gridRange.press('ArrowUp');assert.equal((await saved()).grid,260);
    assert.equal(await page.locator('#f-grid').inputValue(),'0.26');
    await page.locator('#undo').click();assert.equal((await saved()).grid,250);
@@ -185,7 +197,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.deepEqual(await page.locator('.catalog-item').evaluateAll(items=>items.map(item=>item.dataset.product)),searchCatalog('double bed').map(p=>p.id));assert.equal(await page.locator('[data-product="bed-double"]').count(),1);
    await page.locator('[data-product="bed-double"]').click();
    let f=(await saved()).levels[0].furniture[0];const initialRotation=f.rotation;assert.equal(f.width,1600);
-   assert.equal(await page.locator('#design-inspector.open').count(),0);assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);assert.equal(await page.locator('#three-properties-label').textContent(),'Double bed properties');
+   assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);assert.equal(await page.locator('#three-properties-label').textContent(),'Double bed properties');
    await page.locator('[data-transform="rotate"]').click();
    await page.locator('.handle-rotate:visible').press('ArrowRight');
    assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation+1);
@@ -202,18 +214,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await page.locator('#furniture-width,#furniture-height,#furniture-depth').count(),3);assert.equal(await page.locator('#furniture-elevation').count(),0);
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
    assert.ok(await page.locator('.furniture-summary img').evaluate(img=>img.complete&&img.naturalWidth>0));
-   await page.locator('#furniture-rotation-slider').press('ArrowUp');assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation+1);
-   await page.locator('[data-design-section="material"]').click();await page.locator('[data-furniture-material="fabric"]').click();
+   await (await property(page,'#furniture-rotation-slider')).press('ArrowUp');assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation+1);
+   await (await property(page,'[data-furniture-material="fabric"]')).click();
    assert.equal((await saved()).levels[0].furniture[0].material,'fabric');
-   await page.locator('#studio-inspector-copy').click();assert.equal((await saved()).levels[0].furniture.length,2);
-   assert.equal(await page.locator('#design-inspector.open').count(),0);await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,1);
+   await page.locator('#design-inspector-direct-actions [data-command=quick-duplicate]').click();assert.equal((await saved()).levels[0].furniture.length,2);
+   assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,1);
    await page.locator('[data-view="2d"]:visible').click();
    assert.equal(await page.locator('#plan [data-furniture-id]').count(),1);
    assert.equal(await page.locator('#plan [data-furniture-id]').getAttribute('pointer-events'),'none');
    const original=await saved(),wallId=original.levels[0].walls[0].id;
    // Pick an exposed wall segment not occupied by an opening.
    await page.locator('#plan [data-id="'+wallId+'"]').first().click({position:{x:10,y:5}});
-   assert.ok(await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());
+   assert.ok(await page.locator('#inspector').isVisible()||await page.locator('#studio-selection-bar').isVisible()||await page.locator('#studio-plan-delete').isVisible());
    await removeSelected(page);
    assert.equal((await saved()).levels[0].walls.length,original.levels[0].walls.length-1);
    await page.locator('#undo').click();assert.deepEqual((await saved()).levels,original.levels);
@@ -222,18 +234,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await page.locator('#design-title').textContent(),'Project properties');
    assert.equal(await page.locator('#surface-picker,#object-choice').count(),0);
    assert.ok(await page.locator('[id="3d-f-grid"]').isVisible());
-   await page.locator('[id="3d-f-grid"]').fill('0.5');await page.locator('[id="3d-f-grid"]').press('Tab');
+   await (await property(page,'[id="3d-f-grid"]')).fill('0.5');await (await property(page,'[id="3d-f-grid"]')).press('Tab');
    assert.equal((await saved()).grid,500);
-   await page.locator('[id="3d-f-defaultHeight"]').fill('2.8');await page.locator('[id="3d-f-defaultHeight"]').press('Tab');
+   await (await property(page,'[id="3d-f-defaultHeight"]')).fill('2.8');await (await property(page,'[id="3d-f-defaultHeight"]')).press('Tab');
    assert.equal((await saved()).defaultHeight,2800);
-   await page.locator('#design-properties [data-toggle="showGrid"]').click();
+   await (await property(page,'#design-properties [data-toggle="showGrid"]')).click();
    assert.equal((await saved()).showGrid,false);
-   await page.locator('#design-inspector [data-unit="imperial"]').click();
+   await (await property(page,'#design-inspector [data-unit="imperial"]')).click();
    assert.equal((await saved()).unit,'imperial');
    await page.locator('[data-view="2d"]:visible').click();
    await properties(page);
    assert.equal(await page.locator('#inspector [data-unit="imperial"]').getAttribute('aria-pressed'),'true');
-   await page.locator('#inspector [data-unit="metric"]').click();
+   await (await property(page,'#inspector [data-unit="metric"]')).click();
    await page.locator('[data-view="3d"]:visible').click();
    await page.locator('#three-canvas canvas').waitFor();
    const canvas=page.locator('#three-canvas canvas');
@@ -256,7 +268,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
    await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,0);
    if(await page.locator('#furniture-catalog').getAttribute('aria-expanded')==='false')await page.locator('#furniture-catalog').click();await page.locator('#furniture-search').fill('wall-mounted washbasin');
-   await page.locator('[data-product="basin-wall"]').click();assert.equal(await page.locator('#design-inspector.open').count(),0);await properties(page,true);await page.locator('#furniture-elevation').focus();await page.locator('#furniture-elevation-slider').waitFor({state:'visible'});
+   await page.locator('[data-product="basin-wall"]').click();assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);await properties(page,true);await (await property(page,'#furniture-elevation')).focus();await page.locator('#furniture-elevation-slider').waitFor({state:'visible'});
    assert.equal(await page.locator('#furniture-width').count(),1);
    await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,0);
    if(await page.locator('#design-close').isVisible())await dismissProperties(page,true);
@@ -268,39 +280,39 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('#three-plus').click();await page.locator('#three-minus').click();
    assert.deepEqual(await saved(),beforeMotion);assert.equal(await page.locator('#design-inspector.open').count(),0);
    await selectPoint(2770,3,2250);
-   await page.locator('[data-material="tile"]').click();
+   await (await property(page,'[data-material="tile"]')).click();
    let data=await saved();assert.ok(Object.values(data.levels[0].roomFinishes).some(f=>f.material==='tile'));
    await dismissProperties(page,true);
    await selectPoint(1000,2700,0);
-   await page.locator('[data-material="brick"]').click();
-   await page.locator('[data-color="#bf8e78"]').click();
+   await (await property(page,'[data-material="brick"]')).click();
+   await (await property(page,'[data-color="#bf8e78"]')).click();
    data=await saved();assert.equal(data.levels[0].walls[0].finishes.left.color,'#bf8e78');
-   await page.locator('#wall-side').selectOption('right');
-   await page.locator('[data-color="#49677c"]').click();
+   await (await property(page,'#wall-side')).selectOption('right');
+   await (await property(page,'[data-color="#49677c"]')).click();
    data=await saved();assert.equal(data.levels[0].walls[0].finishes.right.color,'#49677c');
-   await page.locator('#new-cutout').click();
+   await (await property(page,'#new-cutout')).click();
    data=await saved();assert.equal(data.levels[0].openings.filter(o=>o.kind==='cutout').length,1);
    await page.locator('#undo').click();assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,0);
    await historyRedo(page);assert.equal((await saved()).levels[0].openings.filter(o=>o.kind==='cutout').length,1);
    const win=before.levels[0].openings.find(o=>o.kind==='window'&&o.wallId===before.levels[0].walls[2].id);
    const windowWall=before.levels[0].walls[2],wp=M.at(windowWall,win.offset);
    // Automatic cutaway hides foreground walls, so use the visible wall's opening list.
-   const selectWindow=async()=>{await selectPoint(wp.x,windowWall.height,wp.y);await page.locator('[data-opening="'+win.id+'"]').click();if(mobile)assert.equal(await page.locator('#design-inspector').getAttribute('data-quick-mode'),'full');};await selectWindow();
+   const selectWindow=async()=>{await selectPoint(wp.x,windowWall.height,wp.y);await (await property(page,'[data-opening="'+win.id+'"]')).click();if(mobile)assert.equal(await page.locator('#design-inspector').getAttribute('data-quick-mode'),'full');};await selectWindow();
    assert.equal(await page.locator('#raise-opening,#lower-opening').count(),0);
    assert.equal(await page.locator('#design-inspector .measurement-settings').isVisible(),false);
-   const elev=page.locator('#opening-sill-slider'),quantum=Number(await elev.getAttribute('data-quantum'));assert.ok(quantum>0);await elev.press('ArrowUp');
+   const elev=await property(page,'#opening-sill-slider'),quantum=Number(await elev.getAttribute('data-quantum'));assert.ok(quantum>0);await elev.press('ArrowUp');
    assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
    await page.locator('#undo').click();assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill);
    await historyRedo(page);assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,win.sill+quantum);
    await selectWindow();
-   await page.locator('#opening-sill').fill('0.5');await page.locator('#opening-sill').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,500);
-   await page.locator('#opening-width').fill('1.5');await page.locator('#opening-width').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).width,1500);
+   await (await property(page,'#opening-sill')).fill('0.5');await (await property(page,'#opening-sill')).press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).sill,500);
+   await (await property(page,'#opening-width')).fill('1.5');await (await property(page,'#opening-width')).press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===win.id).width,1500);
    const door=before.levels[0].openings.find(o=>o.kind==='door');
-   const dw=before.levels[0].walls.find(w=>w.id===door.wallId),dp=M.at(dw,500);await selectPoint(dp.x,dw.height,dp.y);await page.locator('[data-opening="'+door.id+'"]').click();
-   await page.locator('#opening-height').fill('2.2');await page.locator('#opening-height').press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===door.id).height,2200);
+   const dw=before.levels[0].walls.find(w=>w.id===door.wallId),dp=M.at(dw,500);await selectPoint(dp.x,dw.height,dp.y);await (await property(page,'[data-opening="'+door.id+'"]')).click();
+   await (await property(page,'#opening-height')).fill('2.2');await (await property(page,'#opening-height')).press('Tab');assert.equal((await saved()).levels[0].openings.find(o=>o.id===door.id).height,2200);
    const col=before.levels[0].columns[0];await selectPoint(col.x+110,col.height,col.y+110);
-   await page.locator('[data-color="#bf8e78"]').click();await page.locator('[data-material="plaster"]').click();
-   await page.locator('#column-width').fill('0.4');await page.locator('#column-width').press('Tab');
+   await (await property(page,'[data-color="#bf8e78"]')).click();await (await property(page,'[data-material="plaster"]')).click();
+   await (await property(page,'#column-width')).fill('0.4');await (await property(page,'#column-width')).press('Tab');
    assert.equal((await saved()).levels[0].columns[0].finish.color,'#bf8e78');assert.equal((await saved()).levels[0].columns[0].width,400);
    await page.locator('[data-view="2d"]:visible').click();await page.locator('#plan [data-id]').first().waitFor();
    assert.equal((await saved()).levels[0].columns[0].width,400);

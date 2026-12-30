@@ -465,6 +465,7 @@ export async function makeViewer(
           .toArray(),
       );
       updateHandles();
+      publishSelectionBounds();
     });
   }
   controls.addEventListener('change', render);
@@ -1212,6 +1213,50 @@ export async function makeViewer(
       y: ((1 - v.y) * host.clientHeight) / 2,
       visible: v.z >= -1 && v.z <= 1,
     };
+  }
+  // Actual selected geometry projected into the current camera, not a tapped
+  // screen point. The mobile inspector follows when orbiting/zooming/moving.
+  function publishSelectionBounds() {
+    const points: Three.Vector3[] = [];
+    if (!walking && !presentation && selection && last && currentLevel) {
+      if (selection.kind === 'furniture') {
+        const objects = selectedItems();
+        for (const o of objects) {
+          const preview =
+            handleDrag?.preview?.id === o.id
+              ? handleDrag.preview
+              : furnitureDrag?.moved && furnitureDrag.original.id === o.id
+                ? { ...furnitureDrag.original, ...furnitureDrag.next }
+                : o;
+          for (const x of [-preview.width / 2, preview.width / 2])
+            for (const z of [-preview.depth / 2, preview.depth / 2])
+              for (const y of [preview.elevation, preview.elevation + preview.height])
+                points.push(worldPoint(preview, x, z, y));
+        }
+      } else {
+        const object = outline.visible ? outline : specialOutline;
+        if (object) {
+          object.updateWorldMatrix(true, false);
+          const box = new THREE.Box3().setFromObject(object);
+          if (!box.isEmpty())
+            for (const x of [box.min.x, box.max.x])
+              for (const y of [box.min.y, box.max.y])
+                for (const z of [box.min.z, box.max.z]) points.push(new THREE.Vector3(x, y, z));
+        }
+      }
+    }
+    const projected = points
+      .map(screenPoint)
+      .filter((p) => p.visible && Number.isFinite(p.x) && Number.isFinite(p.y));
+    const value = projected.length
+      ? JSON.stringify({
+          left: Math.round(Math.min(...projected.map((p) => p.x))),
+          top: Math.round(Math.min(...projected.map((p) => p.y))),
+          right: Math.round(Math.max(...projected.map((p) => p.x))),
+          bottom: Math.round(Math.max(...projected.map((p) => p.y))),
+        })
+      : '';
+    if (host.dataset.selectionBounds !== value) host.dataset.selectionBounds = value;
   }
   function drawGuides(o: Furniture | null | undefined) {
     if (

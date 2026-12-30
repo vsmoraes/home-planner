@@ -135,6 +135,7 @@ import { normalizeQuality } from './rendering/realistic-assets.mjs';
 import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
 import { dimensionFieldMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
 import { installPropertyPills } from './ui/property-pill.mjs';
+import { previewData } from './ui/inspector-editor.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
 import { createDesign } from './design.mjs';
@@ -442,7 +443,7 @@ async function setView(mode: unknown) {
 }
 $$('[data-view]').forEach((b) => (b.onclick = () => setView(b.dataset.view)));
 $('#three-properties').onclick = design.showProperties;
-$('#studio-select').onclick = () => design.pick(null);
+$('#studio-select').onclick = () => design.clearSelection();
 $('#studio-materials').onclick = () => {
   if (!$('#design-inspector').classList.contains('open')) design.showProperties();
   if (isCompactLayout()) $('#design-inspector').dataset.quickIntent = 'material';
@@ -878,7 +879,7 @@ function placed(id: string) {
   draft = null;
   hover = null;
   svg.dataset.tool = tool;
-  panel2D(false);
+  panel2D(isCompactLayout());
   $('.tools-panel').classList.remove('more-open');
   $('#more-tools').setAttribute('aria-expanded', 'false');
 }
@@ -923,7 +924,7 @@ function addOpening(p: Point) {
     level().openings.push(o);
     placed(o.id);
   });
-  if (isCompactLayout()) toast('Opening added. Tap Properties to set exact size.');
+  if (isCompactLayout()) toast('Opening added. Adjust its exact size in the inspector.');
 }
 function setTool(t: unknown) {
   if (!isTool(t)) return;
@@ -943,7 +944,7 @@ function setTool(t: unknown) {
   renderAll();
 }
 function select(id: string | null) {
-  if (selected !== id || !id) panel2D(!!id && !isCompactLayout());
+  if (selected !== id || !id || !$('#inspector').classList.contains('open')) panel2D(!!id);
   selected = id;
   renderAll();
 }
@@ -1778,7 +1779,13 @@ const dimField = (key: string, label: string, val: number) =>
   );
 const row = (...fields: string[]) => '<div class="field-row">' + fields.join('') + '</div>';
 const section = (title: string, body: string) =>
-  '<div class="property-section"><h3 class="section-title">' + title + '</h3>' + body + '</div>';
+  '<div class="property-section" data-editor-section="' +
+  safe(title) +
+  '"><h3 class="section-title">' +
+  title +
+  '</h3>' +
+  body +
+  '</div>';
 const button = (id: string, label: string, icon = 'plus', cls = 'subtle') =>
   '<button id="' + id + '" class="button full ' + cls + '">' + I(icon) + safe(label) + '</button>';
 const toggle = (key: string, name: string, val: boolean) =>
@@ -1903,6 +1910,13 @@ function renderInspector() {
   $('#studio-plan-actions').hidden = !obj;
   $('#studio-plan-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
   $('#studio-selection-name').dataset.planKey = obj?.id ?? tool;
+  $('#inspector').dataset.editorKind =
+    obj?.kind ?? (['wall', 'door', 'window', 'column'].includes(tool) ? 'tool' : 'project');
+  $('#inspector').dataset.editorPreview = previewData(
+    obj,
+    u,
+    obj?.kind === 'wall' ? clearWallSpan(obj, l.walls).length : undefined,
+  );
   $('#studio-selection-name').dataset.plan = obj
     ? obj.kind[0].toUpperCase() + obj.kind.slice(1)
     : ['wall', 'door', 'window', 'column'].includes(tool)
@@ -1998,12 +2012,11 @@ function renderInspector() {
             ' Junction allowances are outside the clear length.</p>',
         ) +
         '</details>';
-    } else if (isOpening(obj) && obj.kind !== 'cutout') {
+    } else if (isOpening(obj)) {
       const w = l.walls.find((w) => w.id === obj.wallId);
       html += section(
         'Opening size',
-        row(dimField('width', 'Width', obj.width), dimField('height', 'Height', obj.height)) +
-          (obj.kind === 'window' ? dimField('sill', 'Sill height', obj.sill) : ''),
+        row(dimField('width', 'Width', obj.width), dimField('height', 'Height', obj.height)),
       );
       html += section(
         'Position',
@@ -2012,6 +2025,8 @@ function renderInspector() {
           M.formatDistance(w ? M.length(w) : 0, u) +
           '. Opening remains attached to the wall.</div>',
       );
+      if (obj.kind !== 'door')
+        html += section('Elevation', dimField('sill', 'Sill height', obj.sill));
       if (obj.kind === 'door')
         html += section(
           'Door swing',

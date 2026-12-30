@@ -1,6 +1,8 @@
 import { COMPACT_LAYOUT_QUERY } from './mobile-layout.mjs';
 import type { SliderBinding } from './dimensions.mjs';
 import { t } from '../i18n/i18n.mjs';
+import { installInspectorEditor } from './inspector-editor.mjs';
+import { attachedPlacement, type Bounds } from './inspector-placement.mjs';
 
 // Presentation only: keep the original inspector subtree, IDs, event handlers,
 // validation, localization and undo transactions. Never duplicate a field.
@@ -209,7 +211,7 @@ export function installPropertyPills({
     );
     const valueText = value.querySelector<HTMLElement>('.quick-value-text')!,
       swatch = value.querySelector<HTMLElement>('.quick-swatch')!;
-    const expand = button('quick-property-expand', t('All properties'), icon('maximize'));
+    const expand = button('quick-property-expand', t('All properties'), icon('more'));
     const close = button('quick-property-close', t('Close properties'), icon('x'));
     panel.prepend(header, picker);
     const originalCloseLabel = fullClose.getAttribute('aria-label') ?? 'Close properties';
@@ -217,6 +219,9 @@ export function installPropertyPills({
     done.className = 'quick-back-label';
     done.textContent = t('Done');
     fullClose.append(done);
+    const editor = installInspectorEditor(panel, body);
+    let manuallyDocked = false,
+      frozen: Bounds | null = null;
     let mode: Mode = 'pill',
       items: Property[] = [],
       active: Property | undefined,
@@ -266,6 +271,38 @@ export function installPropertyPills({
       body.dataset.quickPath = '';
       marked.push(body);
     }
+    function hasSelection() {
+      return id === 'inspector'
+        ? app.classList.contains('has-2d-selection')
+        : $('view3d').classList.contains('has-selection');
+    }
+    function selectionBounds(): Bounds | null {
+      if (!hasSelection() || manuallyDocked) return null;
+      if (id === 'inspector') {
+        const selected = $('studio-selection-name').dataset.planKey;
+        const el = selected
+          ? document.querySelector<SVGElement>('#plan [data-id="' + CSS.escape(selected) + '"]')
+          : null;
+        if (!el) return null;
+        const r = el.getBoundingClientRect();
+        // Thin walls/measurements still have a real footprint.
+        return { left: r.left, top: r.top, right: r.right, bottom: r.bottom };
+      }
+      const host = $('three-canvas');
+      try {
+        const b = JSON.parse(host.dataset.selectionBounds ?? 'null') as Bounds | null;
+        if (!b) return null;
+        const r = host.getBoundingClientRect();
+        return {
+          left: b.left + r.left,
+          top: b.top + r.top,
+          right: b.right + r.left,
+          bottom: b.bottom + r.top,
+        };
+      } catch {
+        return null;
+      }
+    }
     function currentContext() {
       const selected = $('studio-selection-name');
       return id === 'inspector'
@@ -280,6 +317,8 @@ export function installPropertyPills({
       if (mode === 'edit' && body.contains(document.activeElement))
         (document.activeElement as HTMLElement)?.blur();
       if (mode === 'edit' && next !== 'edit') sliders.finish();
+      if (next === 'edit' || next === 'picker') frozen = selectionBounds();
+      else frozen = null;
       mode = next;
       clearMarks();
       sync();
@@ -327,7 +366,7 @@ export function installPropertyPills({
       );
     }
     function place() {
-      if (!isOpen() || gesture?.moved) return;
+      if (!isOpen() || gesture || scrub) return;
       const a = app.getBoundingClientRect(),
         c = workspace.getBoundingClientRect();
       if (mode === 'full') {
@@ -343,17 +382,30 @@ export function installPropertyPills({
         bottom = Math.max(top + 50, Math.min(a.bottom, c.bottom) - 58);
       const maxHeight = Math.max(50, bottom - top);
       panel.style.setProperty('--quick-max-height', maxHeight + 'px');
-      panel.dataset.quickEdge = anchor.y === 1 ? 'bottom' : 'top';
+      const target = mode === 'pill' ? selectionBounds() : (frozen ?? selectionBounds());
+      // Determine the disclosure direction from the resting pill before measuring
+      // the transient editor, so the chosen anchor does not overlap the control.
+      const resting =
+        target && attachedPlacement(target, { left, top, right, bottom }, panel.offsetWidth, 50);
+      panel.dataset.quickEdge = resting ? resting.edge : anchor.y === 1 ? 'bottom' : 'top';
       const w = panel.offsetWidth,
         h = panel.offsetHeight,
         x = anchor.x ? right - w : left,
         y = anchor.y ? bottom - h : top;
-      panel.style.setProperty('--quick-left', clamp(x, left, right - w) - a.x + 'px');
-      panel.style.setProperty('--quick-top', clamp(y, top, bottom - h) - a.y + 'px');
+      const placed =
+        resting && target ? attachedPlacement(target, { left, top, right, bottom }, w, h) : null;
+      panel.dataset.quickAttached = String(!!placed);
+      if (placed) panel.dataset.quickEdge = placed.edge;
+      panel.style.setProperty(
+        '--quick-left',
+        clamp(placed?.left ?? x, left, right - w) - a.x + 'px',
+      );
+      panel.style.setProperty('--quick-top', clamp(placed?.top ?? y, top, bottom - h) - a.y + 'px');
     }
     function sync() {
       const open = isOpen();
       if (!open) {
+        editor.sync(!compact.matches && panel.classList.contains('open'), currentContext());
         if (wasOpen) {
           sliders.finish();
           clearMarks();
@@ -362,6 +414,7 @@ export function installPropertyPills({
           context = '';
           gesture = null;
           scrub = null;
+          frozen = null;
         }
         wasOpen = false;
         header.hidden = true;
@@ -380,6 +433,8 @@ export function installPropertyPills({
       const nextContext = currentContext();
       if (nextContext !== context) {
         sliders.finish();
+        manuallyDocked = false;
+        frozen = null;
         // A drill-down from the dedicated editor (e.g. wall → opening)
         // stays in that editor. Only quick interactions reset to the pill.
         if (mode !== 'full') mode = 'pill';
@@ -403,6 +458,8 @@ export function installPropertyPills({
       key = active?.key ?? '';
       if (!active && mode !== 'full') mode = 'pill';
       panel.dataset.quickMode = mode;
+      panel.dataset.quickSelection = String(hasSelection());
+      editor.sync(mode === 'full', context, active?.node);
       header.hidden = mode === 'full';
       picker.hidden = mode !== 'picker';
       setText(done, t('Done'));
@@ -477,7 +534,7 @@ export function installPropertyPills({
     expand.onclick = () => setMode('full', true);
     close.onclick = () => {
       fullClose.click();
-      focus($('studio-selection-edit').offsetWidth ? $('studio-selection-edit') : $('mobile-menu'));
+      focus($('mobile-menu'));
     };
     fullClose.addEventListener(
       'click',
@@ -534,6 +591,8 @@ export function installPropertyPills({
           x: r.x + r.width / 2 > c.x + c.width / 2 ? 1 : 0,
           y: r.y + r.height / 2 > c.y + c.height / 2 ? 1 : 0,
         };
+        manuallyDocked = true;
+        frozen = null;
         remember();
         noChoose = true;
       }
@@ -552,6 +611,8 @@ export function installPropertyPills({
       if (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
         anchor.x = e.key === 'ArrowRight' ? 1 : 0;
       else anchor.y = e.key === 'ArrowDown' ? 1 : 0;
+      manuallyDocked = true;
+      frozen = null;
       remember();
       place();
     });
@@ -587,6 +648,7 @@ export function installPropertyPills({
         sliders.finish();
       }
       scrub = null;
+      place();
     };
     value.addEventListener('pointerup', stopScrub);
     value.addEventListener('pointercancel', stopScrub);
@@ -616,7 +678,10 @@ export function installPropertyPills({
         queueMicrotask(() => setMode('pill', true));
     });
     const observer = new MutationObserver(schedule);
-    observer.observe(body, {
+    const source = body.querySelector<HTMLElement>(
+      id === 'inspector' ? '#properties' : '#design-properties',
+    )!;
+    const options: MutationObserverInit = {
       subtree: true,
       childList: true,
       characterData: true,
@@ -634,8 +699,16 @@ export function installPropertyPills({
         'style',
         'class',
       ],
+    };
+    observer.observe(source, options);
+    const settings = body.querySelector('.measurement-settings');
+    if (settings) observer.observe(settings, options);
+    observer.observe(editor.actions, { childList: true });
+    observer.observe(editor.additional, { childList: true });
+    observer.observe(panel, {
+      attributes: true,
+      attributeFilter: ['class', 'data-quick-intent', 'data-editor-kind', 'data-editor-preview'],
     });
-    observer.observe(panel, { attributes: true, attributeFilter: ['class', 'data-quick-intent'] });
     observer.observe($('studio-selection-name'), {
       attributes: true,
       attributeFilter: ['data-plan-key', 'data-three-key'],
@@ -652,7 +725,10 @@ export function installPropertyPills({
       escape: () => {
         if (!isOpen()) return false;
         if (mode !== 'pill') setMode('pill', true);
-        else close.click();
+        else if (hasSelection()) {
+          if (id === 'inspector') $('clear-selection').click();
+          else $('studio-select').click();
+        } else close.click();
         return true;
       },
       pickerOutside: (target: Node) => {
@@ -681,6 +757,27 @@ export function installPropertyPills({
   resize.observe(workspace);
   resize.observe(dock);
   resize.observe(bar);
+  let frame = 0;
+  const placeFrame = () => {
+    if (frame) return;
+    frame = requestAnimationFrame(() => {
+      frame = 0;
+      controllers.forEach((c) => c.place());
+    });
+  };
+  const geometry = new MutationObserver(placeFrame);
+  geometry.observe($('plan'), {
+    attributes: true,
+    attributeFilter: ['viewBox'],
+    childList: true,
+    subtree: true,
+  });
+  geometry.observe($('three-canvas'), {
+    attributes: true,
+    attributeFilter: ['data-selection-bounds'],
+  });
+  document.addEventListener('pointerup', placeFrame, true);
+  compact.addEventListener('change', placeFrame);
   document.addEventListener(
     'pointerdown',
     (e) => {

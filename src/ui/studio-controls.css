@@ -692,3 +692,72 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 @keyframes quick-editor-enter {from{opacity:0;translate:0 7px}to{opacity:1;translate:0 0}}
 @media(prefers-reduced-motion:reduce) {#app > :is(#inspector,#design-inspector).open {animation:none!important}}
 @media print {#app > :is(#inspector,#design-inspector) {display:none!important}}
+
+/* Universal full editor: one scroll owner; pinned identity, tabs and applicable
+   actions; the actual property inputs stay in their original DOM. */
+.editor-tabs,.editor-preview,.editor-more-actions,.editor-action-footer {display:none}
+#app :is(#inspector,#design-inspector)[data-editor-active] {background:var(--paper);gap:0;overflow:hidden}
+#app :is(#inspector,#design-inspector)[data-editor-active] > :is(.inspector-header,.design-header) {background:var(--panel);flex:none;border-bottom:1px solid var(--line);padding:10px 12px!important;align-items:center}
+#app :is(#inspector,#design-inspector)[data-editor-active] :is(.inspector-header,.design-header) h2 {font-size:17px;font-weight:700;line-height:1.2}
+#app :is(#inspector,#design-inspector)[data-editor-active] #design-tabs,
+#app :is(#inspector,#design-inspector)[data-editor-active] > :is(.studio-inspector-footer,#studio-inspector-actions,.inspector-footer),
+#app :is(#inspector,#design-inspector)[data-editor-active] #studio-inspector-menu {display:none!important}
+#app :is(#inspector,#design-inspector)[data-editor-active] .editor-tabs:not([hidden]) {
+  display:grid;grid-template-columns:repeat(var(--editor-tab-count,4),minmax(0,1fr));align-items:stretch;gap:3px;flex:none;padding:6px 8px;background:var(--panel);border-bottom:1px solid var(--line);
+}
+.editor-tabs::-webkit-scrollbar {display:none}
+.editor-tabs button {flex:1 0 auto;min-height:44px;min-width:0;padding:5px 3px;border-radius:8px;color:var(--muted);background:var(--input);font-size:12px;line-height:1.2;font-weight:650;white-space:normal;overflow-wrap:anywhere;transition:background var(--studio-fast) ease,color var(--studio-fast) ease}
+.editor-tabs button[aria-selected=true] {background:var(--pale);color:var(--accent-dark);box-shadow:inset 0 0 0 1px var(--accent)}
+.editor-tabs button:focus-visible {outline-offset:-2px}
+#app :is(#inspector,#design-inspector)[data-editor-active] > .properties {display:block!important;flex:1 1 0;min-height:0;min-width:0;overflow:auto;overflow-x:hidden;overscroll-behavior:contain;padding:10px;scroll-padding:10px;container-type:inline-size}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties [data-studio-section] {display:contents!important}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties [data-editor-visible=false] {display:none!important}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .property-section {padding:12px;margin:0 auto 10px;max-width:760px;background:var(--panel);border:1px solid var(--line);border-radius:12px;gap:9px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .property-section[hidden] {display:none!important}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .section-title {font-size:13px;font-weight:700;color:var(--ink);margin:0 0 3px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .field label {color:var(--muted);font-size:13px;font-weight:550;overflow-wrap:anywhere}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .field-row {grid-template-columns:minmax(0,1fr);gap:8px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .field.dimension-field {grid-template-columns:minmax(0,1fr) minmax(0,1.65fr)!important;gap:4px 8px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .field input:not([type=range],[type=color]),#app :is(#inspector,#design-inspector)[data-editor-active] .properties select {min-height:44px;max-width:100%;font-size:16px;background:var(--input);border:1px solid var(--line);border-radius:8px;font-variant-numeric:tabular-nums}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-field input.dimension-slider {display:none}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-field:focus-within input.dimension-slider {display:block;min-height:44px;height:44px;animation:quick-reveal 120ms var(--studio-ease) both}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-field input.dimension-slider[hidden] {display:none!important}
+#app :is(#inspector,#design-inspector)[data-editor-active] .dimension-step {min-width:34px;min-height:44px;flex-basis:34px;width:34px;border-radius:8px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry {gap:4px;min-width:0}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry .input-wrap {min-width:0}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .dimension-entry input[data-dimension] {padding-inline:7px 17px}
+@container(max-width:285px) {
+  #app :is(#inspector,#design-inspector)[data-editor-active] .properties .field.dimension-field {grid-template-columns:minmax(0,1fr)!important}
+}
+#app :is(#inspector,#design-inspector)[data-editor-active] .editor-preview:not([hidden]) {display:block;max-width:760px;margin:0 auto 10px;border:1px solid var(--line);background:var(--panel);border-radius:12px;padding:8px 12px}
+.editor-preview svg {display:block;width:100%;max-height:150px;aspect-ratio:300/122;font-family:inherit}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .swatch-grid {grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:7px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .swatch-grid .material-swatch {display:block!important;min-height:48px;height:52px;padding:3px;border-radius:9px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .swatch-grid .material-swatch img {width:100%;height:100%;object-fit:cover;border-radius:6px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .properties .swatch-grid :is(.color-swatch,.custom-swatch) {min-height:44px;height:44px;border-radius:8px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .editor-more-actions:not([hidden]):not([data-editor-visible=false]) {display:grid;grid-template-columns:repeat(auto-fit,minmax(112px,1fr));gap:8px;max-width:760px;margin:0 auto 10px}
+#app :is(#inspector,#design-inspector)[data-editor-active] .editor-action-footer:not([hidden]) {display:flex;flex:none;gap:7px;padding:8px 10px;background:var(--panel);border-top:1px solid var(--line);justify-content:center;align-items:stretch}
+.editor-action-footer .studio-menu-item {display:flex;flex:1 1 0;min-width:0;max-width:230px;min-height:48px;align-items:center;justify-content:center;gap:5px;padding:5px 3px;flex-direction:column;text-align:center;border-radius:10px;background:var(--input);font-size:11px;line-height:1.15;white-space:normal}
+.editor-action-footer .studio-menu-item svg {width:19px;height:19px}
+.editor-more-actions .studio-menu-item {min-height:48px;background:var(--panel);border:1px solid var(--line);border-radius:10px;white-space:normal}
+.editor-action-footer .studio-menu-item.danger {color:#b94040;background:var(--input)}
+@media(max-width:900px),(max-width:1100px) and (max-height:600px) {
+  #app .studio-selection-bar {display:none!important}
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true]:not([data-quick-mode=full]) {width:min(230px,calc(100% - 16px))}
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true] > .quick-property-bar:not([hidden]) {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px}
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true] .quick-property-close {display:none}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] > .properties {padding:12px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-tabs {padding-inline:12px}
+  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .editor-action-footer:not([hidden]) {padding:8px 12px}
+  #app.walking > #design-inspector,#app.immersive > #design-inspector {display:none!important}
+  /* Preserve the full touch target and readable field even at 230 px. */
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true][data-quick-mode=edit] .properties .field.dimension-scrubbable[data-quick-active] {grid-template-columns:minmax(130px,1.5fr) minmax(42px,1fr)!important;gap:3px}
+  #app > :is(#inspector,#design-inspector)[data-quick-selection=true][data-quick-mode=edit] .dimension-step {width:36px;flex-basis:36px;min-width:36px}
+}
+/* Override legacy mobile sheet rules and icon sizing, including SVG diagrams. */
+#app :is(#inspector,#design-inspector)[data-editor-active] .editor-preview > svg {display:block;width:100%!important;height:auto!important;min-height:84px;max-height:150px;aspect-ratio:300/122}
+@media(max-width:900px),(max-width:1100px) and (max-height:600px) {
+  #app[data-layout] > :is(#inspector,#design-inspector).open[data-quick-mode]:not([data-quick-mode=full]) {top:var(--quick-top,70px)!important;left:var(--quick-left,8px)!important;right:auto!important;bottom:auto!important;transform:none;transition:none}
+  #app[data-layout] > :is(#inspector,#design-inspector).open[data-quick-selection=true][data-quick-mode]:not([data-quick-mode=full]) {width:min(230px,calc(100% - 16px))!important}
+  #app[data-layout] > :is(#inspector,#design-inspector).open[data-quick-selection=true][data-quick-mode]:not([data-quick-mode=full]) > .quick-property-bar:not([hidden]) {grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) 44px}
+}

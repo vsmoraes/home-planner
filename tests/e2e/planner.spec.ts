@@ -211,22 +211,37 @@ test('short landscape uses a side menu and preserves drawing height', async ({ p
 test('selected 2D element actions are reachable without canvas overlays', async ({ page }) => {
   await page.goto('/');
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
+  const plan = page.locator('#plan');
+  const before = await plan.boundingBox();
   const wall = page.locator('#plan [data-id="' + saved.levels[0].walls[0].id + '"]').first();
   const box = (await wall.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const mobile = page.viewportSize()!.width <= 900;
+  const inspector = page.locator('#inspector');
+  await expect(inspector).toBeVisible();
   if (mobile) {
-    await expect(page.locator('#studio-selection-bar')).toBeVisible();
-    await page.locator('#studio-selection-more').click();
-    await expect(page.locator('#studio-action-sheet')).toBeVisible();
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
-    await page.locator('#studio-action-grid [data-command="inspector-toggle"]').click();
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await expect(inspector).toHaveAttribute('data-quick-attached', 'true');
+    expect((await inspector.boundingBox())!.width).toBeLessThanOrEqual(232);
+    expect(await plan.boundingBox()).toEqual(before);
+    await inspector.locator('.quick-property-expand').click();
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+    expect(await plan.boundingBox()).toEqual(before);
   }
-  await expect(page.locator('#inspector')).toBeVisible();
-  if (mobile) await page.locator('#inspector .quick-property-expand').click();
-  await expect(page.locator('#studio-plan-delete')).toBeVisible();
+  await expect(inspector.locator('.editor-preview')).toBeVisible();
+  await inspector.locator('[data-editor-tab=size]').click();
   await expect(page.locator('#f-clearLength')).toBeVisible();
-  await page.locator('#studio-plan-delete').click();
+  await inspector.locator('[data-editor-tab=position]').click();
+  await expect(page.locator('#f-ax')).toBeVisible();
+  await expect(page.locator('#f-clearLength')).toBeHidden();
+  if (mobile) {
+    await page.locator('#close-inspector').click();
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await inspector.locator('.quick-property-expand').click();
+    await expect(inspector.locator('.editor-preview')).toBeVisible();
+  }
+  await inspector.locator('.editor-action-footer [data-command=quick-delete]').click();
   expect(
     await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!).levels[0].walls.length, key),
   ).toBe(saved.levels[0].walls.length - 1);
@@ -265,43 +280,37 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   ).toBe('auto');
   await page.locator('#furniture-search').fill('double bed');
   await page.locator('[data-product="bed-double"]').click();
-  await expect(page.locator('#studio-selection-bar')).toBeVisible();
   expect(
     await page.evaluate(
       (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
       key,
     ),
   ).toBe(initial + 1);
+  const inspector = page.locator('#design-inspector');
   if (mobile) {
-    const scene = (await page.locator('#three-canvas').boundingBox())!;
-    await page.locator('#studio-selection-more').click();
-    const sheet = page.locator('#studio-action-sheet');
-    await expect(sheet).toBeVisible();
-    const menu = (await sheet.boundingBox())!,
-      resized = (await page.locator('#three-canvas').boundingBox())!;
-    const dock = (await page.locator('#mobile-dock').boundingBox())!;
-    expect(resized.height).toBeLessThan(scene.height);
-    expect(resized.y + resized.height).toBeLessThanOrEqual(menu.y + 1);
-    expect(menu.y + menu.height).toBeLessThanOrEqual(dock.y + 1);
-    await testInfo.attach('mobile-object-actions', {
-      body: await page.screenshot(),
-      contentType: 'image/png',
-    });
-    await sheet.locator('[data-command="quick-duplicate"]').click();
+    await expect(page.locator('#studio-selection-bar')).toBeHidden();
+    await expect(inspector).toBeVisible();
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await expect(inspector).toHaveAttribute('data-quick-attached', 'true');
+    const scene = await page.locator('#three-canvas').boundingBox();
+    await inspector.locator('.quick-property-expand').click();
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+    expect(await page.locator('#three-canvas').boundingBox()).toEqual(scene);
   } else {
-    await page.locator('#studio-selection-edit').click();
-    await expect(page.locator('#design-inspector')).toBeVisible();
-    await page.locator('#studio-inspector-more').click();
-    await expect(page.locator('#studio-inspector-menu')).toBeVisible();
-    const scene = (await page.locator('#three-canvas').boundingBox())!,
-      menu = (await page.locator('#studio-inspector-menu').boundingBox())!;
-    expect(scene.x + scene.width).toBeLessThanOrEqual(menu.x + 1);
-    await testInfo.attach('desktop-object-actions', {
-      body: await page.screenshot(),
-      contentType: 'image/png',
-    });
-    await page.locator('#studio-inspector-copy').click();
+    if (!(await inspector.isVisible())) await page.locator('#studio-selection-edit').click();
+    await expect(inspector).toBeVisible();
   }
+  await inspector.locator('[data-editor-tab=size]').click();
+  await expect(inspector.locator('.editor-preview')).toBeVisible();
+  await expect(page.locator('#furniture-width')).toBeVisible();
+  await expect(page.locator('#furniture-width-slider')).toBeHidden();
+  await inspector.locator('[data-editor-tab=appearance]').click();
+  await expect(inspector.locator('.material-swatch').first()).toBeVisible();
+  await testInfo.attach('object-properties', {
+    body: await page.screenshot(),
+    contentType: 'image/png',
+  });
+  await inspector.locator('.editor-action-footer [data-command=quick-duplicate]').click();
   expect(
     await page.evaluate(
       (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
