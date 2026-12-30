@@ -60,6 +60,7 @@ interface FurnitureDrag {
 }
 type HandleDef =
   | { kind: 'resize'; a: number; b: number; label: string; glyph?: string }
+  | { kind: 'move'; label: string; glyph?: string }
   | { kind: 'height'; label: string; glyph?: string }
   | { kind: 'rotate'; label: string; glyph?: string }
   | { kind: 'elevation'; label: string; glyph?: string };
@@ -1188,6 +1189,7 @@ export async function makeViewer(
   overlay.setAttribute('aria-label', 'Object transform handles');
   host.append(overlay);
   const defs: HandleDef[] = [
+    { kind: 'move', label: 'Move selected object', glyph: '✥' },
     { kind: 'resize', a: 1, b: 1, label: 'Resize width and depth' },
     { kind: 'resize', a: -1, b: 1, label: 'Resize opposite corner' },
     { kind: 'resize', a: 1, b: 0, label: 'Resize width' },
@@ -1218,7 +1220,14 @@ export async function makeViewer(
   clearanceOverlay.classList.add('clearance-overlay');
   clearanceOverlay.setAttribute('aria-hidden', 'true');
   overlay.prepend(clearanceOverlay);
-  const readout = document.createElement('div');
+  const readout = document.createElement('button');
+  readout.type = 'button';
+  readout.setAttribute('aria-label', 'Edit exact measurement');
+  readout.addEventListener('click', () => {
+    document
+      .getElementById('design-inspector')
+      ?.dispatchEvent(new CustomEvent('planner:exact-property', { detail: readout.dataset.field }));
+  });
   readout.className = 'transform-readout';
   readout.hidden = true;
   overlay.append(readout);
@@ -1360,7 +1369,14 @@ export async function makeViewer(
     if (clearanceOverlay.innerHTML !== markup) clearanceOverlay.innerHTML = markup;
   }
   function updateHandles() {
-    if (walking || presentation) {
+    const compact = document.getElementById('app')?.classList.contains('three-adaptive') ?? false;
+    const property = document.getElementById('design-inspector')?.dataset.deckProperty ?? '';
+    const finish = compact && /^(group:|wall-side|finish-room)/.test(property);
+    if (
+      walking ||
+      presentation ||
+      document.getElementById('app')?.classList.contains('three-focused')
+    ) {
       clearanceOverlay.replaceChildren();
       placementMarker.hidden = true;
       readout.hidden = true;
@@ -1387,7 +1403,8 @@ export async function makeViewer(
       !o ||
       !last ||
       !active ||
-      transformMode === 'move' ||
+      (!compact && transformMode === 'move') ||
+      finish ||
       o.locked ||
       selectedItems().length > 1
     ) {
@@ -1399,7 +1416,14 @@ export async function makeViewer(
     const occupied: ScreenPoint[] = [];
     for (const h of handles) {
       const show =
-        (transformMode === 'resize' && ['resize', 'height', 'rotate'].includes(h.kind)) ||
+        (compact && transformMode === 'move' && h.kind === 'move') ||
+        (transformMode === 'resize' &&
+          (compact
+            ? property === 'furniture-height'
+              ? h.kind === 'height'
+              : h.kind === 'resize' &&
+                (property === 'furniture-depth' ? h.a === 0 && h.b === 1 : h.a === 1 && h.b === 0)
+            : ['resize', 'height', 'rotate'].includes(h.kind))) ||
         (transformMode === 'rotate' && h.kind === 'rotate') ||
         (transformMode === 'elevation' && h.kind === 'elevation' && canElevate(o));
       let p;
@@ -1408,6 +1432,7 @@ export async function makeViewer(
       else if (h.kind === 'rotate')
         p = worldPoint(o, o.width / 2 + Math.max(250, o.width * 0.25), 0, o.elevation);
       else if (h.kind === 'height') p = worldPoint(o, 0, 0, o.elevation + o.height);
+      else if (h.kind === 'move') p = worldPoint(o, 0, 0, o.elevation + o.height * 0.55);
       else p = worldPoint(o, o.width / 2, 0, o.elevation + o.height / 2);
       const q = screenPoint(p),
         dragging = handleDrag?.handle === h;
@@ -1428,9 +1453,31 @@ export async function makeViewer(
       }
     }
     const q = screenPoint(worldPoint(o, 0, 0, o.elevation + o.height));
-    readout.hidden = !q.visible;
+    readout.hidden = !q.visible || (compact && (transformMode === 'move' || finish));
+    readout.tabIndex = compact ? 0 : -1;
     readout.style.left = Math.max(70, Math.min(host.clientWidth - 70, q.x)) + 'px';
-    readout.style.top = Math.max(15, q.y - 26) + 'px';
+    readout.style.top = Math.max(compact ? 24 : 15, q.y - (compact ? 46 : 26)) + 'px';
+    readout.dataset.field =
+      transformMode === 'rotate'
+        ? 'furniture-rotation'
+        : transformMode === 'elevation'
+          ? 'furniture-elevation'
+          : /^furniture-(width|depth|height)$/.test(property)
+            ? property
+            : 'furniture-width';
+    if (compact) {
+      const key = readout.dataset.field.split('-')[1] as
+        | 'width'
+        | 'depth'
+        | 'height'
+        | 'rotation'
+        | 'elevation';
+      readout.textContent =
+        key === 'rotation'
+          ? Math.round(o.rotation) + '°'
+          : formatDistance(o[key], getUnit?.() || 'metric');
+      return;
+    }
     readout.textContent =
       transformMode === 'rotate' || handleDrag?.handle.kind === 'rotate'
         ? Math.round(o.rotation) + '°'
@@ -1460,6 +1507,7 @@ export async function makeViewer(
     const d = handleDrag;
     if (!d) return;
     handleDrag = null;
+    alignmentGuides = [];
     controls.enabled = active;
     const o = selectedObject();
     if (o && last) {
@@ -1478,7 +1526,34 @@ export async function makeViewer(
   function focusSelection({ frame = false, markNew = false } = {}) {
     if (!active || !last || !selection) return;
     const o = selectedObject();
-    if (!o) return;
+    if (!o) {
+      const object = outline.visible ? outline : specialOutline;
+      if (!object || !frame) return;
+      resize();
+      object.updateWorldMatrix(true, false);
+      const box = new THREE.Box3().setFromObject(object);
+      if (box.isEmpty()) return;
+      const size = box.getSize(new THREE.Vector3()),
+        target = box.getCenter(new THREE.Vector3());
+      const offset = camera.position.clone().sub(controls.target);
+      const distance = objectFocusDistance(
+        {
+          width: Math.max(100, size.x * 1000),
+          depth: Math.max(100, size.z * 1000),
+          height: Math.max(100, size.y * 1000),
+        },
+        {
+          aspect: camera.aspect,
+          fov: camera.fov,
+          current: offset.length(),
+          min: controls.minDistance,
+          max: controls.maxDistance,
+        },
+      );
+      offset.setLength(distance);
+      moveFocus(target, offset, true);
+      return true;
+    }
     // The catalog has just closed. Measure the reclaimed canvas before fitting.
     if (frame) resize();
     const selected = selectedItems(),
@@ -1517,6 +1592,18 @@ export async function makeViewer(
     moveFocus(target, offset, !markNew);
     return true;
   }
+  let studioCamera: { target: Three.Vector3; position: Three.Vector3 } | null = null;
+  function setInspectorFocus(focused: boolean) {
+    if (focused && !studioCamera && active && !walking) {
+      studioCamera = { target: controls.target.clone(), position: camera.position.clone() };
+      resize();
+      focusSelection({ frame: true });
+    } else if (!focused && studioCamera) {
+      const saved = studioCamera;
+      studioCamera = null;
+      if (active && !walking) moveFocus(saved.target, saved.position.sub(saved.target), true);
+    }
+  }
   function setTransformMode(mode: TransformMode, lock = false) {
     if (transformMode !== mode && handleDrag) stopHandle(true);
     transformMode = ['move', 'resize', 'rotate', 'elevation'].includes(mode) ? mode : 'move';
@@ -1538,7 +1625,7 @@ export async function makeViewer(
       return;
     const plane = new THREE.Plane(new THREE.Vector3(0, 1, 0), -o.elevation / 1000),
       point = pointerPlane(e, plane);
-    if (['resize', 'rotate'].includes(h.kind) && !point) return;
+    if (['resize', 'rotate', 'move'].includes(h.kind) && !point) return;
     const p = worldPoint(o, 0, 0, o.elevation),
       a = screenPoint(p),
       b = screenPoint(p.clone().add(new THREE.Vector3(0, 1, 0))),
@@ -1589,15 +1676,25 @@ export async function makeViewer(
     else {
       const p = pointerPlane(e, d.plane);
       if (!p || !d.point) return;
-      patch =
-        h.kind === 'rotate'
-          ? rotateObject(o, modelPoint(d.point), modelPoint(p), !!getMagnets?.() && !e.shiftKey)
-          : resizeObject(o, (p.x - d.point.x) * 1000, (p.z - d.point.z) * 1000, {
-              a: h.a,
-              b: h.b,
-              step,
-              proportional,
-            });
+      if (h.kind === 'move') {
+        const x = o.x + (p.x - d.point.x) * 1000,
+          y = o.y + (p.z - d.point.z) * 1000;
+        const magnet = !!getMagnets?.() && !e.shiftKey;
+        const result = precisionMove(currentLevel, o, x, y, { step, magnet, exclude: [o.id] });
+        alignmentGuides = result.guides;
+        patch =
+          modularSnap(currentLevel, o, { x, y }, { magnet })?.patch ??
+          surfaceMount(currentLevel, o, result.patch, { magnet });
+      } else
+        patch =
+          h.kind === 'rotate'
+            ? rotateObject(o, modelPoint(d.point), modelPoint(p), !!getMagnets?.() && !e.shiftKey)
+            : resizeObject(o, (p.x - d.point.x) * 1000, (p.z - d.point.z) * 1000, {
+                a: h.a,
+                b: h.b,
+                step,
+                proportional,
+              });
     }
     const next = furniturePatch(o, patch);
     if (!next) return;
@@ -1636,6 +1733,11 @@ export async function makeViewer(
         n = ['ArrowUp', 'ArrowRight'].includes(e.key) ? 1 : -1;
       let patch;
       if (h.kind === 'rotate') patch = { rotation: (Math.round(o.rotation) + n + 360) % 360 };
+      else if (h.kind === 'move')
+        patch = {
+          x: o.x + (e.key === 'ArrowRight' ? step : e.key === 'ArrowLeft' ? -step : 0),
+          y: o.y + (e.key === 'ArrowDown' ? step : e.key === 'ArrowUp' ? -step : 0),
+        };
       else if (h.kind === 'height' || h.kind === 'elevation')
         patch = verticalObject(o, n * step, { kind: h.kind, step, proportional });
       else {
@@ -1653,6 +1755,11 @@ export async function makeViewer(
     });
   }
   const hostEvents = new AbortController();
+  const deckObserver = new MutationObserver(() => render());
+  const deck = document.getElementById('design-inspector');
+  if (deck)
+    deckObserver.observe(deck, { attributes: true, attributeFilter: ['data-deck-property'] });
+  hostEvents.signal.addEventListener('abort', () => deckObserver.disconnect(), { once: true });
   host.addEventListener(
     'pointerdown',
     (e) => {
@@ -1747,6 +1854,12 @@ export async function makeViewer(
         kind === 'furniture' &&
         selectionIds().includes(id) &&
         transformMode === 'move' &&
+        (!document.getElementById('app')?.classList.contains('three-adaptive') ||
+          selectedItems().length > 1) &&
+        (!document.getElementById('app')?.classList.contains('three-adaptive') ||
+          !/^(group:|wall-side|finish-room)/.test(
+            document.getElementById('design-inspector')?.dataset.deckProperty ?? '',
+          )) &&
         !e.ctrlKey &&
         !e.metaKey
       ) {
@@ -1776,6 +1889,8 @@ export async function makeViewer(
       if (
         !pointers.size &&
         canDragSelection(selection, { kind, id }) &&
+        (!document.getElementById('app')?.classList.contains('three-adaptive') ||
+          document.getElementById('design-inspector')?.dataset.deckProperty === 'opening-sill') &&
         ['window', 'cutout'].includes(kind) &&
         !e.ctrlKey &&
         !e.metaKey
@@ -2258,6 +2373,7 @@ export async function makeViewer(
     setAppearance,
     setTransformMode,
     focusSelection,
+    setInspectorFocus,
     placementAnchor,
     setRoomFocus,
     setGuides,

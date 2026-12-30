@@ -92,6 +92,7 @@ test('real planner DOM: project history, exact wall drawing, settings, variation
   expect(document.querySelector('[data-product="bed-double"]')).not.toBeNull();
   const before = saved().levels[0].furniture.length;
   click('[data-product="bed-double"]');
+  if (document.querySelector('#catalog-place')) click('#catalog-place');
   expect(saved().levels[0].furniture).toHaveLength(before + 1);
   click('#three-properties');
   const item = saved().levels[0].furniture.at(-1)!;

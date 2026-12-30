@@ -475,12 +475,27 @@ $('#three-top').onclick = () => {
 $('#three-minus').onclick = () => viewer?.zoom(1.22);
 $('#three-plus').onclick = () => viewer?.zoom(0.82);
 function closeViewOptions() {
+  const wasOpen = !$('#view-options-panel').hidden;
   $('#view-options-panel').hidden = true;
   $('#view-options').setAttribute('aria-expanded', 'false');
   $('#studio-more').setAttribute('aria-expanded', 'false');
+  if (
+    wasOpen &&
+    viewMode === '3d' &&
+    isCompactLayout() &&
+    !$('#object-panel').classList.contains('catalog-open') &&
+    $('#precision-panel').hidden &&
+    $('#view3d').classList.contains('has-selection') &&
+    !$('#design-inspector').classList.contains('open')
+  )
+    design.showProperties();
 }
 $('#view-options').onclick = () => {
   const open = $('#view-options-panel').hidden;
+  if (!open) {
+    closeViewOptions();
+    return;
+  }
   design.close();
   design.render();
   $('#view-options-panel').hidden = !open;
@@ -3032,6 +3047,9 @@ $('#help-btn').onclick = () =>
 document.addEventListener('click', (e) => {
   if (eventElement(e)?.closest<HTMLElement>('#help-close')) $<HTMLDialogElement>('#modal').close();
 });
+document.addEventListener('planner:focus-studio', (event) =>
+  viewer?.setInspectorFocus((event as CustomEvent<boolean>).detail),
+);
 installPropertyPills({ icon: I, planSliders, designSliders });
 installStudioControls(I);
 // Fit the first frame synchronously; otherwise a late ResizeObserver can replace

@@ -151,6 +151,8 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   expect(sceneBox.x + sceneBox.width).toBeLessThanOrEqual(933);
   await expect(page.locator('#catalog-category')).toBeInViewport();
   await page.locator('[data-product=bed-double]').click();
+  await expect(page.locator('#catalog-place')).toBeVisible();
+  await page.locator('#catalog-place').click();
   const baseline = (await page.locator('#three-canvas').boundingBox())!;
   await expect(page.locator('#studio-selection-bar')).toBeHidden();
   const inspector = page.locator('#design-inspector');
@@ -158,9 +160,13 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   const panel = (await inspector.boundingBox())!;
   const resized = (await page.locator('#three-canvas').boundingBox())!;
   expect(resized).toEqual(baseline);
-  expect(panel.height).toBeLessThanOrEqual(52);
+  expect(panel.x).toBeGreaterThanOrEqual(resized.x + resized.width - 1);
   expect(panel.x + panel.width).toBeLessThanOrEqual(933);
-  await inspector.locator('.quick-property-value').click();
+  await inspector.locator('[data-deck-section=Size]').click();
+  await expect(page.locator('.handle-resize:visible')).toHaveCount(1);
+  await expect(page.locator('.transform-readout')).toBeVisible();
+  await page.locator('.transform-readout').click();
+  await expect(page.locator('#furniture-width')).toBeFocused();
   const width = page.locator('#furniture-width');
   await width.fill('1.80');
   await width.press('Enter');
@@ -173,8 +179,7 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
       ),
     )
     .toBe(1800);
-  await inspector.locator('.quick-property-name').click();
-  await inspector.locator('[data-property-key="group:furniture-material"]').click();
+  await inspector.locator('[data-deck-section=Finish]').click();
   await inspector.locator('.quick-property-value').click();
   await expect(inspector.locator('.material-swatch').first()).toBeVisible();
   const material = inspector.locator('.material-swatch[aria-pressed=false]').first();
@@ -205,10 +210,22 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
     )
     .toBe(colorKey);
   expect(await page.locator('#three-canvas').boundingBox()).toEqual(baseline);
+  const savedCamera = await page.locator('#three-canvas').getAttribute('data-camera-matrix');
   await inspector.locator('.quick-property-expand').click();
   await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+  await expect(page.locator('#three-canvas canvas')).toBeVisible();
+  expect(await page.locator('.workspace').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
   await page.locator('#design-close').click();
   await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+  await expect
+    .poll(async () => {
+      const after = JSON.parse(
+        (await page.locator('#three-canvas').getAttribute('data-camera-matrix'))!,
+      );
+      const before = JSON.parse(savedCamera!);
+      return Math.max(...after.map((value: number, i: number) => Math.abs(value - before[i])));
+    })
+    .toBeLessThan(0.01);
   await page.keyboard.press('Escape');
   await expect(inspector).toBeHidden();
 });

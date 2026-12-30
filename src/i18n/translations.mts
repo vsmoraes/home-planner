@@ -2,6 +2,12 @@
 // Keep domain identifiers, dimensions, and stored project names independent of language.
 const messages = `
 Language|Idioma|Idioma
+Back to quick properties|Volver a propiedades rápidas|Voltar às propriedades rápidas
+Rooms|Habitaciones|Cômodos
+Size|Tamaño|Tamanho
+Details|Detalles|Detalhes
+Place object|Colocar objeto|Posicionar objeto
+Edit exact measurement|Editar medida exacta|Editar medida exata
 Project properties|Propiedades del proyecto|Propriedades do projeto
 Project menu|Menú del proyecto|Menu do projeto
 Project files|Archivos del proyecto|Arquivos do projeto

@@ -1,4 +1,5 @@
 import { cancelDismiss, dismissWithMotion } from './motion.mjs';
+import { t } from '../i18n/i18n.mjs';
 import { COMPACT_LAYOUT_QUERY } from './mobile-layout.mjs';
 // The visual shell delegates to the original editor commands. It owns only
 // disclosure state, never project data, selection, or undo history.
@@ -23,6 +24,13 @@ export function installStudioControls(icon: Icon) {
   const more = $('more-tools'),
     selectionMore = $('studio-selection-more');
   const inspectorMore = $('studio-inspector-more');
+  const rooms = document.createElement('button');
+  rooms.type = 'button';
+  rooms.id = 'adaptive-rooms';
+  rooms.className = 'action-tool adaptive-rooms';
+  rooms.innerHTML = icon('layers') + '<span></span>';
+  rooms.onclick = () => click('precision-toggle');
+  $('three-edit-tools').append(rooms);
   const actions2: Action[] = [
     { label: 'Properties', icon: 'sliders', target: 'inspector-toggle' },
     { label: 'Delete', icon: 'trash', target: 'quick-delete', danger: true },
@@ -187,6 +195,13 @@ export function installStudioControls(icon: Icon) {
       mode === '2d' && app.classList.contains('has-2d-tool')
         ? ($('studio-selection-name').dataset.planKey ?? '')
         : '';
+    rooms.hidden = !mobile.matches || !three;
+    const roomLabel = t('Rooms');
+    if (rooms.lastElementChild?.textContent !== roomLabel)
+      rooms.lastElementChild!.textContent = roomLabel;
+    const label = $('studio-more').lastElementChild;
+    const moreLabel = t(mobile.matches ? 'View' : 'More');
+    if (label && label.textContent !== moreLabel) label.textContent = moreLabel;
     const selectionChanged = mode !== previousMode || currentSelection !== previousSelection;
     if (mobile.matches && (selectionChanged || !previousCompact || tool !== previousTool))
       pendingAuto = !!currentSelection || !!tool;

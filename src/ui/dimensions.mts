@@ -51,7 +51,7 @@ export function dimensionRange(
   obj?: PlanElement | null,
   { angle = false, unit = 'metric' }: SliderOptions = {},
 ): SliderRange {
-  key = key.replace(/^(opening|column|furniture)-/, '');
+  key = key.replace(/^(opening|column|furniture|wall)-/, '');
   let min = 1,
     max = Math.max(5000, Math.ceil((value * 1.5) / 1000) * 1000),
     step = M.moveStep(unit);
@@ -596,7 +596,7 @@ export function dimensionFieldMarkup(options: DimensionFieldOptions) {
     : null;
   const locked = range !== null && range.min === range.max;
   const exactOnly = /^(?:[ab][xy]|x|y|drawX|drawY|startJunction|endJunction)$/.test(
-    key.replace(/^(opening|column|furniture)-/, ''),
+    key.replace(/^(opening|column|furniture|wall)-/, ''),
   );
   const scrub = numeric && !locked && !exactOnly;
   const slider = scrub ? sliderMarkup(options) : '';

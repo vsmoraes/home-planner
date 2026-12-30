@@ -57,7 +57,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   }
   async function viewControl(page,selector){
     if(!await page.locator(selector).isVisible()){
-      if(!await page.locator('#view-options-panel').isVisible())await page.locator('#studio-more').click();
+      if(!await page.locator('#view-options-panel').isVisible())await page.locator(await page.locator('#view-options').isVisible()?'#view-options':'#studio-more').click();
     }
     await page.locator(selector).click();
     if(await page.locator('#view-options-panel').isVisible())await page.locator('#view-options-close').click();
@@ -123,7 +123,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await launcher.getAttribute('aria-expanded'),'false');
    const again=await stage.boundingBox(); assert.ok(Math.abs(again.width-full.width)<2&&Math.abs(again.height-full.height)<2,'closing reclaims canvas');
    await launcher.click();assert.equal(await page.locator('#furniture-search').inputValue(),'double bed');
-   await page.locator('[data-product="bed-double"]').click(); assert.equal(await drawer.isVisible(),false);
+   await page.locator('[data-product="bed-double"]').click();if(await page.locator('#catalog-place').isVisible())await page.locator('#catalog-place').click(); assert.equal(await drawer.isVisible(),false);
    assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);
    await page.locator('[data-view="2d"]:visible').click();assert.equal(await launcher.isVisible(),false);
    await page.close();
@@ -195,21 +195,21 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    if(!await page.locator('#object-panel').isVisible()) await page.locator('#furniture-catalog').click();
    await page.locator('#furniture-search').fill('double bed');
    assert.deepEqual(await page.locator('.catalog-item').evaluateAll(items=>items.map(item=>item.dataset.product)),searchCatalog('double bed').map(p=>p.id));assert.equal(await page.locator('[data-product="bed-double"]').count(),1);
-   await page.locator('[data-product="bed-double"]').click();
+   await page.locator('[data-product="bed-double"]').click();if(await page.locator('#catalog-place').isVisible())await page.locator('#catalog-place').click();
    let f=(await saved()).levels[0].furniture[0];const initialRotation=f.rotation;assert.equal(f.width,1600);
    assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);assert.equal(await page.locator('#three-properties-label').textContent(),'Double bed properties');
-   await page.locator('[data-transform="rotate"]').click();
+   await page.locator(mobile?'[data-deck-section=Rotate]':'[data-transform="rotate"]').click();
    await page.locator('.handle-rotate:visible').press('ArrowRight');
    assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation+1);
    await page.locator('#undo').click();
    assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation);
-   await page.locator('[data-transform="resize"]').click();
+   await page.locator(mobile?'[data-deck-section=Size]':'[data-transform="resize"]').click();
    await page.locator('.handle-resize:visible').first().press('ArrowRight');
    assert.notEqual((await saved()).levels[0].furniture[0].width,1600);
    await page.locator('#undo').click();
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
    await properties(page,true);
-   if(mobile){await page.locator('#design-close').click();await page.waitForFunction(()=>document.querySelector('#design-inspector').dataset.quickMode==='pill');const pill=await page.locator('#design-inspector').boundingBox();assert.ok(pill.height<=52&&pill.width<=270);await properties(page,true);}
+   if(mobile){await page.locator('#design-close').click();await page.waitForFunction(()=>document.querySelector('#design-inspector').dataset.quickMode==='pill');const pill=await page.locator('#design-inspector').boundingBox();assert.ok(pill.height<=240&&pill.width<=390);await properties(page,true);}
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
    assert.equal(await page.locator('#furniture-width,#furniture-height,#furniture-depth').count(),3);assert.equal(await page.locator('#furniture-elevation').count(),0);
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
@@ -268,7 +268,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
    await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,0);
    if(await page.locator('#furniture-catalog').getAttribute('aria-expanded')==='false')await page.locator('#furniture-catalog').click();await page.locator('#furniture-search').fill('wall-mounted washbasin');
-   await page.locator('[data-product="basin-wall"]').click();assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);await properties(page,true);await (await property(page,'#furniture-elevation')).focus();await page.locator('#furniture-elevation-slider').waitFor({state:'visible'});
+   await page.locator('[data-product="basin-wall"]').click();if(await page.locator('#catalog-place').isVisible())await page.locator('#catalog-place').click();assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);await properties(page,true);await (await property(page,'#furniture-elevation')).focus();await page.locator('#furniture-elevation-slider').waitFor({state:'visible'});
    assert.equal(await page.locator('#furniture-width').count(),1);
    await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,0);
    if(await page.locator('#design-close').isVisible())await dismissProperties(page,true);

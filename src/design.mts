@@ -135,6 +135,7 @@ export function createDesign({
     query = '',
     category = 'All',
     catalogKey = '',
+    previewProduct = '',
     categoryKey = '',
     transformMode: TransformMode = 'move',
     proportional = false,
@@ -289,7 +290,18 @@ export function createDesign({
   function open() {
     cancelDismiss(panel);
     cancelDismiss(catalogPanel);
-    if (!panel.classList.contains('open')) expand(false);
+    if (!panel.classList.contains('open')) {
+      expand(false);
+      if (isCompactLayout() && selection?.kind === 'furniture')
+        panel.dataset.quickIntent =
+          transformMode === 'rotate'
+            ? 'furniture-rotation'
+            : transformMode === 'resize'
+              ? 'furniture-width'
+              : transformMode === 'elevation'
+                ? 'furniture-elevation'
+                : 'furniture-x';
+    }
     panel.classList.add('open');
     view.classList.add('design-open');
     $('#three-properties').setAttribute('aria-expanded', 'true');
@@ -325,6 +337,7 @@ export function createDesign({
     props.dispatchEvent(new Event('planner:finish-edit'));
     cancelDismiss(panel);
     cancelDismiss(catalogPanel);
+    previewProduct = '';
     catalogOpen = false;
     lastKey = '';
     setPrecision(false);
@@ -386,6 +399,7 @@ export function createDesign({
     if (!keepTools) close();
     selection = { kind: 'furniture', id: primary ?? list[list.length - 1], ids: list };
     transformMode = 'move';
+    if (isCompactLayout() && !precisionOpen) open();
     render();
   }
   function pick(hit: Selection | null) {
@@ -471,6 +485,22 @@ export function createDesign({
   }
   function catalogMarkup() {
     const items = F.searchCatalog(query, category);
+    const preview = previewProduct ? F.getProduct(previewProduct) : null;
+    const previewMarkup = preview
+      ? '<section class="catalog-placement-preview"><img alt="" src="' +
+        furnitureThumbnail(preview) +
+        '"><div><strong>' +
+        esc(preview.name) +
+        '</strong><small>' +
+        M.formatDistance(preview.width, unit()) +
+        ' × ' +
+        M.formatDistance(preview.depth, unit()) +
+        ' × ' +
+        M.formatDistance(preview.height, unit()) +
+        '</small><small>' +
+        esc(F.mountingLabel(preview)) +
+        '</small></div><div class="catalog-placement-actions"><button id="catalog-preview-cancel" class="button subtle">Cancel</button><button id="catalog-place" class="button primary">Place object</button></div></section>'
+      : '';
     return (
       '<div class="property-section catalog-tools"><label for="furniture-search">Search objects</label><div class="catalog-search-line"><input id="furniture-search" aria-label="Search objects" type="search" placeholder="Bed, oven, sink…" value="' +
       esc(query) +
@@ -482,6 +512,7 @@ export function createDesign({
       ' ' +
       (items.length === 1 ? 'item' : 'items') +
       '</div></div><div class="furniture-grid">' +
+      previewMarkup +
       items
         .map(
           (p) =>
@@ -509,7 +540,7 @@ export function createDesign({
     );
   }
   function renderCatalog() {
-    const key = JSON.stringify([query, category, unit(), getLocale()]);
+    const key = JSON.stringify([query, category, unit(), getLocale(), previewProduct]);
     if (key !== catalogKey) {
       if (categoryKey !== category) {
         const strip = $('#object-categories');
@@ -538,6 +569,12 @@ export function createDesign({
     $('#furniture-catalog').setAttribute('aria-expanded', String(catalogOpen));
     $('#furniture-catalog').classList.toggle('active', catalogOpen);
   }
+  function restoreDeck() {
+    if (isCompactLayout() && selection) {
+      open();
+      render();
+    }
+  }
   function showCatalog() {
     cancelDismiss(catalogPanel);
     const next = !catalogOpen;
@@ -546,17 +583,21 @@ export function createDesign({
       setCatalogSheet('compact');
     }
     catalogOpen = next;
+    previewProduct = '';
     renderCatalog();
+    if (!next) restoreDeck();
   }
   $('#object-categories').addEventListener('change', (e) => {
     if (!(e.target instanceof HTMLSelectElement)) return;
     category = e.target.value;
+    previewProduct = '';
     renderCatalog();
     catalogProps.scrollTop = 0;
   });
   catalogPanel.addEventListener('input', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.id === 'furniture-search') {
       query = e.target.value;
+      previewProduct = '';
       renderCatalog();
       catalogProps.scrollTop = 0;
     }
@@ -565,16 +606,30 @@ export function createDesign({
     if (e.key === 'Escape') {
       e.preventDefault();
       e.stopPropagation();
+      previewProduct = '';
       catalogOpen = false;
       renderCatalog();
-      $('#furniture-catalog').focus();
+      restoreDeck();
+      if (!selection || !isCompactLayout()) $('#furniture-catalog').focus();
     }
   });
   catalogPanel.addEventListener('click', (e) => {
     const b = eventElement(e)?.closest<HTMLElement>('[data-product]');
-    if (b) {
-      const p = F.getProduct(b.dataset.product ?? '');
+    if (eventElement(e)?.closest('#catalog-place')) {
+      const p = F.getProduct(previewProduct);
+      previewProduct = '';
       if (p) addFurniture(p);
+    } else if (eventElement(e)?.closest('#catalog-preview-cancel')) {
+      previewProduct = '';
+      renderCatalog();
+    } else if (b) {
+      const p = F.getProduct(b.dataset.product ?? '');
+      if (p && isCompactLayout()) {
+        previewProduct = p.id;
+        setCatalogSheet('expanded');
+        renderCatalog();
+        catalogProps.scrollTop = 0;
+      } else if (p) addFurniture(p);
     } else if (eventElement(e)?.closest<HTMLElement>('#clear-catalog-search,#catalog-show-all')) {
       if (eventElement(e)?.closest<HTMLElement>('#catalog-show-all')) category = 'All';
       query = '';
@@ -606,6 +661,7 @@ export function createDesign({
       v?.setRoomFocus(null);
     }
     if (mutate(() => l.furniture.push(o))) {
+      if (isCompactLayout()) open();
       render();
       const hits = F.collisions(l, o);
       toast('Added ' + o.name + (hits.length ? ' · Possible overlap: ' + hits.join(', ') : ''));
@@ -978,6 +1034,11 @@ export function createDesign({
                 ])
               : ''),
         );
+      if (isCompactLayout())
+        html += section(
+          'Dimensions',
+          dim('wall-height', 'Height', w.height) + dim('wall-thickness', 'Thickness', w.thickness),
+        );
       const openings = l.openings.filter((o) => o.wallId === w.id);
       html += section(
         'Openings',
@@ -1117,7 +1178,19 @@ export function createDesign({
       else if (['opening-width', 'opening-height', 'opening-offset'].includes(id))
         editOpening({ [id.split('-')[1]]: getDim(raw, canonical) });
       else if (id === 'opening-shape') editOpening({ shape: raw });
-      else if (['column-width', 'column-depth', 'column-height'].includes(id)) {
+      else if (['wall-height', 'wall-thickness'].includes(id)) {
+        const l = level(),
+          w = l.walls.find((v) => v.id === selection?.id);
+        if (!w) return;
+        const next = M.resizedWall(l, w, id.split('-')[1], getDim(raw, canonical));
+        if (!next)
+          throw Error('Wall cannot resize without breaking a connection or overlapping geometry.');
+        if (changed(w, next.wall))
+          mutate(() => {
+            Object.assign(w, next.wall);
+            l.openings = next.openings;
+          });
+      } else if (['column-width', 'column-depth', 'column-height'].includes(id)) {
         const c = level().columns.find((c) => c.id === selection?.id),
           key = id.split('-')[1];
         if (!c) return;
@@ -1354,8 +1427,12 @@ export function createDesign({
     }
     setPrecision(next);
     renderPrecision();
+    if (!next) restoreDeck();
   };
-  $('#precision-close').onclick = () => setPrecision(false);
+  $('#precision-close').onclick = () => {
+    setPrecision(false);
+    restoreDeck();
+  };
   $('#precision-guides').onclick = () => {
     guides = !guides;
     renderPrecision();
@@ -1426,10 +1503,33 @@ export function createDesign({
         const mode = b.dataset.transform;
         if (mode === 'move' || mode === 'rotate' || mode === 'resize' || mode === 'elevation')
           transformMode = mode;
-        close();
+        if (isCompactLayout()) {
+          open();
+          panel.dataset.quickIntent =
+            mode === 'rotate'
+              ? 'furniture-rotation'
+              : mode === 'resize'
+                ? 'furniture-width'
+                : mode === 'elevation'
+                  ? 'furniture-elevation'
+                  : 'furniture-x';
+        } else close();
         render();
       }),
   );
+  panel.addEventListener('planner:deck-tool', (event) => {
+    const { transform } = (event as CustomEvent<{ transform: string }>).detail;
+    if (selection?.kind !== 'furniture' || items().some((o) => o.locked)) return;
+    if (
+      transform === 'move' ||
+      transform === 'rotate' ||
+      transform === 'resize' ||
+      transform === 'elevation'
+    ) {
+      transformMode = transform;
+      render();
+    }
+  });
   $('#proportional-resize').onclick = () => {
     proportional = !proportional;
     render();
@@ -1447,9 +1547,11 @@ export function createDesign({
   $('#furniture-catalog').onclick = showCatalog;
   $('#catalog-close').onclick = (event) => {
     const dismiss = () => {
+      previewProduct = '';
       catalogOpen = false;
       renderCatalog();
-      $('#furniture-catalog').focus();
+      restoreDeck();
+      if (!selection || !isCompactLayout()) $('#furniture-catalog').focus();
     };
     cancelDismiss(catalogPanel);
     if (event.isTrusted) dismissWithMotion(catalogPanel, dismiss);
@@ -1468,12 +1570,15 @@ export function createDesign({
   function dismiss() {
     if (precisionOpen) {
       setPrecision(false);
+      restoreDeck();
       return;
     }
     if (catalogOpen) {
+      previewProduct = '';
       catalogOpen = false;
       renderCatalog();
-      $('#furniture-catalog').focus();
+      restoreDeck();
+      if (!selection || !isCompactLayout()) $('#furniture-catalog').focus();
       return;
     }
     if (panel.classList.contains('open')) {

@@ -148,6 +148,15 @@ export function defaultQuickProperty(items: Property[]) {
   );
 }
 
+type DeckSection = 'Move' | 'Rotate' | 'Size' | 'Finish' | 'Pattern' | 'Details';
+function deckSection(p: Property): DeckSection {
+  if (/^group:.*(?:material|color)|^wall-side$|^finish-room$/.test(p.key)) return 'Finish';
+  if (/^floor-(?:scale|rotation)$/.test(p.key)) return 'Pattern';
+  if (/^furniture-rotation$/.test(p.key)) return 'Rotate';
+  if (/(?:-x|-y|-offset|-sill|-elevation)$/.test(p.key)) return 'Move';
+  if (/(?:-width|-height|-depth|-thickness|-length)$/.test(p.key)) return 'Size';
+  return 'Details';
+}
 export function installPropertyPills({
   icon,
   planSliders,
@@ -182,6 +191,7 @@ export function installPropertyPills({
       body = panel.querySelector<HTMLElement>('.properties')!,
       fullClose = $<HTMLButtonElement>(closeId),
       title = $(titleId);
+    const adaptive = id === 'design-inspector';
     const marker = document.createComment('desktop inspector slot');
     panel.before(marker);
     const header = document.createElement('div');
@@ -220,6 +230,95 @@ export function installPropertyPills({
     const expand = button('quick-property-expand', t('All properties'), icon('more'));
     const close = button('quick-property-close', t('Close properties'), icon('x'));
     panel.prepend(header, picker);
+    const identity = document.createElement('div');
+    identity.className = 'adaptive-identity';
+    const identityName = document.createElement('button');
+    identityName.className = 'adaptive-name';
+    identityName.type = 'button';
+    identityName.onclick = () => $('three-selected').click();
+    const tabs = document.createElement('nav');
+    tabs.className = 'adaptive-tabs';
+    tabs.setAttribute('aria-label', t('Properties'));
+    const add = document.createElement('button');
+    add.type = 'button';
+    add.className = 'adaptive-add';
+    add.innerHTML = icon('plus');
+    add.setAttribute('aria-label', t('Add objects'));
+    add.onclick = () => $('furniture-catalog').click();
+    const precision = document.createElement('button');
+    precision.type = 'button';
+    precision.className = 'adaptive-precision';
+    precision.innerHTML = icon('sliders');
+    precision.setAttribute('aria-label', t('Precision'));
+    precision.onclick = () => $('precision-toggle').click();
+    if (adaptive) {
+      expand.innerHTML =
+        '<span class="adaptive-more-text">' + t('More') + '</span>' + icon('chevron-down');
+      identity.append(identityName, add, precision, expand, close);
+      panel.prepend(identity, tabs);
+    }
+    let tabSignature = '';
+    function syncTabs() {
+      if (!adaptive) return;
+      const sections = (['Move', 'Rotate', 'Size', 'Finish', 'Pattern', 'Details'] as const).filter(
+        (section) => items.some((p) => deckSection(p) === section),
+      );
+      const sig =
+        sections.join('|') +
+        ':' +
+        (active ? deckSection(active) : '') +
+        ':' +
+        sections.map((section) => t(section)).join('|');
+      if (sig === tabSignature) return;
+      tabSignature = sig;
+      tabs.replaceChildren(
+        ...sections.map((section) => {
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.dataset.deckSection = section;
+          b.textContent = t(section);
+          b.setAttribute('aria-pressed', String(!!active && deckSection(active) === section));
+          b.onclick = () => {
+            const candidates = items.filter((p) => deckSection(p) === section);
+            const wanted = defaultQuickProperty(candidates);
+            if (wanted) activateProperty(wanted);
+          };
+          return b;
+        }),
+      );
+      tabs.hidden = sections.length < 2;
+    }
+    function activateProperty(wanted: Property, exact = false) {
+      sliders.finish();
+      key = wanted.key;
+      if (adaptive) {
+        const transform =
+          wanted.key === 'furniture-rotation'
+            ? 'rotate'
+            : wanted.key === 'furniture-elevation'
+              ? 'elevation'
+              : /^furniture-(width|depth|height)$/.test(wanted.key)
+                ? 'resize'
+                : /^furniture-[xy]$/.test(wanted.key)
+                  ? 'move'
+                  : '';
+        panel.dispatchEvent(new CustomEvent('planner:deck-tool', { detail: { transform, key } }));
+      }
+      if (mode !== 'pill') setMode('pill');
+      else sync();
+      if (exact) {
+        const input = (active?.node ?? wanted.node).querySelector<HTMLElement>(
+          'input:not([type=range]),select',
+        );
+        if (input) focus(input);
+        else setMode('edit');
+      }
+    }
+    if (adaptive)
+      panel.addEventListener('planner:exact-property', (event) => {
+        const wanted = items.find((p) => p.key === (event as CustomEvent<string>).detail);
+        if (wanted && isOpen() && mode !== 'full') activateProperty(wanted, true);
+      });
     const originalCloseLabel = fullClose.getAttribute('aria-label') ?? 'Close properties';
     const done = document.createElement('span');
     done.className = 'quick-back-label';
@@ -351,18 +450,20 @@ export function installPropertyPills({
               picker.querySelector<HTMLElement>('button') ??
               choose,
           );
-        else if (next === 'pill') focus(value);
+        else if (next === 'pill') focus(adaptive ? choose : value);
       }
     }
     function setText(el: HTMLElement, text: string) {
       if (el.textContent !== text) el.textContent = text;
     }
     function fillPicker() {
-      const sig = JSON.stringify([key, items.map((p) => [p.key, p.label, p.locked])]);
+      const choices =
+        adaptive && active ? items.filter((p) => deckSection(p) === deckSection(active!)) : items;
+      const sig = JSON.stringify([key, choices.map((p) => [p.key, p.label, p.locked])]);
       if (sig === signature) return;
       signature = sig;
       picker.replaceChildren(
-        ...items.map((p) => {
+        ...choices.map((p) => {
           const b = document.createElement('button');
           b.type = 'button';
           b.className = 'quick-property-option';
@@ -377,9 +478,12 @@ export function installPropertyPills({
             b.append(i);
           }
           b.onclick = () => {
-            key = p.key;
-            setMode('pill');
-            focus(value);
+            if (adaptive) activateProperty(p);
+            else {
+              key = p.key;
+              setMode('pill');
+              focus(value);
+            }
           };
           return b;
         }),
@@ -400,7 +504,7 @@ export function installPropertyPills({
       };
     }
     function place() {
-      if (!isOpen() || gesture || scrub) return;
+      if (adaptive || !isOpen() || gesture || scrub) return;
       const a = app.getBoundingClientRect();
       if (mode === 'full') {
         const top = topbar.getBoundingClientRect().bottom - a.y;
@@ -459,6 +563,7 @@ export function installPropertyPills({
         header.hidden = true;
         picker.hidden = true;
         panel.removeAttribute('data-quick-mode');
+        panel.removeAttribute('data-deck-inline');
         panel.removeAttribute('data-quick-edge');
         fullClose.setAttribute('aria-label', originalCloseLabel);
         return;
@@ -486,15 +591,28 @@ export function installPropertyPills({
       if (intent) {
         delete panel.dataset.quickIntent;
         const wanted = items.find(
-          (p) => p.key.startsWith('group:') && p.key.endsWith('-' + intent),
+          (p) => p.key === intent || (p.key.startsWith('group:') && p.key.endsWith('-' + intent)),
         );
         if (wanted) {
           key = wanted.key;
-          mode = 'edit';
+          mode = wanted.key.startsWith('group:') ? 'edit' : 'pill';
         }
       }
-      active = items.find((p) => p.key === key) ?? defaultQuickProperty(items);
+      active =
+        items.find((p) => p.key === key) ??
+        (adaptive ? items.find((p) => p.key === 'furniture-x') : undefined) ??
+        defaultQuickProperty(items);
       key = active?.key ?? '';
+      if (adaptive) {
+        setText(identityName, clean(title.textContent) || t('Properties'));
+        identityName.title = t('Locate selected object');
+        identityName.disabled = $('three-selected').hasAttribute('disabled') || !hasSelection();
+        setText(expand.querySelector('.adaptive-more-text')!, t('More'));
+        const inline = !!active && !active.locked && active.node.matches('.field');
+        panel.toggleAttribute('data-deck-inline', inline && mode !== 'full');
+        if (panel.dataset.deckProperty !== key) panel.dataset.deckProperty = key;
+        syncTabs();
+      }
       if (!active && mode !== 'full') mode = 'pill';
       panel.dataset.quickMode = mode;
       panel.dataset.quickSelection = String(hasSelection());
@@ -529,7 +647,11 @@ export function installPropertyPills({
       value.classList.toggle('quick-scrubbable', !!active?.range && !active.locked);
       swatch.hidden = !active?.color;
       swatch.style.backgroundColor = active?.color || '';
-      if (mode === 'edit' && active) {
+      if (
+        (mode === 'edit' ||
+          (adaptive && mode !== 'full' && panel.hasAttribute('data-deck-inline'))) &&
+        active
+      ) {
         if (!active.node.hasAttribute('data-quick-active')) mark(active);
       } else if (marked.length) clearMarks();
       if (mode === 'picker') fillPicker();
@@ -573,8 +695,9 @@ export function installPropertyPills({
     };
     expand.onclick = () => setMode('full', true);
     close.onclick = () => {
-      fullClose.click();
-      focus($('mobile-menu'));
+      if (adaptive && hasSelection()) $('studio-select').click();
+      else fullClose.click();
+      if (!adaptive) focus($('mobile-menu'));
     };
     fullClose.addEventListener(
       'click',
@@ -589,7 +712,7 @@ export function installPropertyPills({
     );
     // Drag from the property name; a click still opens the native-sized picker.
     choose.addEventListener('pointerdown', (e) => {
-      if (e.button !== 0 || mode !== 'pill') return;
+      if (adaptive || e.button !== 0 || mode !== 'pill') return;
       const r = panel.getBoundingClientRect(),
         a = app.getBoundingClientRect();
       gesture = {
@@ -769,13 +892,24 @@ export function installPropertyPills({
         return true;
       },
       pickerOutside: (target: Node) => {
-        if (isOpen() && (mode === 'picker' || mode === 'edit') && !panel.contains(target))
+        if (
+          isOpen() &&
+          (mode === 'picker' || (!adaptive && mode === 'edit')) &&
+          !panel.contains(target)
+        )
           setMode('pill');
       },
     };
   }
   function updateInert() {
-    const full = controllers.some((c) => c.full());
+    const full = controllers[0].full();
+    const adaptive = controllers[1].isOpen();
+    const focused = controllers[1].full();
+    app.classList.toggle('three-adaptive', adaptive);
+    if (app.classList.contains('three-focused') !== focused) {
+      app.classList.toggle('three-focused', focused);
+      document.dispatchEvent(new CustomEvent('planner:focus-studio', { detail: focused }));
+    }
     workspace.inert = full;
     bar.inert = full;
     dock.inert = full;

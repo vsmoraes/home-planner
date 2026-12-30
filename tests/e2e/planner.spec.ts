@@ -280,6 +280,16 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   ).toBe('auto');
   await page.locator('#furniture-search').fill('double bed');
   await page.locator('[data-product="bed-double"]').click();
+  if (mobile) {
+    await expect(page.locator('#catalog-place')).toBeVisible();
+    expect(
+      await page.evaluate(
+        (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
+        key,
+      ),
+    ).toBe(initial);
+    await page.locator('#catalog-place').click();
+  }
   expect(
     await page.evaluate(
       (k) => JSON.parse(localStorage.getItem(k)!).levels[0].furniture.length,
@@ -291,17 +301,20 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
     await expect(inspector).toBeVisible();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-    await expect(inspector).toHaveAttribute('data-quick-attached', 'true');
+    await expect(page.locator('#app')).toHaveClass(/three-adaptive/);
+    await expect(page.locator('#mobile-dock')).toBeHidden();
     const scene = await page.locator('#three-canvas').boundingBox();
     await inspector.locator('.quick-property-expand').click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
-    expect(await page.locator('#three-canvas').boundingBox()).toEqual(scene);
+    expect((await page.locator('#three-canvas').boundingBox())!.height).toBeLessThan(scene!.height);
+    await expect(page.locator('#three-canvas canvas')).toBeVisible();
   } else {
     if (!(await inspector.isVisible())) await page.locator('#studio-selection-edit').click();
     await expect(inspector).toBeVisible();
   }
   await inspector.locator('[data-editor-tab=size]').click();
-  await expect(inspector.locator('.editor-preview')).toBeVisible();
+  if (mobile) await expect(inspector.locator('.editor-preview')).toBeHidden();
+  else await expect(inspector.locator('.editor-preview')).toBeVisible();
   await expect(page.locator('#furniture-width')).toBeVisible();
   await expect(page.locator('#furniture-width-slider')).toBeHidden();
   await inspector.locator('[data-editor-tab=appearance]').click();
