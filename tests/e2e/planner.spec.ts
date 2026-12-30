@@ -251,6 +251,16 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   await page.locator('[data-view="3d"]').click();
   await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20_000 });
   await page.locator('#furniture-catalog').click();
+  const category = page.locator('#catalog-category');
+  await expect(category).toBeVisible();
+  const allCount = await page.locator('#object-catalog [data-product]').count();
+  await category.selectOption({ index: 1 });
+  expect(await page.locator('#object-catalog [data-product]').count()).toBeLessThan(allCount);
+  await category.selectOption('All');
+  await expect(page.locator('#object-catalog [data-product]')).toHaveCount(allCount);
+  expect(
+    await page.locator('#object-catalog').evaluate((el) => getComputedStyle(el).overflowY),
+  ).toBe('auto');
   await page.locator('#furniture-search').fill('double bed');
   await page.locator('[data-product="bed-double"]').click();
   await expect(page.locator('#studio-selection-bar')).toBeVisible();

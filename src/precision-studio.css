@@ -95,7 +95,7 @@
 .catalog-item { border-color:var(--line); border-radius:8px; background:var(--panel); }
 .catalog-item img { background:var(--paper); border-radius:5px; }
 #studio-more[aria-expanded=true] { background:var(--pale); color:var(--accent-dark); }
-@media(min-width:901px) {
+@media(width > 900px) and (height > 600px), (width > 1100px) {
   .topbar { grid-template-columns:auto minmax(0,1fr) auto minmax(0,1fr); }
   .workspace { grid-template-columns:var(--studio-rail) minmax(0,1fr) var(--studio-inspector); }
   #app:not(.is-3d) .workspace:has(>#inspector:not(.open)) { grid-template-columns:var(--studio-rail) minmax(0,1fr); }
@@ -128,19 +128,18 @@
   .view3d.design-open .three-bottom { right:var(--studio-inspector); }
   .precision-panel { left:calc(var(--studio-rail) + 12px); top:auto; bottom:calc(var(--studio-footer) + 8px); max-height:calc(100% - 80px); }
   #app.walking .three-edit-tools,#app.immersive .three-edit-tools { display:none!important; }
-  .inspector .field:has(input.dimension-slider),.design-inspector .field:has(input.dimension-slider) { display:grid; grid-template-columns:minmax(0,1fr) minmax(90px,1fr); align-items:center; gap:6px; }
   .field .dimension-slider { grid-column:1/-1; }
   .property-section .field-row { display:flex; flex-direction:column; }
   .design-inspector .field-row { display:grid; grid-template-columns:1fr 1fr; }
   .design-inspector .field-row .field { display:flex; flex-direction:column; align-items:stretch; }
 }
-@media(min-width:901px) and (max-width:1180px) {
+@media(width > 900px) and (height > 600px) and (max-width:1180px), (width > 1100px) and (max-width:1180px) {
   :root { --studio-rail: 98px; --studio-inspector: 278px; }
   .brand-version,#save-status,.header-actions #project-btn .desktop-label { display:none; }
   .topbar { gap:8px; padding:0 10px; }
   .three-edit-tools .action-tool,.tool-list .tool { font-size:12px; }
 }
-@media(max-width:900px) {
+@media(max-width:900px), (max-width:1100px) and (max-height:600px) {
   .topbar { grid-template-columns:36px minmax(0,1fr) auto 40px; padding:0 7px; gap:4px; }
   .topbar .brand { display:flex; grid-column:1; grid-row:1; padding:0; border:0; }
   .brand>div:nth-child(2) { display:none; }
@@ -182,7 +181,7 @@
   .header-view-switch button { min-width:44px; padding:3px 6px; }
   .header-actions #undo,.header-actions #redo { width:31px; }
 }
-@media(orientation:landscape) and (min-width:560px) and (max-width:900px) and (max-height:600px) {
+@media(orientation:landscape) and (min-width:560px) and (max-width:1100px) and (max-height:600px) {
   .mobile-dock { min-height:48px; padding:2px 4px; }
   .mobile-dock .tool-list .tool,.mobile-dock .more-tools,.mobile-dock .three-edit-tools .action-tool,#app.is-3d #furniture-catalog { min-height:42px; }
   .canvas-bottom,.three-bottom { bottom:66px; }
@@ -193,12 +192,12 @@
   #plan { height:100%; }
 }
 /* Avoid generic controls losing their original affordance during rail relocation. */
-@media(min-width:901px) {
+@media(width > 900px) and (height > 600px), (width > 1100px) {
   .tools-panel .more-tools { display:flex; margin-top:5px; }
   .brand > div:nth-child(2) { display:flex; align-items:baseline; white-space:nowrap; }
   #studio-precision { display:none; }
 }
-@media(max-width:900px) {
+@media(max-width:900px), (max-width:1100px) and (max-height:600px) {
   #app.is-3d .mobile-dock #furniture-catalog { flex:0 0 64px; }
   .three-bottom .precision-shortcuts:has(#room-exit:not([hidden])) { display:flex; }
   .three-bottom .precision-shortcuts #precision-toggle,.three-bottom .precision-shortcuts #view-options { display:none; }
@@ -210,12 +209,10 @@
 .design-tabs button[aria-pressed=true] { border-color:var(--accent); color:var(--accent-dark); }
 #design-thumb { width:42px; height:42px; object-fit:contain; border:1px solid var(--line); border-radius:7px; background:var(--paper); }
 .design-header h2 { flex:1; }
-@media(min-width:901px) {
+@media(width > 900px) and (height > 600px), (width > 1100px) {
   .view3d.has-selection .three-top { left:calc(var(--studio-rail) + 12px); }
   .design-inspector .sheet-expand,.inspector .sheet-expand { display:none; }
-  .inspector .field input.dimension-slider,.design-inspector .field input.dimension-slider { min-height:15px; height:15px; }
   .inspector .property-section,.design-inspector .property-section { gap:8px; padding:13px 15px; }
-  .inspector .field:has(input.dimension-slider),.design-inspector .field:has(input.dimension-slider) { row-gap:1px; }
   .design-inspector .furniture-summary { padding:8px 15px; }
 }
 @media(max-width:900px) and (orientation:portrait) {

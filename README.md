@@ -67,9 +67,9 @@ dist/           Generated deployment output (not committed)
 
 ## Precision Studio controls
 
-Home Planner uses a single control system across the 2D and 3D editors. On desktop, the drawing rail, expandable tools and property inspector have dedicated workspace space. On smaller screens, a fixed five-slot tool dock and one contextual sheet preserve the canvas and prevent competing menus. Object actions live in the selection sheet or the inspector, not on top of the scene.
+Home Planner uses a single control system across the 2D and 3D editors. On desktop, the drawing rail, expandable tools and property inspector have dedicated workspace space. On smaller screens, a fixed five-slot tool dock and one contextual sheet preserve the canvas and prevent competing menus. Short landscape screens use a reserved side column instead of a bottom sheet. Object actions live in the selection sheet or the inspector, not on top of the scene. The inspector body and catalog grid own scrolling; toolbars, sheet headers and action footers stay fixed.
 
-The editing commands, project format and undo history are shared across layouts. Controls support keyboard focus, explicit close actions and reduced-motion preferences. The layout regression tests exercise panel separation, viewport overflow, mobile project navigation and selection actions.
+The 2D and 3D inspectors share dimension controls: type an exact value, adjust the slider with a pointer or keyboard, or use the adjacent step buttons. A complete adjustment is one undo action; Escape cancels an uncommitted typed value. Position and junction fields stay exact-entry-only, and constrained dimensions are read-only. The editing commands, project format and undo history remain shared across layouts. Controls support keyboard focus, explicit close actions and reduced-motion preferences. The layout regression tests exercise panel separation, viewport overflow, catalog filtering, numeric entry, slider history, mobile project navigation and selection actions.
 
 ## Roadmap
 

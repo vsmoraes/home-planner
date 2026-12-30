@@ -28,6 +28,12 @@ const extra: Record<string, [string, string]> = {
   'Example home · 100 m²': ['Vivienda de ejemplo · 100 m²', 'Casa de exemplo · 100 m²'],
   'Untitled home': ['Vivienda sin título', 'Casa sem título'],
   '3D:': ['3D:', '3D:'],
+  'Dimension constrained by connections': [
+    'Dimensión limitada por conexiones',
+    'Dimensão limitada por conexões',
+  ],
+  'Enter a valid dimension.': ['Introduce una dimensión válida.', 'Insira uma dimensão válida.'],
+  'Object categories': ['Categorías de objetos', 'Categorias de objetos'],
   'No matching items in All.': ['No hay resultados.', 'Nenhum resultado.'],
 };
 const lowerKeys = new Map(Object.keys(translations).map((key) => [key.toLowerCase(), key]));
@@ -58,6 +64,11 @@ function translate(key: string, lang: Exclude<Locale, 'en'>): string {
   let m: RegExpMatchArray | null;
   const f = (es: string, pt: string) => pick(es, pt, lang);
   if ((m = key.match(/^(.+) \((m|ft|°)\)$/))) return t(m[1], lang) + ' (' + m[2] + ')';
+  if ((m = key.match(/^(Increase|Decrease) (.+)$/)))
+    return (
+      (m[1] === 'Increase' ? f('Aumentar ', 'Aumentar ') : f('Reducir ', 'Reduzir ')) +
+      t(m[2], lang)
+    );
   if ((m = key.match(/^(.+) slider$/))) return f('Control de ', 'Controle de ') + t(m[1], lang);
   if ((m = key.match(/^(.+) tool properties$/i)))
     return f('Propiedades de herramienta: ', 'Propriedades da ferramenta: ') + noun(m[1], lang);
@@ -119,6 +130,7 @@ function translate(key: string, lang: Exclude<Locale, 'en'>): string {
     );
   if ((m = key.match(/^Added (.+) · (Possible overlap: .+)$/)))
     return f('Añadido: ', 'Adicionado: ') + t(m[1], lang) + ' · ' + t(m[2], lang);
+  if ((m = key.match(/^Added (.+)$/))) return f('Añadido: ', 'Adicionado: ') + t(m[1], lang);
   if ((m = key.match(/^Deleted (.+?)(?: and (\d+) attached openings?)? · Undo to restore$/)))
     return (
       f('Eliminado: ', 'Excluído: ') +

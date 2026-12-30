@@ -1,4 +1,5 @@
 import { cancelDismiss, dismissWithMotion } from './motion.mjs';
+import { COMPACT_LAYOUT_QUERY } from './mobile-layout.mjs';
 // The visual shell delegates to the original editor commands. It owns only
 // disclosure state, never project data, selection, or undo history.
 type Icon = (name: string) => string;
@@ -12,7 +13,7 @@ const click = (id: string) => $(id).click();
 export function installStudioControls(icon: Icon) {
   const app = $('app'),
     view = $('view3d'),
-    mobile = matchMedia('(max-width:900px)');
+    mobile = matchMedia(COMPACT_LAYOUT_QUERY);
   const drawing = $('drawing-extra-tools'),
     project = $('mobile-menu-panel');
   const sheet = $('studio-action-sheet'),
@@ -79,6 +80,7 @@ export function installStudioControls(icon: Icon) {
     cancelDismiss(inline);
     inline.hidden = !open;
     inspectorMore.setAttribute('aria-expanded', String(open));
+    if (open) inline.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
   function closeProject() {
     cancelDismiss(project);
@@ -175,7 +177,9 @@ export function installStudioControls(icon: Icon) {
       : app.classList.contains('has-2d-selection');
     const name = $('studio-selection-name').dataset[three ? 'three' : 'plan'] || '';
     const detail = $('studio-selection-detail').dataset[three ? 'three' : 'plan'] || '';
-    const currentSelection = selection ? name : '';
+    const currentSelection = selection
+      ? $('studio-selection-name').dataset[three ? 'threeKey' : 'planKey'] || name
+      : '';
     if (mode !== previousMode || currentSelection !== previousSelection) {
       setSheet(false);
       setInline(false);
@@ -315,6 +319,8 @@ export function installStudioControls(icon: Icon) {
         'aria-pressed',
         'data-three',
         'data-plan',
+        'data-three-key',
+        'data-plan-key',
       ],
       childList: id === 'precision-lock',
     });

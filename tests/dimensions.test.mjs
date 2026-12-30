@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as M from '../src/domain/model.mjs';
-import {dimensionRange,normalizeSlider,sliderMarkup,bindSliders} from '../src/ui/dimensions.mjs';
+import {dimensionRange,normalizeSlider,sliderMarkup,dimensionFieldMarkup,bindSliders} from '../src/ui/dimensions.mjs';
 test('opening sliders stay within wall and neighbouring openings; arches retain geometry',()=>{
  const l=M.blank().levels[0],w=M.wall({x:0,y:0},{x:6000,y:0},150,2700);l.walls.push(w);
  const o={...M.createOpening(w,'cutout',2500,1000),height:1000,sill:600,shape:'arch'};
@@ -44,16 +44,16 @@ test('coordinate, angular and texture pattern ranges accommodate imported values
 test('pointer input updates once per frame and one history boundary per gesture',()=>{
  const old={Element:globalThis.Element,HTMLInputElement:globalThis.HTMLInputElement,document:globalThis.document,requestAnimationFrame:globalThis.requestAnimationFrame,cancelAnimationFrame:globalThis.cancelAnimationFrame};
  const listeners=new Map(),docListeners=new Map(),frames=new Map();let seq=0,starts=0,ends=0,committed=[],renders=0;
- const root={addEventListener:(name,fn)=>listeners.set(name,fn)};
+ const root={contains:()=>true,addEventListener:(name,fn)=>listeners.set(name,fn)};
  class FakeElement {}
- class FakeInput extends FakeElement {}
+ class FakeInput extends FakeElement {hasAttribute(){return false;}}
  globalThis.Element=FakeElement;globalThis.HTMLInputElement=FakeInput;
  const field=Object.assign(new FakeInput(),{value:'',dataset:{},dispatchEvent(){committed.push({value:this.value,canonical:Number(this.dataset.sliderCanonical)});}});
  const el=Object.assign(new FakeInput(),{value:'200',min:'0',max:'1000',dataset:{rangeFor:'width',quantum:'50',angle:'false'},closest(){return this;}});
  globalThis.document={getElementById:()=>field,addEventListener:(name,fn)=>docListeners.set(name,fn)};
  globalThis.requestAnimationFrame=fn=>{frames.set(++seq,fn);return seq;};globalThis.cancelAnimationFrame=id=>frames.delete(id);
  try{
-  bindSliders(root,{begin:()=>starts++,end:()=>ends++,unit:()=>'imperial',render:()=>renders++});
+  bindSliders(root,{begin:()=>starts++,end:()=>ends++,unit:()=>'imperial',render:()=>renders++,commit:(_field,value,canonical)=>{committed.push({value,canonical});return true;}});
   listeners.get('pointerdown')({target:el,pointerId:1});
   el.value='382';listeners.get('input')({target:el});el.value='418';listeners.get('input')({target:el});
   assert.equal(starts,1);assert.equal(committed.length,0);assert.equal(frames.size,1);
@@ -65,3 +65,13 @@ test('pointer input updates once per frame and one history boundary per gesture'
  }finally{for(const [k,v] of Object.entries(old)){if(v===undefined)delete globalThis[k];else globalThis[k]=v;}}
 });
 
+
+test('shared field shows one exact number, unit and optional scrubber',()=>{
+ const l=M.blank().levels[0], options={id:'f-width',label:'Width',key:'width',value:1000,display:'1',level:l,obj:null,unit:'metric',suffix:'m'};
+ const markup=dimensionFieldMarkup(options);
+ assert.match(markup,/data-dimension data-canonical="1000"/);
+ assert.match(markup,/aria-label="Width \(m\)"/);
+ assert.equal([...markup.matchAll(/type="range"/g)].length,1);
+ assert.equal([...markup.matchAll(/data-dimension-step=/g)].length,2);
+ assert.doesNotMatch(dimensionFieldMarkup({...options,key:'x'}),/type="range"|data-dimension-step=/);
+});

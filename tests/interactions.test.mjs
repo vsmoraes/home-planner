@@ -29,7 +29,7 @@ test('properties are explicitly opened and new placement returns to Select witho
  assert.match(app.replace(/\s+/g,''),/functionplaced\(id:string\)\{tool='select';selected=id;draft=null;hover=null;svg.dataset.tool=tool;panel2D\(false\)/);
  for(const id of ['w','o','c','a','d'])assert.match(app,new RegExp('placed\\('+id+'\\.id\\)'));
  assert.match(app.replace(/\s+/g,''),/data-draw-preview/);assert.match(app.replace(/\s+/g,''),/pointercancel.*finishDrag\(e,true\)/);assert.match(app.replace(/\s+/g,''),/lostpointercapture/);
- assert.match(design,/function close\(\)\s*\{\s*catalogOpen\s*=\s*false;\s*lastKey\s*=\s*''/);
+ assert.match(design,/function close\(\)\s*\{[\s\S]*?catalogOpen\s*=\s*false;\s*lastKey\s*=\s*''/);
  assert.match(design,/function select[\s\S]*?if\s*\(changed\s*&&\s*!keepPanel\)\s*close\(\)/);
  assert.match(design,/function showProperties\(\)/);
  assert.match(viewer.replace(/\s+/g,''),/kind\s*===\s*'furniture'\s*&&\s*selectionIds\(\).includes\(id\)/);

@@ -58,8 +58,8 @@ test('measurement choices are restricted to project inspector context and elevat
   );
   assert.match(design, /if\s*\(settings\)\s*settings\.hidden\s*=\s*!!selection/);
   assert.doesNotMatch(design, /raise-opening|lower-opening/);
-  assert.match(app.replace(/\s+/g, ''), /sliderMarkup\(/);
-  assert.match(design, /sliderMarkup\(/);
+  assert.match(app.replace(/\s+/g, ''), /dimensionFieldMarkup\(/);
+  assert.match(design, /dimensionFieldMarkup\(/);
 });
 
 test('2D selected-element deletion is visible directly on the canvas and undoable', () => {
@@ -89,13 +89,10 @@ test('3D has a single catalog launcher in the shared interior editing rail', () 
   assert.match(html, /id="object-panel" class="object-panel"/);
   assert.match(css, /\.object-panel:not\(\.catalog-open\)\{display:none\}/);
   assert.match(css, /#furniture-catalog\{display:none\}/);
-  assert.match(
-    css,
-    /@media\(orientation:landscape\)[^{]+\{[\s\S]*?grid-template-columns:clamp\(200px,29vw,250px\) minmax\(0,1fr\)/,
-  );
+  assert.match(readFileSync(new URL('../src/ui/studio-controls.css', import.meta.url), 'utf8'), /data-layout=compact-side/);
   assert.match(design, /catalogPanel\.classList\.toggle\('catalog-open',\s*catalogOpen\)/);
   assert.match(
     design,
-    /\$\('#catalog-close'\)\.onclick\s*=\s*\(\)\s*=>\s*\{\s*catalogOpen\s*=\s*false;\s*renderCatalog\(\)/,
+    /\$\('#catalog-close'\)\.onclick\s*=\s*\(event\)\s*=>\s*\{[\s\S]*?catalogOpen\s*=\s*false;\s*renderCatalog\(\)/,
   );
 });

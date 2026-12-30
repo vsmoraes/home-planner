@@ -44,7 +44,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   // Catalog layout is independent of WebGL. Check the real canvas rectangle,
   // the single launcher, and orientation changes at common mobile sizes.
   for(const viewport of [{width:1280,height:800},{width:390,height:844},{width:844,height:390}]){
-   const page=await browser.newPage({viewport,hasTouch:viewport.width<900});
+   const page=await browser.newPage({viewport,hasTouch:viewport.width<900,reducedMotion:'reduce'});
    await page.goto(url);await page.locator('#plan [data-id]').first().waitFor();
    const savedExample=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('custom-home.project.v1')));
    const first=await savedExample();assert.equal(first.levels[0].furniture.length,80);
@@ -89,10 +89,12 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.waitForFunction(()=>document.querySelector('[data-product="bed-double"] img')?.naturalWidth===288);
    if(viewport.width===390){
     await page.setViewportSize({width:844,height:390});
+    await page.waitForFunction(()=>document.querySelector('#app').dataset.layout==='compact-side');
     const side=await drawer.boundingBox(),canvas=await stage.boundingBox();
     assert.ok(side.x+side.width<=canvas.x+2,'catalog moves to the left when rotated');
     assert.equal(await page.locator('#furniture-search').inputValue(),'double bed');
     await page.setViewportSize(viewport);
+    await page.waitForFunction(()=>document.querySelector('#app').dataset.layout==='compact-sheet');
    }
    await page.locator('#catalog-close').click();assert.equal(await drawer.isVisible(),false);
    assert.equal(await launcher.getAttribute('aria-expanded'),'false');
@@ -105,7 +107,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   }
   for(const viewport of [{width:1280,height:800},{width:390,height:844}]){
    const mobile=viewport.width<600;
-   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1});
+   const page=await browser.newPage({viewport,isMobile:mobile,hasTouch:mobile,deviceScaleFactor:1,reducedMotion:'reduce'});
    const errors=[];page.on('pageerror',e=>errors.push(e.message));
    await page.addInitScript(project=>{if(!localStorage.getItem('custom-home.project.v1'))localStorage.setItem('custom-home.project.v1',JSON.stringify(project));},M.sample());
    await page.goto(url);await page.locator('#plan [data-id]').first().waitFor();

@@ -95,7 +95,12 @@ function isCatalogEntry(v: unknown): v is CatalogEntry {
 }
 import { createVariation, relatedVariations, variationRoot } from './domain/variations.mjs';
 import { installLocalization, t, getLocale, originalText } from './i18n/i18n.mjs';
-import { bindSheetGrip, installMobileLayout, sheetLevel } from './ui/mobile-layout.mjs';
+import {
+  bindSheetGrip,
+  installMobileLayout,
+  sheetLevel,
+  isCompactLayout,
+} from './ui/mobile-layout.mjs';
 import { installStudioControls } from './ui/studio-controls.mjs';
 import {
   appearanceKey,
@@ -128,7 +133,8 @@ import {
 import { planGesture, previewEndpoints } from './ui/interactions.mjs';
 import { normalizeQuality } from './rendering/realistic-assets.mjs';
 import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
-import { sliderMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
+import { dimensionFieldMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
+import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
 import { createDesign } from './design.mjs';
 import { planLayerKeys, geometryMemo, frameScheduler } from './ui/plan-render.mjs';
@@ -859,6 +865,7 @@ function setSheet2D(value: SheetLevel) {
 }
 function panel2D(open: boolean) {
   const panel = $('#inspector');
+  cancelDismiss(panel);
   if (!open || !panel.classList.contains('open')) setSheet2D('compact');
   panel.classList.toggle('open', open);
   $('#inspector-toggle').setAttribute('aria-expanded', String(open));
@@ -914,7 +921,7 @@ function addOpening(p: Point) {
     level().openings.push(o);
     placed(o.id);
   });
-  if (window.innerWidth <= 900) toast('Opening added. Tap Properties to set exact size.');
+  if (isCompactLayout()) toast('Opening added. Tap Properties to set exact size.');
 }
 function setTool(t: unknown) {
   if (!isTool(t)) return;
@@ -934,7 +941,7 @@ function setTool(t: unknown) {
   renderAll();
 }
 function select(id: string | null) {
-  if (selected !== id || !id) panel2D(!!id && innerWidth > 900);
+  if (selected !== id || !id) panel2D(!!id && !isCompactLayout());
   selected = id;
   renderAll();
 }
@@ -1739,45 +1746,23 @@ function field(
   step = 'any',
   canonical: number | null = null,
 ) {
-  const range =
-    type === 'number'
-      ? sliderMarkup({
-          id: 'f-' + key,
-          label,
-          key,
-          value: canonical ?? Number(val),
-          unit: project.unit,
-          level: level(),
-          obj: current(),
-          grid: project.grid,
-          snap: project.snap,
-          angle: suffix === '°',
-        })
-      : '';
-  return (
-    '<div class="field"><label for="f-' +
-    key +
-    '">' +
-    label +
-    '</label><div class="input-wrap"><input id="f-' +
-    key +
-    '" data-field="' +
-    key +
-    '" type="' +
-    type +
-    '" ' +
-    (type === 'number' ? 'step="' + step + '" inputmode="decimal"' : '') +
-    ' value="' +
-    safe(val) +
-    '" ' +
-    (range.includes(' disabled') ? 'disabled ' : '') +
-    (suffix ? 'aria-label="' + label + ' (' + suffix + ')"' : '') +
-    '>' +
-    (suffix ? '<span class="suffix">' + suffix + '</span>' : '') +
-    '</div>' +
-    range +
-    '</div>'
-  );
+  return dimensionFieldMarkup({
+    id: 'f-' + key,
+    key,
+    label,
+    display: val,
+    value: canonical ?? Number(val),
+    unit: project.unit,
+    level: level(),
+    obj: current(),
+    grid: project.grid,
+    snap: project.snap,
+    angle: suffix === '°',
+    suffix,
+    fieldKey: key,
+    type,
+    inputStep: step,
+  });
 }
 const dimField = (key: string, label: string, val: number) =>
   field(
@@ -1884,14 +1869,15 @@ function generalProperties(prefix = '', includeDefaults = true) {
   );
 }
 function updateProjectField(key: string, raw: string, canonical?: number) {
-  if (!isProjectNumber(key)) return;
+  if (!isProjectNumber(key)) return false;
   const val = canonical ?? M.fromDisplay(Number(Number(raw).toFixed(2)), project.unit);
   if (!String(raw).trim() || !Number.isFinite(val) || val <= 0) {
-    toast('Dimension must be positive.');
+    if (!sliderGesture) toast('Dimension must be positive.');
     renderAll();
-    return;
+    return false;
   }
-  if (project[key] !== val) mutate(() => (project[key] = val));
+  if (project[key] !== val) return mutate(() => (project[key] = val));
+  return true;
 }
 function updateProjectToggle(key: string) {
   if (isProjectToggle(key)) mutate(() => (project[key] = !project[key]));
@@ -1914,6 +1900,7 @@ function renderInspector() {
   $('#app').classList.toggle('has-2d-tool', ['wall', 'door', 'window', 'column'].includes(tool));
   $('#studio-plan-actions').hidden = !obj;
   $('#studio-plan-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
+  $('#studio-selection-name').dataset.planKey = obj?.id ?? tool;
   $('#studio-selection-name').dataset.plan = obj
     ? obj.kind[0].toUpperCase() + obj.kind.slice(1)
     : ['wall', 'door', 'window', 'column'].includes(tool)
@@ -2122,12 +2109,12 @@ function renderInspector() {
   else {
     prop.innerHTML = html;
     inspectorKey = key;
+    if (prop.parentElement) prop.parentElement.scrollTop = 0;
   }
 }
 function updateField(key: string, raw: string, canonical?: number) {
   if (isProjectNumber(key)) {
-    updateProjectField(key, raw, canonical);
-    return;
+    return updateProjectField(key, raw, canonical);
   }
   const obj = current(),
     unit = project.unit;
@@ -2163,9 +2150,9 @@ function updateField(key: string, raw: string, canonical?: number) {
   if (distances.includes(key))
     val = canonical ?? M.fromDisplay(Number(Number(raw).toFixed(2)), unit);
   if (key !== 'name' && key !== 'hinge' && (!Number.isFinite(val) || String(raw).trim() === '')) {
-    toast('Enter a valid number.');
+    if (!sliderGesture) toast('Enter a valid number.');
     renderInspector();
-    return;
+    return false;
   }
   const positive = [
     'startJunction',
@@ -2187,7 +2174,7 @@ function updateField(key: string, raw: string, canonical?: number) {
   if ((positive.includes(key) && val <= 0) || (key === 'sill' && val < 0)) {
     if (!sliderGesture) toast('Dimension must be positive.');
     renderInspector();
-    return;
+    return false;
   }
   if (key.startsWith('draw')) {
     const k = key.slice(4).toLowerCase();
@@ -2209,7 +2196,7 @@ function updateField(key: string, raw: string, canonical?: number) {
     renderInspector();
     return;
   }
-  mutate(() => {
+  return mutate(() => {
     if (!obj) return;
     if (obj.kind === 'wall' && ['startJunction', 'endJunction'].includes(key)) {
       const next = resizeJunction(level(), obj, key === 'startJunction' ? 'a' : 'b', val);
@@ -2536,8 +2523,12 @@ const sliderOptions = {
   unit: () => project.unit,
   render: renderAll,
 };
-bindSliders($('#properties'), sliderOptions);
-bindSliders($('#design-properties'), sliderOptions);
+bindSliders($('#properties'), {
+  ...sliderOptions,
+  commit: (field, raw, canonical) =>
+    field.dataset.field ? updateField(field.dataset.field, raw, canonical) : false,
+});
+bindSliders($('#design-properties'), { ...sliderOptions, commit: design.updateProperty });
 $('#properties').addEventListener('keydown', (e) => {
   if (e.key === 'Enter' && eventElement(e)?.matches('input[type=number]')) {
     e.preventDefault();
@@ -2546,12 +2537,8 @@ $('#properties').addEventListener('keydown', (e) => {
 });
 $('#properties').addEventListener('change', (e) => {
   const f = eventElement(e)?.closest<HTMLInputElement | HTMLSelectElement>('[data-field]');
-  if (f && f.dataset.field)
-    updateField(
-      f.dataset.field,
-      f.value,
-      f.dataset.sliderCanonical === undefined ? undefined : Number(f.dataset.sliderCanonical),
-    );
+  if (f && f.dataset.field && !f.hasAttribute('data-dimension'))
+    updateField(f.dataset.field, f.value);
 });
 $('#properties').addEventListener('click', (e) => {
   const t = eventElement(e)?.closest<HTMLElement>('[data-toggle]');
@@ -2603,7 +2590,11 @@ $('#project-properties').onclick = () => {
   panel2D(true);
 };
 $('#inspector-toggle').onclick = () => panel2D(!$('#inspector').classList.contains('open'));
-$('#close-inspector').onclick = () => panel2D(false);
+$('#close-inspector').onclick = (event) => {
+  const close = () => panel2D(false);
+  if (event.isTrusted) dismissWithMotion($('#inspector'), close);
+  else close();
+};
 document.addEventListener('keydown', (e) => {
   if (eventElement(e)?.matches('input,textarea,select') || $<HTMLDialogElement>('#modal').open)
     return;

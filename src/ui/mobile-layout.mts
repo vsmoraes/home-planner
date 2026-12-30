@@ -1,6 +1,11 @@
 import { cancelDismiss, dismissWithMotion } from './motion.mjs';
 // The same controls move between desktop slots and the mobile dock; there are
 // no duplicate IDs, disconnected handlers, or second project state.
+export const COMPACT_LAYOUT_QUERY = '(max-width:900px), (max-width:1100px) and (max-height:600px)';
+export const SIDE_LAYOUT_QUERY =
+  '(min-width:560px) and (max-width:1100px) and (max-height:600px) and (orientation:landscape)';
+export const isCompactLayout = () => matchMedia(COMPACT_LAYOUT_QUERY).matches;
+
 const levels = ['collapsed', 'compact', 'expanded'] as const;
 export type SheetLevel = (typeof levels)[number];
 export function sheetLevel(value: unknown): SheetLevel {
@@ -22,19 +27,44 @@ export function bindSheetGrip(
     gesture = { id: e.pointerId, y: e.clientY };
     suppress = false;
     grip.setPointerCapture(e.pointerId);
+    panel.classList.add('sheet-dragging');
+  });
+  const reset = () => {
+    gesture = null;
+    panel.classList.remove('sheet-dragging');
+    panel.style.removeProperty('--sheet-drag');
+  };
+  grip.addEventListener('pointermove', (e) => {
+    if (gesture?.id !== e.pointerId) return;
+    const dy = e.clientY - gesture.y;
+    // Translate a composited preview rather than resizing the Three.js
+    // renderer during every pointermove. The final snap updates layout once.
+    panel.style.setProperty('--sheet-drag', Math.max(-48, Math.min(48, dy * 0.5)) + 'px');
   });
   grip.addEventListener('pointerup', (e) => {
     if (gesture?.id !== e.pointerId) return;
     const dy = e.clientY - gesture.y;
-    gesture = null;
+    reset();
     if (Math.abs(dy) > 22) {
       suppress = true;
       onChange(nextSheetLevel(getLevel(), dy < 0 ? 1 : -1));
     }
   });
   grip.addEventListener('pointercancel', () => {
-    gesture = null;
+    reset();
     suppress = false;
+  });
+  grip.addEventListener('lostpointercapture', reset);
+  grip.addEventListener('keydown', (e) => {
+    if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(e.key)) return;
+    e.preventDefault();
+    onChange(
+      e.key === 'Home'
+        ? 'collapsed'
+        : e.key === 'End'
+          ? 'expanded'
+          : nextSheetLevel(getLevel(), e.key === 'ArrowUp' ? 1 : -1),
+    );
   });
   grip.addEventListener('click', () => {
     if (suppress) {
@@ -52,7 +82,27 @@ function requiredElement(selector: string): HTMLElement {
   return el;
 }
 export function installMobileLayout({ getMode }: { getMode: () => string }) {
-  const mobile = matchMedia('(max-width:900px)');
+  const mobile = matchMedia(COMPACT_LAYOUT_QUERY),
+    side = matchMedia(SIDE_LAYOUT_QUERY);
+  const app = requiredElement('#app');
+  const layout = () => {
+    app.dataset.layout = mobile.matches
+      ? side.matches
+        ? 'compact-side'
+        : 'compact-sheet'
+      : 'desktop';
+  };
+  // iOS/Android keyboards can resize only the visual viewport. Keep the
+  // editing shell inside it, but never react to pinch zoom.
+  const viewport = window.visualViewport;
+  const fitViewport = () => {
+    const normalScale = viewport && Math.abs(viewport.scale - 1) < 0.02;
+    if (normalScale) app.style.setProperty('--studio-visual-height', viewport.height + 'px');
+    else app.style.removeProperty('--studio-visual-height');
+    app.classList.toggle('keyboard-open', !!normalScale && viewport.height < innerHeight - 120);
+  };
+  viewport?.addEventListener('resize', fitViewport);
+  fitViewport();
   const dock = requiredElement('#mobile-dock');
   const menu = requiredElement('#mobile-menu-panel');
   const toggle = requiredElement('#mobile-menu');
@@ -93,6 +143,7 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     toggle.setAttribute('aria-expanded', 'false');
   }
   function update() {
+    layout();
     closeMenu();
     for (const [el, marker] of slots) marker.after(el);
     for (const el of secondary) {
@@ -140,6 +191,7 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     true,
   );
   mobile.addEventListener('change', update);
+  side.addEventListener('change', layout);
   update();
   return update;
 }

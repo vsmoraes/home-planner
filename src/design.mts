@@ -41,7 +41,7 @@ interface DesignOptions {
   viewer: () => DesignViewer | null;
   toast: (message: string) => void;
   projectProperties: () => string;
-  updateProjectField: (key: string, raw: string, canonical?: number) => void;
+  updateProjectField: (key: string, raw: string, canonical?: number) => boolean | void;
   updateProjectToggle: (key: string) => void;
   grid: () => number;
   snap: () => boolean;
@@ -76,10 +76,11 @@ import {
   roomContains,
   planarBounds,
 } from './domain/precision-design.mjs';
-import { bindSheetGrip, sheetLevel } from './ui/mobile-layout.mjs';
+import { bindSheetGrip, sheetLevel, isCompactLayout } from './ui/mobile-layout.mjs';
 import * as F from './domain/furniture.mjs';
 import { furnitureThumbnail } from './rendering/furniture-view.mjs';
-import { sliderMarkup, patchProperties } from './ui/dimensions.mjs';
+import { dimensionFieldMarkup, patchProperties } from './ui/dimensions.mjs';
+import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
 import * as I from './domain/interior.mjs';
 import { materialCanvas } from './rendering/textures.mjs';
@@ -152,40 +153,23 @@ export function createDesign({
     type = 'number',
     canonical: number | null = null,
   ) => {
-    const range =
-      type === 'number'
-        ? sliderMarkup({
-            id,
-            label,
-            key: id,
-            value: canonical ?? Number(value),
-            unit: unit(),
-            level: level(),
-            obj: selection ? M.findElement(level(), selection.id) : null,
-            grid: grid(),
-            snap: snap(),
-            angle: canonical === null,
-          })
-        : '';
-    return (
-      '<div class="field"><label for="' +
-      id +
-      '">' +
-      label +
-      '</label><input id="' +
-      id +
-      '" type="' +
-      type +
-      '" ' +
-      (type === 'number' ? 'step="0.01" inputmode="decimal"' : '') +
-      ' value="' +
-      esc(value) +
-      '" ' +
-      (range.includes(' disabled') ? 'disabled' : '') +
-      '>' +
-      range +
-      '</div>'
-    );
+    const angle = canonical === null;
+    return dimensionFieldMarkup({
+      id,
+      label: label.replace(/ \(°\)$/, ''),
+      key: id,
+      display: value,
+      value: canonical ?? Number(value),
+      unit: unit(),
+      level: level(),
+      obj: selection ? M.findElement(level(), selection.id) : null,
+      grid: grid(),
+      snap: snap(),
+      angle,
+      suffix: angle ? '°' : M.unitName(unit()),
+      type,
+      inputStep: '0.01',
+    });
   };
   const sel = (id: string, label: string, value: unknown, options: string[][]) =>
     '<div class="field"><label for="' +
@@ -211,24 +195,14 @@ export function createDesign({
   const btn = (id: string, label: string, cls = 'primary') =>
     '<button id="' + id + '" class="button full ' + cls + '">' + label + '</button>';
   const dim = (id: string, label: string, v: number) =>
-    field(
-      id,
-      label + ' (' + M.unitName(unit()) + ')',
-      M.inputValue(v, unit()).toFixed(2),
-      'number',
-      v,
-    );
-  const get = (id: string) => valueControl('#' + id).value;
-  const number = (id: string) => {
-    const s = get(id);
-    if (!s.trim() || !Number.isFinite(Number(s)))
+    field(id, label, M.inputValue(v, unit()).toFixed(2), 'number', v);
+  const number = (raw: string) => {
+    if (!raw.trim() || !Number.isFinite(Number(raw)))
       throw Error('Enter valid numbers for all dimensions.');
-    return Number(s);
+    return Number(raw);
   };
-  const getDim = (id: string) =>
-    $('#' + id).dataset.sliderCanonical === undefined
-      ? M.fromDisplay(Number(number(id).toFixed(2)), unit())
-      : Number($('#' + id).dataset.sliderCanonical);
+  const getDim = (raw: string, canonical?: number) =>
+    canonical ?? M.fromDisplay(Number(number(raw).toFixed(2)), unit());
   let roomCacheKey = '',
     roomCache: Room[] = [];
   const rooms = () => {
@@ -302,6 +276,8 @@ export function createDesign({
     );
   }
   function open() {
+    cancelDismiss(panel);
+    cancelDismiss(catalogPanel);
     if (!panel.classList.contains('open')) expand(false);
     panel.classList.add('open');
     view.classList.add('design-open');
@@ -335,6 +311,8 @@ export function createDesign({
   $('#catalog-expand').onclick = () =>
     setCatalogSheet(catalogPanel.classList.contains('expanded') ? 'compact' : 'expanded');
   function close() {
+    cancelDismiss(panel);
+    cancelDismiss(catalogPanel);
     catalogOpen = false;
     lastKey = '';
     setPrecision(false);
@@ -376,7 +354,7 @@ export function createDesign({
     if (changed && !keepPanel) close();
     catalogOpen = false;
     selection = { kind, id, side, ...(kind === 'furniture' ? { ids: groupIds(level(), id) } : {}) };
-    if (changed && innerWidth > 900) open();
+    if (changed && !isCompactLayout()) open();
     render();
   }
   function selectObjects(list: string[], primary = list.at(-1), keepTools = false) {
@@ -517,17 +495,18 @@ export function createDesign({
     if (key !== catalogKey) {
       if (categoryKey !== category) {
         const strip = $('#object-categories');
-        if (!strip.querySelector('[data-category]'))
-          strip.innerHTML = ['All', ...F.CATEGORIES]
-            .map(
-              (c) => '<button class="tool" data-category="' + esc(c) + '">' + esc(c) + '</button>',
-            )
-            .join('');
-        for (const b of strip.querySelectorAll<HTMLElement>('[data-category]')) {
-          const active = b.dataset.category === category;
-          b.classList.toggle('active', active);
-          b.setAttribute('aria-pressed', String(active));
+        let select = strip.querySelector<HTMLSelectElement>('#catalog-category');
+        if (!select) {
+          strip.innerHTML =
+            '<label class="sr-only" for="catalog-category">Object categories</label>' +
+            '<select id="catalog-category" aria-label="Object categories">' +
+            ['All', ...F.CATEGORIES]
+              .map((c) => '<option value="' + esc(c) + '">' + esc(c) + '</option>')
+              .join('') +
+            '</select>';
+          select = strip.querySelector<HTMLSelectElement>('#catalog-category')!;
         }
+        select.value = category;
         categoryKey = category;
       }
       const markup = catalogMarkup(),
@@ -542,6 +521,7 @@ export function createDesign({
     $('#furniture-catalog').classList.toggle('active', catalogOpen);
   }
   function showCatalog() {
+    cancelDismiss(catalogPanel);
     const next = !catalogOpen;
     if (next) {
       close();
@@ -550,18 +530,17 @@ export function createDesign({
     catalogOpen = next;
     renderCatalog();
   }
-  $('#object-categories').addEventListener('click', (e) => {
-    const b = eventElement(e)?.closest<HTMLElement>('[data-category]');
-    if (!b) return;
-    category = b.dataset.category ?? 'All';
-    close();
-    catalogOpen = true;
+  $('#object-categories').addEventListener('change', (e) => {
+    if (!(e.target instanceof HTMLSelectElement)) return;
+    category = e.target.value;
     renderCatalog();
+    catalogProps.scrollTop = 0;
   });
   catalogPanel.addEventListener('input', (e) => {
     if (e.target instanceof HTMLInputElement && e.target.id === 'furniture-search') {
       query = e.target.value;
       renderCatalog();
+      catalogProps.scrollTop = 0;
     }
   });
   catalogPanel.addEventListener('keydown', (e) => {
@@ -611,7 +590,7 @@ export function createDesign({
     if (mutate(() => l.furniture.push(o))) {
       render();
       const hits = F.collisions(l, o);
-      if (hits.length) toast('Added ' + o.name + ' · Possible overlap: ' + hits.join(', '));
+      toast('Added ' + o.name + (hits.length ? ' · Possible overlap: ' + hits.join(', ') : ''));
     } else pendingReveal = null;
   }
   function transformFurniture(id: string, patch: Partial<Furniture>) {
@@ -686,7 +665,7 @@ export function createDesign({
       catalogOpen = false;
       open();
       render();
-      if (innerWidth <= 900) viewer()?.focusSelection();
+      if (isCompactLayout()) viewer()?.focusSelection();
     }
     const target = [...props.querySelectorAll('.section-title')].find((x) =>
       name.test(originalText(x)),
@@ -830,6 +809,9 @@ export function createDesign({
           : selection.kind === 'floor'
             ? currentName + ' floor'
             : selection.kind[0].toUpperCase() + selection.kind.slice(1)) + ' selected'
+      : '';
+    $('#studio-selection-name').dataset.threeKey = selection
+      ? selection.kind + ':' + selection.id
       : '';
     $('#studio-selection-name').dataset.three = selection
       ? currentName || selection.kind[0].toUpperCase() + selection.kind.slice(1)
@@ -1061,31 +1043,25 @@ export function createDesign({
     if (!next) throw Error('Opening must fit within the wall without overlapping another opening.');
     if (changed(o, next)) mutate(() => Object.assign(o, next));
   }
-  props.addEventListener('change', (e) => {
-    if (!(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement)) return;
-    const id = e.target.id;
-    const target = e.target;
+  function updateProperty(
+    target: HTMLInputElement | HTMLSelectElement,
+    raw = target.value,
+    canonical?: number,
+  ) {
+    const id = target.id;
     try {
       if (target.dataset.field) {
-        updateProjectField(
-          target.dataset.field,
-          target.value,
-          target.dataset.sliderCanonical === undefined
-            ? undefined
-            : Number(target.dataset.sliderCanonical),
-        );
-        return;
+        return updateProjectField(target.dataset.field, raw, canonical);
       }
-      if (id === 'furniture-rotation') editFurniture({ rotation: number(id) });
+      if (id === 'furniture-rotation') editFurniture({ rotation: number(raw) });
       else if (/^furniture-(x|y|elevation|width|depth|height)$/.test(id))
-        editFurniture({ [id.split('-')[1]]: getDim(id) });
+        editFurniture({ [id.split('-')[1]]: getDim(raw, canonical) });
       else if (id === 'wall-side') {
-        if (selection && (target.value === 'left' || target.value === 'right'))
-          selection.side = target.value;
+        if (selection && (raw === 'left' || raw === 'right')) selection.side = raw;
         render();
       } else if (id === 'finish-room') {
         const l = level(),
-          r = rooms().find((r) => r.id === target.value),
+          r = rooms().find((r) => r.id === raw),
           w = l.walls.find((w) => w.id === selection?.id);
         if (r && w)
           mutate(() =>
@@ -1094,19 +1070,19 @@ export function createDesign({
               if (dest) I.setWallFinish(dest, side, I.wallFinish(w, selection?.side ?? 'left'));
             }),
           );
-      } else if (id === 'opening-sill') editOpening({ sill: getDim(id) });
+      } else if (id === 'opening-sill') editOpening({ sill: getDim(raw, canonical) });
       else if (['wall-color', 'floor-color', 'column-color', 'furniture-color'].includes(id))
-        finish({ color: target.value });
-      else if (id === 'floor-scale') finish({ scale: getDim(id) });
-      else if (id === 'floor-rotation') finish({ rotation: number(id) });
+        finish({ color: raw });
+      else if (id === 'floor-scale') finish({ scale: getDim(raw, canonical) });
+      else if (id === 'floor-rotation') finish({ rotation: number(raw) });
       else if (['opening-width', 'opening-height', 'opening-offset'].includes(id))
-        editOpening({ [id.split('-')[1]]: getDim(id) });
-      else if (id === 'opening-shape') editOpening({ shape: target.value });
+        editOpening({ [id.split('-')[1]]: getDim(raw, canonical) });
+      else if (id === 'opening-shape') editOpening({ shape: raw });
       else if (['column-width', 'column-depth', 'column-height'].includes(id)) {
         const c = level().columns.find((c) => c.id === selection?.id),
           key = id.split('-')[1];
         if (!c) return;
-        const next = M.resizedColumn(c, { [key]: getDim(id) }, level());
+        const next = M.resizedColumn(c, { [key]: getDim(raw, canonical) }, level());
         if (!next)
           throw Error(
             'Column cannot resize without breaking a connection or overlapping geometry.',
@@ -1116,7 +1092,18 @@ export function createDesign({
     } catch (error) {
       toast(error instanceof Error ? error.message : String(error));
       render();
+      return false;
     }
+    return true;
+  }
+  props.addEventListener('change', (e) => {
+    if (
+      !(e.target instanceof HTMLInputElement || e.target instanceof HTMLSelectElement) ||
+      e.target.hasAttribute('data-dimension') ||
+      e.target.hasAttribute('data-range-for')
+    )
+      return;
+    updateProperty(e.target);
   });
   props.addEventListener('keydown', (e) => {
     if (e.key === 'Enter' && eventElement(e)?.matches('input[type=number]')) {
@@ -1408,17 +1395,26 @@ export function createDesign({
     proportional = !proportional;
     render();
   };
-  $('#design-close').onclick = () => {
-    close();
-    render();
+  $('#design-close').onclick = (event) => {
+    const dismiss = () => {
+      close();
+      render();
+    };
+    if (event.isTrusted) dismissWithMotion(panel, dismiss);
+    else dismiss();
   };
   $('#three-quick-delete').onclick = deleteSelection;
   $('#three-selected').onclick = () => viewer()?.focusSelection({ frame: true });
   $('#furniture-catalog').onclick = showCatalog;
-  $('#catalog-close').onclick = () => {
-    catalogOpen = false;
-    renderCatalog();
-    $('#furniture-catalog').focus();
+  $('#catalog-close').onclick = (event) => {
+    const dismiss = () => {
+      catalogOpen = false;
+      renderCatalog();
+      $('#furniture-catalog').focus();
+    };
+    cancelDismiss(catalogPanel);
+    if (event.isTrusted) dismissWithMotion(catalogPanel, dismiss);
+    else dismiss();
   };
   function showProperties() {
     if (panel.classList.contains('open')) {
@@ -1429,7 +1425,7 @@ export function createDesign({
     catalogOpen = false;
     open();
     render();
-    if (innerWidth <= 900) viewer()?.focusSelection();
+    if (isCompactLayout()) viewer()?.focusSelection();
   }
   function dismiss() {
     if (precisionOpen) {
@@ -1463,5 +1459,6 @@ export function createDesign({
     moveFurniture,
     transformFurniture,
     keyboard,
+    updateProperty,
   };
 }
