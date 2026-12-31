@@ -115,12 +115,12 @@
 #app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) .three-bottom {display:none!important}
 #app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) .object-handles {z-index:3}
 #app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) .three-canvas {inset:0!important}
-#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-identity .adaptive-add,
-#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-identity .adaptive-precision {display:none}
-#app.three-adaptive #design-inspector:not([data-quick-mode=full]) .adaptive-identity .quick-property-expand {background:var(--glass-segment);border:1px solid var(--line);border-radius:999px}
-#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-tabs {border-radius:16px}
-#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .quick-property-bar {box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--input);border-radius:12px}
-#app.three-adaptive #design-inspector[data-quick-mode=full] {background:var(--panel)}
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector):not([data-quick-mode=full]) > .adaptive-identity .adaptive-add,
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector):not([data-quick-mode=full]) > .adaptive-identity .adaptive-precision {display:none}
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector):not([data-quick-mode=full]) .adaptive-identity .quick-property-expand {background:var(--glass-segment);border:1px solid var(--line);border-radius:999px}
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector):not([data-quick-mode=full]) > .adaptive-tabs {border-radius:16px}
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector):not([data-quick-mode=full]) > .quick-property-bar {box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--input);border-radius:12px}
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector)[data-quick-mode=full] {background:var(--panel)}
 @media (width > 900px) and (height > 600px), (width > 1100px) {
   #app .tools-panel,#app .three-edit-tools {border-radius:18px;margin:0;box-shadow:inset 0 1px 0 var(--glass-edge);align-self:stretch}
 }
@@ -143,4 +143,13 @@
 }
 #app:is([data-layout=compact-sheet],[data-layout=compact-side]) .topbar .header-view-switch {min-height:44px}
 #app .radial-trigger {line-height:1;letter-spacing:1px}
-#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-identity {height:44px}
+#app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector):not([data-quick-mode=full]) > .adaptive-identity {height:44px}
+
+/* Selected plan elements use the same canvas-attached actions and reserved deck. */
+#app.plan-adaptive:not(.is-3d):has(#inspector[data-direct-mode]) > #inspector.open {display:none!important}
+#app.plan-adaptive:not(.is-3d)[data-layout=compact-side]:has(#inspector[data-direct-mode]) {grid-template-columns:minmax(0,1fr)}
+#app.plan-adaptive:not(.is-3d)[data-layout=compact-side]:has(#inspector[data-direct-mode]) > .topbar {grid-area:1/1}
+#app.plan-adaptive:not(.is-3d) .canvas-bottom {display:none!important}
+#app .plan-object-handles {position:absolute;inset:0;pointer-events:none;z-index:3}
+#app.is-3d .plan-object-handles {display:none!important}
+@media print {.plan-object-handles {display:none!important}}

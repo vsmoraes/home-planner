@@ -15,6 +15,10 @@ const shapes: Record<string, string> = {
   cutout: '<path d="M3 3h18v18H3zM8 21V8h8v13"/>',
   size: '<path d="M4 20V4h16v16H4zm0-6h5M4 9h3m7-5v5m5-5v3"/>',
   pattern: '<path d="M4 4h16v16H4zM4 12h16M12 4v16"/>',
+  swing: '<path d="M4 21V3h16v18M4 21h16M4 3l12 12M4 21a16 16 0 0 0 12-6"/>',
+  text: '<path d="M4 5h16M12 5v15M8 20h8"/>',
+  height: '<path d="M12 3v18M8 7l4-4 4 4m-8 10 4 4 4-4"/>',
+  endpoints: '<path d="M5 19 19 5"/><circle cx="5" cy="19" r="3"/><circle cx="19" cy="5" r="3"/>',
 };
 const icon = (name: string) =>
   '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
@@ -31,7 +35,12 @@ const svgPoint = (p: Point) => p.x.toFixed(3) + ' ' + p.y.toFixed(3);
 const inside = (p: Point, b: ProjectedBounds) =>
   p.x > b.left && p.x < b.right && p.y > b.top && p.y < b.bottom;
 
-export function chooseRadialLayout(bounds: ProjectedBounds, width: number, height: number) {
+export function chooseRadialLayout(
+  bounds: ProjectedBounds,
+  width: number,
+  height: number,
+  avoid?: ProjectedBounds,
+) {
   const pad = 7,
     inner = 37,
     outer = 119;
@@ -63,7 +72,14 @@ export function chooseRadialLayout(bounds: ProjectedBounds, width: number, heigh
       const overlap = samples.filter((a) =>
         inside(at(anchor, (outer + inner) / 2, a), bounds),
       ).length;
-      const score = overlap * 0.4 + (1 - Math.cos(angle * rad - preferred)) * 0.7 + i * 0.12;
+      const sceneOverlap = avoid
+        ? samples.filter((a) => inside(at(anchor, (outer + inner) / 2, a), avoid)).length
+        : 0;
+      const score =
+        overlap * 0.4 +
+        sceneOverlap * 0.18 +
+        (1 - Math.cos(angle * rad - preferred)) * 0.7 +
+        i * 0.12;
       if (!best || score < best.score) best = { anchor, start, score };
     }
   }
@@ -76,16 +92,23 @@ export function chooseRadialLayout(bounds: ProjectedBounds, width: number, heigh
   };
 }
 
-export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
+export type RadialMode = 'plan' | 'three';
+export function installRadialActions(
+  host: HTMLElement,
+  overlay: HTMLElement,
+  mode: RadialMode = 'three',
+) {
+  const plan = mode === 'plan';
   const trigger = document.createElement('button');
   trigger.type = 'button';
   trigger.className = 'radial-trigger';
+  trigger.dataset.radialMode = mode;
   trigger.hidden = true;
   trigger.setAttribute('aria-expanded', 'false');
   trigger.setAttribute('aria-label', t('Object actions'));
   trigger.textContent = '···';
   const group = document.createElement('div');
-  group.id = 'object-radial-actions';
+  group.id = plan ? 'plan-radial-actions' : 'object-radial-actions';
   group.className = 'radial-actions';
   group.setAttribute('role', 'group');
   group.setAttribute('aria-label', t('Object actions'));
@@ -96,13 +119,14 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
   surface.setAttribute('aria-hidden', 'true');
   overlay.append(group, trigger);
   const compact = matchMedia(COMPACT_LAYOUT_QUERY);
-  const panel = document.getElementById('design-inspector')!;
+  const panel = document.getElementById(plan ? 'inspector' : 'design-inspector')!;
   const app = document.getElementById('app')!;
   const view = document.getElementById('view3d')!;
   const abort = new AbortController();
   const options = { signal: abort.signal };
   let key = '',
     bounds: ProjectedBounds | null = null,
+    avoid: ProjectedBounds | undefined,
     signature = '';
   let lastLayout = '';
   const get = (id: string) => document.getElementById(id) as HTMLButtonElement | null;
@@ -113,6 +137,23 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
   function actions(): Action[] {
     const kind = panel.dataset.editorKind;
     const items: Action[] = [];
+    if (plan) {
+      // Only offer valid shortcuts for the selected architectural element.
+      if (['wall', 'door', 'window', 'cutout', 'column'].includes(kind ?? ''))
+        items.push({ label: 'Size', icon: 'size', target: 'size' });
+      if (kind === 'wall' || kind === 'column')
+        items.push({ label: 'Height', icon: 'height', target: 'height' });
+      if (kind === 'door') items.push({ label: 'Swing', icon: 'swing', target: 'swing' });
+      if (kind === 'window' || kind === 'cutout')
+        items.push({ label: 'Elevation', icon: 'height', target: 'elevation' });
+      if (kind === 'label') items.push({ label: 'Rename', icon: 'text', target: 'rename' });
+      if (kind === 'dimension')
+        items.push({ label: 'Endpoints', icon: 'endpoints', target: 'endpoints' });
+      items.push({ label: 'Advanced', icon: 'advanced', target: 'advanced', advanced: true });
+      if (available('quick-delete'))
+        items.push({ label: 'Delete', icon: 'delete', target: 'quick-delete', danger: true });
+      return items;
+    }
     if (kind === 'furniture' || ['wall', 'floor', 'column'].includes(kind ?? '')) {
       items.push({ label: 'Finish', icon: 'finish', target: 'finish' });
     }
@@ -146,7 +187,19 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
   }
   function execute(a: Action) {
     close();
-    if (['advanced', 'finish', 'size', 'pattern'].includes(a.target)) {
+    if (
+      [
+        'advanced',
+        'finish',
+        'size',
+        'pattern',
+        'height',
+        'swing',
+        'elevation',
+        'rename',
+        'endpoints',
+      ].includes(a.target)
+    ) {
       panel.dispatchEvent(new CustomEvent('planner:radial-action', { detail: a.target }));
     } else {
       get(a.target)?.click();
@@ -203,10 +256,15 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
     const width = host.clientWidth,
       height = host.clientHeight;
     if (!bounds || !width || !height) return;
-    const str = JSON.stringify([bounds, width, height, signature, group.hidden]);
+    const str = JSON.stringify([bounds, avoid, width, height, signature, group.hidden]);
     if (lastLayout === str) return;
     lastLayout = str;
-    const { anchor, start, inner, outer, fallback } = chooseRadialLayout(bounds, width, height);
+    const { anchor, start, inner, outer, fallback } = chooseRadialLayout(
+      bounds,
+      width,
+      height,
+      avoid,
+    );
     trigger.style.left = anchor.x + 'px';
     trigger.style.top = anchor.y + 'px';
     if (group.hidden) return;
@@ -259,13 +317,15 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
     const visible =
       compact.matches &&
       !!key &&
-      app.classList.contains('is-3d') &&
+      app.classList.contains('is-3d') !== plan &&
       panel.hasAttribute('data-direct-mode') &&
       !app.classList.contains('walking') &&
       !app.classList.contains('immersive') &&
-      !view.classList.contains('catalog-visible') &&
-      get('precision-panel')?.hidden &&
-      get('view-options-panel')?.hidden &&
+      (plan
+        ? get('drawing-extra-tools')?.hidden && get('mobile-menu-panel')?.hidden
+        : !view.classList.contains('catalog-visible') &&
+          get('precision-panel')?.hidden &&
+          get('view-options-panel')?.hidden) &&
       host.clientWidth >= 150 &&
       host.clientHeight >= 130;
     trigger.hidden = !visible;
@@ -347,9 +407,18 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
   });
   observer.observe(app, { attributes: true, attributeFilter: ['class'] });
   observer.observe(view, { attributes: true, attributeFilter: ['class'] });
+  for (const id of plan
+    ? ['drawing-extra-tools', 'mobile-menu-panel']
+    : ['precision-panel', 'view-options-panel']) {
+    const target = get(id);
+    if (target) observer.observe(target, { attributes: true, attributeFilter: ['hidden'] });
+  }
+  const resize = new ResizeObserver(refresh);
+  resize.observe(host);
   compact.addEventListener('change', refresh, options);
   return {
-    update(next: ProjectedBounds | null, selectionKey: string) {
+    update(next: ProjectedBounds | null, selectionKey: string, sceneBounds?: ProjectedBounds) {
+      avoid = sceneBounds;
       if (key !== selectionKey) {
         key = selectionKey;
         close();
@@ -369,6 +438,60 @@ export function installRadialActions(host: HTMLElement, overlay: HTMLElement) {
     dispose() {
       abort.abort();
       observer.disconnect();
+      resize.disconnect();
     },
   };
+}
+
+/** Project plan selections from the actual SVG geometry into the same overlay
+ * coordinates as the 3D renderer. Pan, zoom and edits update the anchor without
+ * creating a second selection or storing any model geometry. */
+export function installPlanRadialActions() {
+  const host = document.getElementById('canvas-stage')!;
+  const svg = document.getElementById('plan')!;
+  const selection = document.getElementById('studio-selection-name')!;
+  const app = document.getElementById('app')!;
+  const overlay = document.createElement('div');
+  overlay.className = 'object-handles plan-object-handles';
+  overlay.setAttribute('aria-label', t('Object actions'));
+  host.append(overlay);
+  const radial = installRadialActions(host, overlay, 'plan');
+  let frame = 0;
+  function refresh() {
+    frame = 0;
+    const key =
+      app.classList.contains('has-2d-selection') && !app.classList.contains('is-3d')
+        ? (selection.dataset.planKey ?? '')
+        : '';
+    const object = key
+      ? svg.querySelector('[data-id="' + CSS.escape(key) + '"][data-selected=true]')
+      : null;
+    const r = object?.getBoundingClientRect();
+    const h = host.getBoundingClientRect();
+    const scene = svg.querySelector('[data-plan-layer="architecture"]')?.getBoundingClientRect();
+    const relative = (box: DOMRect | undefined) =>
+      box
+        ? {
+            left: box.left - h.left,
+            right: box.right - h.left,
+            top: box.top - h.top,
+            bottom: box.bottom - h.top,
+          }
+        : undefined;
+    radial.update(relative(r) ?? null, key, relative(scene));
+  }
+  function schedule() {
+    if (!frame) frame = requestAnimationFrame(refresh);
+  }
+  const geometry = new MutationObserver(schedule);
+  geometry.observe(svg, {
+    attributes: true,
+    attributeFilter: ['viewBox'],
+    childList: true,
+    subtree: true,
+  });
+  geometry.observe(selection, { attributes: true, attributeFilter: ['data-plan-key'] });
+  geometry.observe(app, { attributes: true, attributeFilter: ['class', 'data-layout'] });
+  new ResizeObserver(schedule).observe(host);
+  schedule();
 }

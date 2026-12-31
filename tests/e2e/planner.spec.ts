@@ -212,24 +212,33 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   await page.goto('/');
   const saved = await page.evaluate((k) => JSON.parse(localStorage.getItem(k)!), key);
   const plan = page.locator('#plan');
-  const before = await plan.boundingBox();
   const wall = page.locator('#plan [data-id="' + saved.levels[0].walls[0].id + '"]').first();
   const box = (await wall.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const mobile = page.viewportSize()!.width <= 900;
   const inspector = page.locator('#inspector');
-  await expect(inspector).toBeVisible();
+  const radial = page.locator('.radial-trigger[data-radial-mode=plan]');
+  const advanced = page.locator(
+    '#plan-radial-actions [data-radial-action=advanced] .radial-action-content',
+  );
   if (mobile) {
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-    await expect(inspector).toHaveAttribute('data-quick-attached', 'true');
-    expect((await inspector.boundingBox())!.width).toBeLessThanOrEqual(232);
-    expect(await plan.boundingBox()).toEqual(before);
-    await inspector.locator('.quick-property-expand').click();
+    await expect(inspector).toBeHidden();
+    await expect(radial).toBeVisible();
+    await radial.click();
+    await expect(page.locator('#plan-radial-actions .radial-action[data-angle="45"]')).toHaveCount(
+      4,
+    );
+    await expect(page.locator('#plan-radial-actions .radial-action.is-danger')).toHaveCount(1);
+    await advanced.click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
-    expect(await plan.boundingBox()).toEqual(before);
+    await expect(inspector).toBeVisible();
+    await expect(plan).toBeVisible();
+  } else {
+    await expect(inspector).toBeVisible();
+    await expect(inspector.locator('.editor-preview')).toBeVisible();
   }
-  await expect(inspector.locator('.editor-preview')).toBeVisible();
   await inspector.locator('[data-editor-tab=size]').click();
   await expect(page.locator('#f-clearLength')).toBeVisible();
   await inspector.locator('[data-editor-tab=position]').click();
@@ -238,8 +247,11 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   if (mobile) {
     await page.locator('#close-inspector').click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-    await inspector.locator('.quick-property-expand').click();
-    await expect(inspector.locator('.editor-preview')).toBeVisible();
+    await expect(inspector).toBeHidden();
+    await expect(radial).toBeVisible();
+    await radial.click();
+    await advanced.click();
+    await expect(inspector).toBeVisible();
   }
   await inspector.locator('.editor-action-footer [data-command=quick-delete]').click();
   expect(
@@ -304,8 +316,10 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
     await expect(page.locator('#app')).toHaveClass(/three-adaptive/);
     await expect(page.locator('#mobile-dock')).toBeHidden();
     const scene = await page.locator('#three-canvas').boundingBox();
-    await page.locator('.radial-trigger').click();
-    await page.locator('[data-radial-action=advanced] .radial-action-content').click();
+    await page.locator('.radial-trigger[data-radial-mode=three]').click();
+    await page
+      .locator('#object-radial-actions [data-radial-action=advanced] .radial-action-content')
+      .click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
     await expect(inspector).toBeVisible();
     expect((await page.locator('#three-canvas').boundingBox())!.height).toBeLessThan(scene!.height);

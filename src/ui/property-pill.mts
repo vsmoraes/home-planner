@@ -148,8 +148,24 @@ export function defaultQuickProperty(items: Property[]) {
   );
 }
 
-type DeckSection = 'Move' | 'Rotate' | 'Size' | 'Finish' | 'Pattern' | 'Details';
+type DeckSection =
+  | 'Move'
+  | 'Rotate'
+  | 'Size'
+  | 'Finish'
+  | 'Pattern'
+  | 'Details'
+  | 'Swing'
+  | 'Elevation'
+  | 'Text';
 function deckSection(p: Property): DeckSection {
+  // 2D field IDs are canonical and independent of translated labels.
+  if (/^f-(?:angle|rotation)$/.test(p.key)) return 'Rotate';
+  if (/^f-(?:clearLength|length|thickness|height|width|depth)$/.test(p.key)) return 'Size';
+  if (/^f-(?:ax|ay|bx|by|offset|x|y)$/.test(p.key)) return 'Move';
+  if (/^f-(?:hinge|swing)$/.test(p.key)) return 'Swing';
+  if (p.key === 'f-sill') return 'Elevation';
+  if (p.key === 'f-name') return 'Text';
   if (/^group:.*(?:material|color)|^wall-side$|^finish-room$/.test(p.key)) return 'Finish';
   if (/^floor-(?:scale|rotation)$/.test(p.key)) return 'Pattern';
   if (/^furniture-rotation$/.test(p.key)) return 'Rotate';
@@ -191,7 +207,10 @@ export function installPropertyPills({
       body = panel.querySelector<HTMLElement>('.properties')!,
       fullClose = $<HTMLButtonElement>(closeId),
       title = $(titleId);
-    const adaptive = id === 'design-inspector';
+    const design = id === 'design-inspector';
+    // The same element editing deck is used in both views; project settings
+    // and drawing tools retain their lightweight, non-selection pill.
+    const usesDeck = () => design || hasSelection();
     const marker = document.createComment('desktop inspector slot');
     panel.before(marker);
     const header = document.createElement('div');
@@ -235,7 +254,9 @@ export function installPropertyPills({
     const identityName = document.createElement('button');
     identityName.className = 'adaptive-name';
     identityName.type = 'button';
-    identityName.onclick = () => $('three-selected').click();
+    identityName.onclick = () => {
+      if (design) $('three-selected').click();
+    };
     const tabs = document.createElement('nav');
     tabs.className = 'adaptive-tabs';
     tabs.setAttribute('aria-label', t('Properties'));
@@ -251,18 +272,40 @@ export function installPropertyPills({
     precision.innerHTML = icon('sliders');
     precision.setAttribute('aria-label', t('Precision'));
     precision.onclick = () => $('precision-toggle').click();
-    if (adaptive) {
-      expand.innerHTML =
-        '<span class="adaptive-more-text">' + t('Advanced') + '</span>' + icon('chevron-down');
-      identity.append(identityName, add, precision, expand, close);
-      panel.prepend(identity, tabs);
+    identity.append(identityName);
+    if (design) identity.append(add, precision);
+    panel.prepend(identity, tabs);
+    let deckShell = false;
+    function syncDeckShell() {
+      const deck = usesDeck();
+      if (deckShell === deck) return;
+      deckShell = deck;
+      tabSignature = '';
+      if (deck) {
+        expand.innerHTML = '<span class="adaptive-more-text"></span>' + icon('chevron-down');
+        identity.append(expand, close);
+      } else {
+        expand.innerHTML = icon('more');
+        header.append(expand, close);
+        tabs.hidden = true;
+      }
     }
     let tabSignature = '';
     function syncTabs() {
-      if (!adaptive) return;
-      const sections = (['Move', 'Rotate', 'Size', 'Finish', 'Pattern', 'Details'] as const).filter(
-        (section) => items.some((p) => deckSection(p) === section),
-      );
+      if (!usesDeck()) return;
+      const sections = (
+        [
+          'Move',
+          'Rotate',
+          'Size',
+          'Finish',
+          'Pattern',
+          'Swing',
+          'Elevation',
+          'Text',
+          'Details',
+        ] as const
+      ).filter((section) => items.some((p) => deckSection(p) === section));
       const sig =
         sections.join('|') +
         ':' +
@@ -290,9 +333,9 @@ export function installPropertyPills({
     }
     function activateProperty(wanted: Property, exact = false) {
       sliders.finish();
-      if (adaptive) panel.removeAttribute('data-direct-mode');
+      if (usesDeck()) panel.removeAttribute('data-direct-mode');
       key = wanted.key;
-      if (adaptive) {
+      if (design) {
         const transform =
           wanted.key === 'furniture-rotation'
             ? 'rotate'
@@ -315,26 +358,47 @@ export function installPropertyPills({
         else setMode('edit');
       }
     }
-    if (adaptive)
-      panel.addEventListener('planner:exact-property', (event) => {
-        const wanted = items.find((p) => p.key === (event as CustomEvent<string>).detail);
-        if (wanted && isOpen() && mode !== 'full') activateProperty(wanted, true);
-      });
-    if (adaptive)
-      panel.addEventListener('planner:radial-action', (event) => {
-        if (!isOpen()) return;
-        panel.removeAttribute('data-direct-mode');
-        const action = (event as CustomEvent<string>).detail;
-        if (action === 'advanced') setMode('full', true);
-        else {
-          const section = action === 'size' ? 'Size' : action === 'pattern' ? 'Pattern' : 'Finish';
-          const wanted = defaultQuickProperty(items.filter((p) => deckSection(p) === section));
-          if (wanted) {
-            activateProperty(wanted);
-            if (section !== 'Size') setMode('edit');
-          } else setMode('full', true);
-        }
-      });
+    panel.addEventListener('planner:exact-property', (event) => {
+      const wanted = items.find((p) => p.key === (event as CustomEvent<string>).detail);
+      if (wanted && isOpen() && mode !== 'full') activateProperty(wanted, true);
+    });
+    panel.addEventListener('planner:radial-action', (event) => {
+      if (!isOpen()) return;
+      panel.removeAttribute('data-direct-mode');
+      const action = (event as CustomEvent<string>).detail;
+      if (action === 'advanced') setMode('full', true);
+      else {
+        const section: DeckSection =
+          action === 'size' || action === 'height'
+            ? 'Size'
+            : action === 'pattern'
+              ? 'Pattern'
+              : action === 'swing'
+                ? 'Swing'
+                : action === 'elevation'
+                  ? 'Elevation'
+                  : action === 'rename'
+                    ? 'Text'
+                    : action === 'endpoints'
+                      ? 'Move'
+                      : 'Finish';
+        const exactKey =
+          action === 'height'
+            ? 'f-height'
+            : action === 'rename'
+              ? 'f-name'
+              : action === 'endpoints'
+                ? 'f-ax'
+                : '';
+        const wanted =
+          items.find((p) => p.key === exactKey) ??
+          defaultQuickProperty(items.filter((p) => deckSection(p) === section));
+        if (wanted) {
+          activateProperty(wanted);
+          if (!panel.hasAttribute('data-deck-inline')) setMode('edit');
+        } else setMode('full', true);
+      }
+    });
     const originalCloseLabel = fullClose.getAttribute('aria-label') ?? 'Close properties';
     const done = document.createElement('span');
     done.className = 'quick-back-label';
@@ -466,7 +530,7 @@ export function installPropertyPills({
               picker.querySelector<HTMLElement>('button') ??
               choose,
           );
-        else if (next === 'pill') focus(adaptive ? choose : value);
+        else if (next === 'pill') focus(usesDeck() ? choose : value);
       }
     }
     function setText(el: HTMLElement, text: string) {
@@ -474,7 +538,7 @@ export function installPropertyPills({
     }
     function fillPicker() {
       const choices =
-        adaptive && active ? items.filter((p) => deckSection(p) === deckSection(active!)) : items;
+        usesDeck() && active ? items.filter((p) => deckSection(p) === deckSection(active!)) : items;
       const sig = JSON.stringify([key, choices.map((p) => [p.key, p.label, p.locked])]);
       if (sig === signature) return;
       signature = sig;
@@ -494,7 +558,7 @@ export function installPropertyPills({
             b.append(i);
           }
           b.onclick = () => {
-            if (adaptive) activateProperty(p);
+            if (usesDeck()) activateProperty(p);
             else {
               key = p.key;
               setMode('pill');
@@ -520,7 +584,7 @@ export function installPropertyPills({
       };
     }
     function place() {
-      if (adaptive || !isOpen() || gesture || scrub) return;
+      if (usesDeck() || !isOpen() || gesture || scrub) return;
       const a = app.getBoundingClientRect();
       if (mode === 'full') {
         const top = topbar.getBoundingClientRect().bottom - a.y;
@@ -563,6 +627,7 @@ export function installPropertyPills({
     }
     function sync() {
       const open = isOpen();
+      syncDeckShell();
       if (!open) {
         editor.sync(!compact.matches && panel.classList.contains('open'), currentContext());
         if (wasOpen) {
@@ -601,7 +666,7 @@ export function installPropertyPills({
         if (mode !== 'full') mode = 'pill';
         key = '';
         context = nextContext;
-        if (adaptive) panel.toggleAttribute('data-direct-mode', hasSelection() && mode !== 'full');
+        panel.toggleAttribute('data-direct-mode', hasSelection() && mode !== 'full');
         clearMarks();
       }
       items = quickProperties(body);
@@ -618,15 +683,24 @@ export function installPropertyPills({
       }
       active =
         items.find((p) => p.key === key) ??
-        (adaptive ? items.find((p) => p.key === 'furniture-x') : undefined) ??
+        (design ? items.find((p) => p.key === 'furniture-x') : undefined) ??
         defaultQuickProperty(items);
       key = active?.key ?? '';
-      if (adaptive) {
-        setText(identityName, clean(title.textContent) || t('Properties'));
-        identityName.title = t('Locate selected object');
-        identityName.disabled = $('three-selected').hasAttribute('disabled') || !hasSelection();
+      if (usesDeck()) {
+        setText(
+          identityName,
+          design
+            ? clean(title.textContent) || t('Properties')
+            : t($('studio-selection-name').dataset.plan || 'Properties'),
+        );
+        identityName.title = design
+          ? t('Locate selected object')
+          : (identityName.textContent ?? '');
+        identityName.disabled =
+          !design || $('three-selected').hasAttribute('disabled') || !hasSelection();
         setText(expand.querySelector('.adaptive-more-text')!, t('Advanced'));
-        const inline = !!active && !active.locked && active.node.matches('.field');
+        const inline =
+          !!active && !active.locked && active.node.matches('.field') && !!active.range;
         panel.toggleAttribute('data-deck-inline', inline && mode !== 'full');
         if (panel.dataset.deckProperty !== key) panel.dataset.deckProperty = key;
         syncTabs();
@@ -667,7 +741,7 @@ export function installPropertyPills({
       swatch.style.backgroundColor = active?.color || '';
       if (
         (mode === 'edit' ||
-          (adaptive && mode !== 'full' && panel.hasAttribute('data-deck-inline'))) &&
+          (usesDeck() && mode !== 'full' && panel.hasAttribute('data-deck-inline'))) &&
         active
       ) {
         if (!active.node.hasAttribute('data-quick-active')) mark(active);
@@ -713,12 +787,12 @@ export function installPropertyPills({
     };
     expand.onclick = () => setMode('full', true);
     close.onclick = () => {
-      if (adaptive && hasSelection()) {
+      if (usesDeck() && hasSelection()) {
         sliders.finish();
         panel.setAttribute('data-direct-mode', '');
         setMode('pill');
       } else fullClose.click();
-      if (!adaptive) focus($('mobile-menu'));
+      if (!usesDeck()) focus($('mobile-menu'));
     };
     fullClose.addEventListener(
       'click',
@@ -726,10 +800,16 @@ export function installPropertyPills({
         if (isOpen() && mode === 'full' && e.isTrusted) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          if (adaptive && hasSelection()) {
+          if (usesDeck() && hasSelection()) {
             panel.setAttribute('data-direct-mode', '');
             setMode('pill');
-            document.querySelector<HTMLElement>('.radial-trigger')?.focus({ preventScroll: true });
+            requestAnimationFrame(() =>
+              document
+                .querySelector<HTMLElement>(
+                  '.radial-trigger[data-radial-mode=' + (design ? 'three' : 'plan') + ']',
+                )
+                ?.focus({ preventScroll: true }),
+            );
           } else setMode('pill', true);
         }
       },
@@ -737,7 +817,7 @@ export function installPropertyPills({
     );
     // Drag from the property name; a click still opens the native-sized picker.
     choose.addEventListener('pointerdown', (e) => {
-      if (adaptive || e.button !== 0 || mode !== 'pill') return;
+      if (usesDeck() || e.button !== 0 || mode !== 'pill') return;
       const r = panel.getBoundingClientRect(),
         a = app.getBoundingClientRect();
       gesture = {
@@ -907,14 +987,15 @@ export function installPropertyPills({
       place,
       isOpen,
       full: () => isOpen() && mode === 'full',
+      selection: hasSelection,
       escape: () => {
         if (!isOpen()) return false;
-        if (mode !== 'pill') {
-          if (adaptive && hasSelection() && mode === 'full') {
-            panel.setAttribute('data-direct-mode', '');
-            setMode('pill');
-          } else setMode('pill', true);
-        } else if (hasSelection()) {
+        if (usesDeck() && hasSelection() && !panel.hasAttribute('data-direct-mode')) {
+          sliders.finish();
+          panel.setAttribute('data-direct-mode', '');
+          setMode('pill');
+        } else if (mode !== 'pill') setMode('pill', true);
+        else if (hasSelection()) {
           if (id === 'inspector') $('clear-selection').click();
           else $('studio-select').click();
         } else close.click();
@@ -923,7 +1004,7 @@ export function installPropertyPills({
       pickerOutside: (target: Node) => {
         if (
           isOpen() &&
-          (mode === 'picker' || (!adaptive && mode === 'edit')) &&
+          (mode === 'picker' || (!usesDeck() && mode === 'edit')) &&
           !panel.contains(target)
         )
           setMode('pill');
@@ -931,7 +1012,10 @@ export function installPropertyPills({
     };
   }
   function updateInert() {
-    const full = controllers[0].full();
+    const planAdaptive = controllers[0].isOpen() && controllers[0].selection();
+    const full = controllers[0].full() && !planAdaptive;
+    app.classList.toggle('plan-adaptive', planAdaptive);
+    app.classList.toggle('plan-focused', planAdaptive && controllers[0].full());
     const adaptive = controllers[1].isOpen();
     const focused = controllers[1].full();
     app.classList.toggle('three-adaptive', adaptive);

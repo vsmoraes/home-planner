@@ -157,9 +157,13 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   const inspector = page.locator('#design-inspector');
   await expect(inspector).toBeHidden();
   const directScene = (await page.locator('#three-canvas').boundingBox())!;
-  await page.locator('.radial-trigger').click();
-  await expect(page.locator('.radial-action[data-angle="45"]')).toHaveCount(4);
-  await page.locator('[data-radial-action=finish] .radial-action-content').click();
+  await page.locator('.radial-trigger[data-radial-mode=three]').click();
+  await expect(page.locator('#object-radial-actions .radial-action[data-angle="45"]')).toHaveCount(
+    4,
+  );
+  await page
+    .locator('#object-radial-actions [data-radial-action=finish] .radial-action-content')
+    .click();
   await expect(inspector).toBeVisible();
   const baseline = (await page.locator('#three-canvas').boundingBox())!;
   expect(directScene.width).toBeGreaterThan(baseline.width);
@@ -224,7 +228,7 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
   await expect(inspector).toHaveAttribute('data-direct-mode', '');
   await expect(inspector).toBeHidden();
-  await expect(page.locator('.radial-trigger')).toBeVisible();
+  await expect(page.locator('.radial-trigger[data-radial-mode=three]')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(inspector).toBeHidden();
 });
@@ -317,7 +321,10 @@ test('landscape geometry stays reachable and undo preserves a selected wall', as
   const box = (await wall.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const panel = page.locator('#inspector');
-  await panel.locator('.quick-property-expand').click();
+  await page.locator('.radial-trigger[data-radial-mode=plan]').click();
+  await page
+    .locator('#plan-radial-actions [data-radial-action=advanced] .radial-action-content')
+    .click();
   await panel.locator('[data-editor-tab=size]').click();
   const body = panel.locator('.properties');
   expect((await body.boundingBox())!.height).toBeGreaterThan(150);
@@ -347,4 +354,134 @@ test('glass transparency is a persisted device preference, independent of the pl
   await page.reload();
   await expect(page.locator('html')).toHaveAttribute('data-reduce-transparency', 'true');
   expect(await page.evaluate((k) => localStorage.getItem(k), projectKey)).toBe(saved);
+});
+
+test('2D radial actions adapt to every editable element, keep selection and fit the phone', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  await page.evaluate((k) => {
+    const p = JSON.parse(localStorage.getItem(k)!);
+    const l = p.levels[0];
+    l.walls = [
+      {
+        id: 'w',
+        kind: 'wall',
+        a: { x: 0, y: 0 },
+        b: { x: 9000, y: 0 },
+        thickness: 200,
+        height: 2700,
+      },
+    ];
+    l.openings = [
+      {
+        id: 'd',
+        kind: 'door',
+        wallId: 'w',
+        offset: 1800,
+        width: 900,
+        height: 2100,
+        sill: 0,
+        hinge: 'start',
+        swing: 1,
+      },
+      {
+        id: 'win',
+        kind: 'window',
+        wallId: 'w',
+        offset: 4500,
+        width: 1100,
+        height: 1000,
+        sill: 900,
+        hinge: 'start',
+        swing: 1,
+      },
+      { id: 'cut', kind: 'cutout', wallId: 'w', offset: 7200, width: 900, height: 1800, sill: 0 },
+    ];
+    l.columns = [
+      {
+        id: 'c',
+        kind: 'column',
+        x: 2000,
+        y: 2300,
+        width: 600,
+        depth: 600,
+        height: 2700,
+        rotation: 0,
+      },
+    ];
+    l.labels = [{ id: 'l', kind: 'label', x: 6100, y: 2300, name: 'A very long room label' }];
+    l.dimensions = [
+      { id: 'm', kind: 'dimension', a: { x: 1000, y: 4300 }, b: { x: 7600, y: 4300 } },
+    ];
+    l.furniture = [];
+    localStorage.setItem(k, JSON.stringify(p));
+  }, projectKey);
+  await page.reload();
+  const panel = page.locator('#inspector');
+  const app = page.locator('#app');
+  const radial = page.locator('.radial-trigger[data-radial-mode=plan]');
+  const group = page.locator('#plan-radial-actions');
+  for (const [id, point, action, field] of [
+    ['w', [300, 0], 'height', '#f-height'],
+    ['d', [1800, 0], 'swing', '#f-hinge'],
+    ['win', [4500, 0], 'elevation', '#f-sill'],
+    ['cut', [7200, 0], 'elevation', '#f-sill'],
+    ['c', [2000, 2300], 'size', '#f-width'],
+    ['l', [6100, 2300], 'rename', '#f-name'],
+    ['m', [4300, 4300], 'endpoints', '#f-ax'],
+  ] as const) {
+    const position = await page.locator('#plan').evaluate((svg: SVGSVGElement, p) => {
+      const pt = svg.createSVGPoint();
+      pt.x = p[0];
+      pt.y = p[1];
+      const result = pt.matrixTransform(svg.getScreenCTM()!);
+      return { x: result.x, y: result.y };
+    }, point);
+    await page.mouse.click(position.x, position.y);
+    await expect(page.locator('#studio-selection-name')).toHaveAttribute('data-plan-key', id);
+    await expect(panel).toBeHidden();
+    await expect(page.locator('#mobile-dock')).toBeHidden();
+    await radial.click();
+    await expect(group.locator('[data-radial-action=advanced]')).toBeVisible();
+    await expect(group.locator('.radial-action.is-danger')).toHaveCount(1);
+    await group.locator('[data-radial-action=' + action + '] .radial-action-content').click();
+    await expect(panel).toBeVisible();
+    await expect(panel.locator(field)).toBeVisible();
+    await expect(app).toHaveClass(/plan-adaptive/);
+    const root = await page.evaluate(() => [
+      document.documentElement.scrollWidth,
+      document.documentElement.scrollHeight,
+    ]);
+    expect(root).toEqual([390, 844]);
+    await panel.locator('.quick-property-close').click();
+    await expect(radial).toBeVisible();
+    await expect(page.locator('#studio-selection-name')).toHaveAttribute('data-plan-key', id);
+    if (id === 'c' || id === 'm') {
+      const handle = page.locator(
+        '#plan [data-id=' + id + '][data-handle=' + (id === 'c' ? 'rotate' : 'b') + ']',
+      );
+      const box = (await handle.boundingBox())!;
+      const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+      const read = () =>
+        page.evaluate(
+          ({ k, id }) => {
+            const level = JSON.parse(localStorage.getItem(k)!).levels[0];
+            return [...level.columns, ...level.dimensions].find((e) => e.id === id);
+          },
+          { k: projectKey, id },
+        );
+      const original = await read();
+      await page.mouse.move(center.x, center.y);
+      await page.mouse.down();
+      await page.mouse.move(center.x + 23, center.y + 10, { steps: 8 });
+      await page.mouse.up();
+      await expect.poll(read).not.toEqual(original);
+      await page.locator('#undo').click();
+      await expect.poll(read).toEqual(original);
+    }
+    await page.keyboard.press('Escape');
+    await expect(radial).toBeHidden();
+  }
 });

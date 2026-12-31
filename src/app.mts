@@ -29,7 +29,7 @@ interface Drag {
   last: Point;
   target: SVGElement | null;
   id: string | undefined;
-  handle: Endpoint | undefined;
+  handle: Endpoint | 'rotate' | undefined;
   mode: ReturnType<typeof planGesture>;
   before: Project | null;
   obj: PlanElement | null;
@@ -134,6 +134,7 @@ import { planGesture, previewEndpoints } from './ui/interactions.mjs';
 import { normalizeQuality } from './rendering/realistic-assets.mjs';
 import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
 import { dimensionFieldMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
+import { installPlanRadialActions } from './ui/radial-actions.mjs';
 import { installPropertyPills } from './ui/property-pill.mjs';
 import { previewData } from './ui/inspector-editor.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
@@ -1302,7 +1303,19 @@ function planMarkup({
         const a = M.at(w, o.offset - o.width / 2),
           b = M.at(w, o.offset + o.width / 2);
         s +=
-          '<g pointer-events="none">' +
+          '<g data-id="' +
+          safe(o.id) +
+          '"' +
+          (!exporting && selected === o.id ? ' data-selected="true"' : '') +
+          '>' +
+          line(
+            a.x,
+            a.y,
+            b.x,
+            b.y,
+            !exporting && selected === o.id ? 'var(--accent)' : 'transparent',
+            Math.max(w.thickness, 16 / camera.s),
+          ) +
           line(
             a.x,
             a.y,
@@ -1535,24 +1548,60 @@ function planMarkup({
 
   if (has('preview') && !exporting) {
     const w = current();
-    if (w?.kind === 'wall') {
+    if (w?.kind === 'wall' || w?.kind === 'dimension') {
       for (const k of ['a', 'b'] as const) {
         const p = w[k];
+        const hit = Math.min(20, Math.max(10, (M.distance(w.a, w.b) * camera.s) / 3));
         s +=
-          '<circle data-id="' +
+          '<g data-id="' +
           safe(w.id) +
           '" data-handle="' +
           k +
-          '" cx="' +
+          '" class="plan-endpoint" style="cursor:move">' +
+          '<circle cx="' +
+          p.x +
+          '" cy="' +
+          p.y +
+          '" r="' +
+          hit / camera.s +
+          '" fill="transparent"/>' +
+          '<circle cx="' +
           p.x +
           '" cy="' +
           p.y +
           '" r="' +
           8 / camera.s +
-          '" fill="#fff" stroke="#08988d" stroke-width="' +
+          '" fill="var(--glass-solid)" stroke="var(--accent)" stroke-width="' +
           2 / camera.s +
-          '"/>';
+          '"/></g>';
       }
+    }
+    if (w?.kind === 'column') {
+      const a = (w.rotation * Math.PI) / 180;
+      const distance = w.depth / 2 + 25 / camera.s;
+      const px = w.x + Math.sin(a) * distance,
+        py = w.y - Math.cos(a) * distance;
+      s +=
+        line(
+          w.x + (Math.sin(a) * w.depth) / 2,
+          w.y - (Math.cos(a) * w.depth) / 2,
+          px,
+          py,
+          'var(--accent)',
+          1.5 / camera.s,
+          'pointer-events="none"',
+        ) +
+        '<g data-id="' +
+        safe(w.id) +
+        '" data-handle="rotate" class="plan-rotate" style="cursor:grab" transform="translate(' +
+        px +
+        ' ' +
+        py +
+        ') scale(' +
+        1 / camera.s +
+        ')">' +
+        '<circle r="20" fill="transparent"/><circle r="12" fill="var(--glass-solid)" stroke="var(--accent)" stroke-width="1.5"/>' +
+        '<path d="M5 -4A7 7 0 1 0 6 3M5 -8V-3H0" fill="none" stroke="var(--accent)" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></g>';
     }
     const preview = drag?.mode === 'draw' && drag.moved ? drag.preview : null;
     const previewA = preview?.a ?? draft,
@@ -2434,7 +2483,9 @@ function startDrag(e: PointerEvent) {
     target,
     id,
     handle:
-      target?.dataset.handle === 'a' || target?.dataset.handle === 'b'
+      target?.dataset.handle === 'a' ||
+      target?.dataset.handle === 'b' ||
+      target?.dataset.handle === 'rotate'
         ? target.dataset.handle
         : undefined,
     mode,
@@ -2488,7 +2539,10 @@ function moveDrag(e: PointerEvent) {
   if (!o || !orig) return;
   const options = { step: M.moveStep(project.unit), magnet: project.snap && !e.shiftKey };
   if (o.kind === 'wall' && orig.kind === 'wall') {
-    const next = moveWall(level(), orig, delta, { ...options, handle: drag.handle });
+    const next = moveWall(level(), orig, delta, {
+      ...options,
+      handle: drag.handle === 'rotate' ? undefined : drag.handle,
+    });
     o.a = next.a;
     o.b = next.b;
   } else if (isOpening(o) && isOpening(orig)) {
@@ -2498,15 +2552,28 @@ function moveDrag(e: PointerEvent) {
       start = M.projectPoint(w, drag.start);
     o.offset = moveOpening(level(), orig, orig.offset + hit.t - start.t, options);
   } else if (o.kind === 'column' && orig.kind === 'column') {
-    Object.assign(o, moveRect(level(), orig, orig.x + delta.x, orig.y + delta.y, options));
+    if (drag.handle === 'rotate') {
+      const angle =
+        ((Math.atan2(p.y - orig.y, p.x - orig.x) -
+          Math.atan2(drag.start.y - orig.y, drag.start.x - orig.x)) *
+          180) /
+        Math.PI;
+      const step = options.magnet ? 15 : 1;
+      const rotation = (((Math.round((orig.rotation + angle) / step) * step) % 360) + 360) % 360;
+      const next = M.resizedColumn(orig, { rotation }, level());
+      if (next) Object.assign(o, next);
+    } else Object.assign(o, moveRect(level(), orig, orig.x + delta.x, orig.y + delta.y, options));
   } else if (o.kind === 'label' && orig.kind === 'label') {
     const q = movePoint(level(), { x: orig.x, y: orig.y }, delta, options);
     o.x = q.x;
     o.y = q.y;
   } else if (o.kind === 'dimension' && orig.kind === 'dimension') {
-    const q = movePoint(level(), orig.a, delta, options);
-    o.a = q;
-    o.b = { x: orig.b.x + q.x - orig.a.x, y: orig.b.y + q.y - orig.a.y };
+    if (drag.handle === 'b') o.b = movePoint(level(), orig.b, delta, options);
+    else {
+      const q = movePoint(level(), orig.a, delta, options);
+      o.a = q;
+      if (drag.handle !== 'a') o.b = { x: orig.b.x + q.x - orig.a.x, y: orig.b.y + q.y - orig.a.y };
+    }
   }
   canvasFrames.schedule();
 }
@@ -3076,6 +3143,7 @@ document.addEventListener('planner:focus-studio', (event) =>
 );
 installPropertyPills({ icon: I, planSliders, designSliders });
 installStudioControls(I);
+installPlanRadialActions();
 // Fit the first frame synchronously; otherwise a late ResizeObserver can replace
 // scale-dependent SVG nodes during the first pan after a reload.
 svg.dataset.tool = tool;

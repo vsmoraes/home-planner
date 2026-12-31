@@ -39,4 +39,11 @@ describe('object action radial layout', () => {
       }
     });
   }
+  test('prefers the open paper outside the plan instead of covering rooms', () => {
+    const plan = { left: 40, top: 280, right: 350, bottom: 550 };
+    const wall = { ...plan, bottom: 286 };
+    const { anchor, inner, outer, start } = chooseRadialLayout(wall, 390, 790, plan);
+    const mid = start + Math.PI / 2;
+    expect(anchor.y + ((inner + outer) / 2) * Math.sin(mid)).toBeLessThan(plan.top);
+  });
 });
