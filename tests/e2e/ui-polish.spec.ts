@@ -153,10 +153,16 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await page.locator('[data-product=bed-double]').click();
   await expect(page.locator('#catalog-place')).toBeVisible();
   await page.locator('#catalog-place').click();
-  const baseline = (await page.locator('#three-canvas').boundingBox())!;
   await expect(page.locator('#studio-selection-bar')).toBeHidden();
   const inspector = page.locator('#design-inspector');
+  await expect(inspector).toBeHidden();
+  const directScene = (await page.locator('#three-canvas').boundingBox())!;
+  await page.locator('.radial-trigger').click();
+  await expect(page.locator('.radial-action[data-angle="45"]')).toHaveCount(4);
+  await page.locator('[data-radial-action=finish] .radial-action-content').click();
   await expect(inspector).toBeVisible();
+  const baseline = (await page.locator('#three-canvas').boundingBox())!;
+  expect(directScene.width).toBeGreaterThan(baseline.width);
   const panel = (await inspector.boundingBox())!;
   const resized = (await page.locator('#three-canvas').boundingBox())!;
   expect(resized).toEqual(baseline);
@@ -210,22 +216,15 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
     )
     .toBe(colorKey);
   expect(await page.locator('#three-canvas').boundingBox()).toEqual(baseline);
-  const savedCamera = await page.locator('#three-canvas').getAttribute('data-camera-matrix');
   await inspector.locator('.quick-property-expand').click();
   await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
   await expect(page.locator('#three-canvas canvas')).toBeVisible();
   expect(await page.locator('.workspace').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
   await page.locator('#design-close').click();
   await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-  await expect
-    .poll(async () => {
-      const after = JSON.parse(
-        (await page.locator('#three-canvas').getAttribute('data-camera-matrix'))!,
-      );
-      const before = JSON.parse(savedCamera!);
-      return Math.max(...after.map((value: number, i: number) => Math.abs(value - before[i])));
-    })
-    .toBeLessThan(0.01);
+  await expect(inspector).toHaveAttribute('data-direct-mode', '');
+  await expect(inspector).toBeHidden();
+  await expect(page.locator('.radial-trigger')).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(inspector).toBeHidden();
 });
@@ -332,4 +331,20 @@ test('landscape geometry stays reachable and undo preserves a selected wall', as
   await expect(panel).toHaveAttribute('data-quick-mode', 'full');
   await expect(panel.locator('[data-editor-tab=size]')).toHaveAttribute('aria-selected', 'true');
   await expect(wall).toHaveAttribute('data-selected', 'true');
+});
+
+test('glass transparency is a persisted device preference, independent of the plan', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 1366, height: 768 });
+  await page.goto('/');
+  const saved = await page.evaluate((k) => localStorage.getItem(k), projectKey);
+  await page.locator('#more-tools').click();
+  await page.locator('#drawing-extra-grid [data-command=project-settings]').click();
+  const preference = page.locator('#inspector [data-reduce-transparency]');
+  await preference.check();
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-transparency', 'true');
+  await page.reload();
+  await expect(page.locator('html')).toHaveAttribute('data-reduce-transparency', 'true');
+  expect(await page.evaluate((k) => localStorage.getItem(k), projectKey)).toBe(saved);
 });

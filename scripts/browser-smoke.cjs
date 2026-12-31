@@ -24,7 +24,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
   async function properties(page,three=false){
     const panel=page.locator(three?'#design-inspector':'#inspector');
     if(!await panel.isVisible()){
-      if(await page.locator('#studio-selection-edit').isVisible()){await page.locator('#studio-selection-edit').click();}
+      if(three&&await page.locator('.radial-trigger').isVisible()){await page.locator('.radial-trigger').click();await page.locator('[data-radial-action=advanced] .radial-action-content').click();}
+      else if(await page.locator('#studio-selection-edit').isVisible()){await page.locator('#studio-selection-edit').click();}
       else if(await page.locator('#studio-selection-name').getAttribute(three?'data-three-key':'data-plan-key')){await page.locator(three?'#three-properties':'#inspector-toggle').evaluate(el=>el.click());}
       else if(await page.locator('#mobile-menu').isVisible()){await showProjectMenu(page);await page.locator('#project-settings').click();}
       else if(three){await page.locator('#studio-materials').click();}
@@ -47,6 +48,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
     const target=page.locator(selector).first();
     const group=await target.evaluate(el=>{const section=el.closest('[data-editor-group]');const panel=el.closest('#inspector,#design-inspector');return section&&panel?{group:section.dataset.editorGroup,panel:panel.id}:null;});
     if(group){
+      if(group.panel==='design-inspector'&&!(await page.locator('#design-inspector').isVisible()))await properties(page,true);
       const tab=page.locator('#'+group.panel+' [data-editor-tab="'+group.group+'"]');
       if(await tab.isVisible()&&await tab.getAttribute('aria-selected')!=='true')await tab.click();
       if(selector.endsWith('-slider')){
@@ -198,18 +200,18 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    await page.locator('[data-product="bed-double"]').click();if(await page.locator('#catalog-place').isVisible())await page.locator('#catalog-place').click();
    let f=(await saved()).levels[0].furniture[0];const initialRotation=f.rotation;assert.equal(f.width,1600);
    assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);assert.match(await page.locator('#three-selected').textContent(),/Double bed selected/);assert.equal(await page.locator('#three-properties-label').textContent(),'Double bed properties');
-   await page.locator(mobile?'[data-deck-section=Rotate]':'[data-transform="rotate"]').click();
+   if(!mobile)await page.locator('[data-transform="rotate"]').click();
    await page.locator('.handle-rotate:visible').press('ArrowRight');
    assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation+1);
    await page.locator('#undo').click();
    assert.equal((await saved()).levels[0].furniture[0].rotation,initialRotation);
-   await page.locator(mobile?'[data-deck-section=Size]':'[data-transform="resize"]').click();
+   if(!mobile)await page.locator('[data-transform="resize"]').click();
    await page.locator('.handle-resize:visible').first().press('ArrowRight');
    assert.notEqual((await saved()).levels[0].furniture[0].width,1600);
    await page.locator('#undo').click();
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
    await properties(page,true);
-   if(mobile){await page.locator('#design-close').click();await page.waitForFunction(()=>document.querySelector('#design-inspector').dataset.quickMode==='pill');const pill=await page.locator('#design-inspector').boundingBox();assert.ok(pill.height<=240&&pill.width<=390);await properties(page,true);}
+   if(mobile){await page.locator('#design-close').click();await page.waitForFunction(()=>document.querySelector('#design-inspector').dataset.quickMode==='pill');assert.ok(await page.locator('.radial-trigger').isVisible());await properties(page,true);}
    assert.equal(await page.locator('#design-title').textContent(),'Double bed');
    assert.equal(await page.locator('#furniture-width,#furniture-height,#furniture-depth').count(),3);assert.equal(await page.locator('#furniture-elevation').count(),0);
    assert.equal((await saved()).levels[0].furniture[0].width,1600);
@@ -261,7 +263,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
      const p=new THREE.Vector3((x-origin.x)/1000,y/1000,(z-origin.z)/1000).applyMatrix4(matrix);
      const position={x:(p.x+1)*rect.width/2,y:(1-p.y)*rect.height/2};
      if(mobile)await canvas.tap({position});else await canvas.click({position});
-     assert.ok(await page.locator('#design-inspector').isVisible()||await page.locator('#studio-selection-bar').isVisible());await properties(page,true);await page.locator('#design-inspector.open').waitFor();
+     assert.ok(await page.locator('#design-inspector').isVisible()||await page.locator('#studio-selection-bar').isVisible()||await page.locator('.radial-trigger').isVisible());await properties(page,true);await page.locator('#design-inspector.open').waitFor();
    }
    f=(await saved()).levels[0].furniture[0];
    await selectPoint(f.x,f.elevation+f.height,f.y);

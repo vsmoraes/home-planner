@@ -308,6 +308,28 @@ try {
 } catch {}
 const updateMobileLayout = installMobileLayout({ getMode: () => viewMode });
 const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
+const transparencyKey = 'home-planner.reduce-transparency.v1';
+let reduceTransparency = false;
+try {
+  reduceTransparency = localStorage.getItem(transparencyKey) === 'true';
+} catch {}
+function applyTransparency() {
+  document.documentElement.dataset.reduceTransparency = String(reduceTransparency);
+  document.querySelectorAll<HTMLInputElement>('[data-reduce-transparency]').forEach((input) => {
+    input.checked = reduceTransparency;
+  });
+}
+document.querySelectorAll<HTMLInputElement>('[data-reduce-transparency]').forEach((input) => {
+  input.addEventListener('change', () => {
+    reduceTransparency = input.checked;
+    try {
+      localStorage.setItem(transparencyKey, String(reduceTransparency));
+    } catch {}
+    applyTransparency();
+  });
+});
+applyTransparency();
+
 let appearance: Appearance = 'system';
 try {
   appearance = normalizeAppearance(localStorage.getItem(appearanceKey));
@@ -521,7 +543,9 @@ const graphics = $<HTMLSelectElement>('#graphics-quality');
 try {
   graphics.value = normalizeQuality(localStorage.getItem('home-planner.graphics.v1'));
 } catch {}
+document.documentElement.dataset.glassPerformance = String(graphics.value === 'performance');
 graphics.onchange = async () => {
+  document.documentElement.dataset.glassPerformance = String(graphics.value === 'performance');
   if (!viewer) return;
   try {
     localStorage.setItem('home-planner.graphics.v1', normalizeQuality(graphics.value));

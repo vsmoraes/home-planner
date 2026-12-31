@@ -1,3 +1,4 @@
+import { installRadialActions } from './ui/radial-actions.mjs';
 import type * as Three from 'three';
 import type { Level, Room, Furniture, Point, Unit, WallFinish } from './domain/domain-types';
 import type { Selection, TransformMode } from './design.mjs';
@@ -1188,6 +1189,7 @@ export async function makeViewer(
   overlay.className = 'object-handles';
   overlay.setAttribute('aria-label', 'Object transform handles');
   host.append(overlay);
+  const radial = installRadialActions(host, overlay);
   const defs: HandleDef[] = [
     { kind: 'move', label: 'Move selected object', glyph: '✥' },
     { kind: 'resize', a: 1, b: 1, label: 'Resize width and depth' },
@@ -1298,6 +1300,10 @@ export async function makeViewer(
         })
       : '';
     if (host.dataset.selectionBounds !== value) host.dataset.selectionBounds = value;
+    radial.update(
+      value ? JSON.parse(value) : null,
+      selection ? selection.kind + ':' + selection.id : '',
+    );
   }
   function drawGuides(o: Furniture | null | undefined) {
     if (
@@ -1371,7 +1377,9 @@ export async function makeViewer(
   function updateHandles() {
     const compact = document.getElementById('app')?.classList.contains('three-adaptive') ?? false;
     const property = document.getElementById('design-inspector')?.dataset.deckProperty ?? '';
-    const finish = compact && /^(group:|wall-side|finish-room)/.test(property);
+    const direct =
+      compact && document.getElementById('design-inspector')?.hasAttribute('data-direct-mode');
+    const finish = compact && !direct && /^(group:|wall-side|finish-room)/.test(property);
     if (
       walking ||
       presentation ||
@@ -1390,7 +1398,7 @@ export async function makeViewer(
         : selectedObject());
     drawGuides(o);
     placementMarker.hidden = true;
-    if (o && last && active && o.id === newObjectId && transformMode === 'move') {
+    if (!direct && o && last && active && o.id === newObjectId && transformMode === 'move') {
       camera.updateMatrixWorld();
       const q = screenPoint(worldPoint(o, 0, 0, o.elevation + o.height));
       if (q.visible && q.x > 0 && q.x < host.clientWidth && q.y > 0 && q.y < host.clientHeight) {
@@ -1416,6 +1424,10 @@ export async function makeViewer(
     const occupied: ScreenPoint[] = [];
     for (const h of handles) {
       const show =
+        (direct &&
+          (h.kind === 'move' ||
+            h.kind === 'rotate' ||
+            (h.kind === 'resize' && h.a === 1 && h.b === 0))) ||
         (compact && transformMode === 'move' && h.kind === 'move') ||
         (transformMode === 'resize' &&
           (compact
@@ -1430,12 +1442,33 @@ export async function makeViewer(
       if (h.kind === 'resize')
         p = worldPoint(o, (h.a * o.width) / 2, (h.b * o.depth) / 2, o.elevation);
       else if (h.kind === 'rotate')
-        p = worldPoint(o, o.width / 2 + Math.max(250, o.width * 0.25), 0, o.elevation);
+        p = direct
+          ? worldPoint(o, o.width / 2, -o.depth / 2, o.elevation + o.height)
+          : worldPoint(o, o.width / 2 + Math.max(250, o.width * 0.25), 0, o.elevation);
       else if (h.kind === 'height') p = worldPoint(o, 0, 0, o.elevation + o.height);
-      else if (h.kind === 'move') p = worldPoint(o, 0, 0, o.elevation + o.height * 0.55);
+      else if (h.kind === 'move')
+        p = worldPoint(o, direct ? -o.width / 2 : 0, 0, o.elevation + o.height * 0.55);
       else p = worldPoint(o, o.width / 2, 0, o.elevation + o.height / 2);
-      const q = screenPoint(p),
-        dragging = handleDrag?.handle === h;
+      let q = screenPoint(p);
+      const dragging = handleDrag?.handle === h;
+      if (direct && h.kind === 'rotate' && !dragging) {
+        const candidates = [
+          q,
+          screenPoint(worldPoint(o, -o.width / 2, -o.depth / 2, o.elevation + o.height)),
+          screenPoint(worldPoint(o, o.width / 2, o.depth / 2, o.elevation + o.height)),
+          screenPoint(worldPoint(o, 0, 0, o.elevation + o.height)),
+        ];
+        q =
+          candidates.find(
+            (candidate) =>
+              candidate.visible &&
+              candidate.x >= 22 &&
+              candidate.y >= 22 &&
+              candidate.x <= host.clientWidth - 22 &&
+              candidate.y <= host.clientHeight - 22 &&
+              !occupied.some((v) => Math.hypot(v.x - candidate.x, v.y - candidate.y) < 44),
+          ) ?? q;
+      }
       const visible =
         show &&
         (dragging ||
@@ -1453,7 +1486,7 @@ export async function makeViewer(
       }
     }
     const q = screenPoint(worldPoint(o, 0, 0, o.elevation + o.height));
-    readout.hidden = !q.visible || (compact && (transformMode === 'move' || finish));
+    readout.hidden = !q.visible || !!direct || (compact && (transformMode === 'move' || finish));
     readout.tabIndex = compact ? 0 : -1;
     readout.style.left = Math.max(70, Math.min(host.clientWidth - 70, q.x)) + 'px';
     readout.style.top = Math.max(compact ? 24 : 15, q.y - (compact ? 46 : 26)) + 'px';
@@ -2341,6 +2374,7 @@ export async function makeViewer(
   function dispose() {
     disposed = true;
     hostEvents.abort();
+    radial.dispose();
     disposeEffects();
     hide();
     ro.disconnect();

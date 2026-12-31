@@ -80,6 +80,11 @@ Measurement system|Sistema de medidas|Sistema de medidas
 Metric|Métrico|Métrico
 Imperial|Imperial|Imperial
 Appearance|Apariencia|Aparência
+Reduce transparency|Reducir transparencia|Reduzir transparência
+Object actions|Acciones del objeto|Ações do objeto
+Close object actions|Cerrar acciones del objeto|Fechar ações do objeto
+Advanced properties|Propiedades avanzadas|Propriedades avançadas
+Advanced|Avanzado|Avançado
 System|Sistema|Sistema
 Light|Claro|Claro
 Dark|Oscuro|Escuro

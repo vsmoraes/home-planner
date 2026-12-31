@@ -1,0 +1,146 @@
+/* Architectural glass: one functional material above the canvas, solid surfaces
+   for reading, precision editing and object thumbnails. No scene shaders. */
+:root {
+  --glass-fill: rgba(248,250,255,.88);
+  --glass-solid: #f8faff;
+  --glass-edge: rgba(255,255,255,.86);
+  --glass-line: rgba(34,53,80,.15);
+  --glass-shadow: 0 7px 22px rgba(27,42,66,.13), 0 1px 3px rgba(27,42,66,.12), inset 0 1px 0 var(--glass-edge);
+  --glass-highlight: linear-gradient(155deg,rgba(255,255,255,.68),transparent 55%);
+  --glass-segment: #fff;
+  --glass-danger: #bd2438;
+  --glass-danger-fill: #ffe2e5;
+  --glass-blur: blur(15px) saturate(135%);
+  --glass-radius: 22px;
+  --glass-ease: cubic-bezier(.2,.8,.2,1);
+}
+:root[data-appearance=dark] {
+  --glass-fill: rgba(32,43,61,.91);
+  --glass-solid: #253146;
+  --glass-edge: rgba(222,235,255,.18);
+  --glass-line: rgba(196,216,248,.24);
+  --glass-shadow: 0 8px 26px #050b1640,0 1px 4px #050b1666,inset 0 1px 0 var(--glass-edge);
+  --glass-highlight: linear-gradient(155deg,rgba(212,230,255,.10),transparent 60%);
+  --glass-segment: #3a4760;
+  --glass-danger: #ffafb9;
+  --glass-danger-fill: #542b3b;
+}
+/* Only a few canvas-adjacent surfaces blur. Nested buttons and panels do not. */
+#app .header-view-switch,
+#app .canvas-bottom :is(.view-controls,.zoom-controls),
+#app .three-bottom :is(.view-controls,.zoom-controls,#view-options,.floor-tag),
+#app :is(.canvas-selection-actions,.three-actions) > button,
+#app :is(.quick-property-bar,.precision-trigger,.floating-btn,.transform-readout),
+#app .radial-trigger {
+  background:var(--glass-highlight),var(--glass-fill);
+  border:1px solid var(--glass-line);
+  border-radius:var(--glass-radius);
+  box-shadow:var(--glass-shadow);
+  color:var(--ink);
+  -webkit-backdrop-filter:var(--glass-blur);
+  backdrop-filter:var(--glass-blur);
+}
+#app .topbar {background:var(--glass-solid);border-bottom-color:var(--glass-line)}
+#app .header-actions :is(.icon-btn,.button),#app #mobile-menu {border-radius:999px}
+#app .header-view-switch {padding:3px;gap:3px;border-radius:999px}
+#app .header-view-switch::before {border-radius:999px;background:var(--glass-segment);box-shadow:0 2px 6px #172b3622,inset 0 1px 0 var(--glass-edge)}
+#app .header-view-switch button {border-radius:999px}
+#app .header-view-switch button.active {color:var(--accent-dark);background:transparent}
+#app :is(.segmented,.editor-tabs,.adaptive-tabs,.design-tabs,.precision-row) {border-radius:16px}
+#app :is(.segmented:not(.header-view-switch),.editor-tabs,.adaptive-tabs,.design-tabs) {
+  background:var(--input);border:1px solid var(--line);padding:3px;gap:3px;
+}
+#app :is(.segmented:not(.header-view-switch),.editor-tabs,.adaptive-tabs,.design-tabs,.precision-row) > button {
+  background:transparent;border-radius:12px;border-color:transparent;box-shadow:none;
+  transition:background var(--studio-fast) var(--glass-ease),color var(--studio-fast),box-shadow var(--studio-fast);
+}
+#app :is(.segmented:not(.header-view-switch),.editor-tabs,.adaptive-tabs,.design-tabs,.precision-row) > button:is([aria-pressed=true],[aria-selected=true],.active) {
+  background:var(--glass-segment);color:var(--accent-dark);
+  box-shadow:0 1px 5px #172b3620,inset 0 1px 0 var(--glass-edge);
+}
+#app :is(.tools-panel,.three-edit-tools,.mobile-dock) {background:var(--glass-solid);border-color:var(--glass-line)}
+#app :is(.tool,.action-tool,#furniture-catalog) {border-radius:14px}
+#app :is(.tool.active,.action-tool[aria-pressed=true],#furniture-catalog[aria-expanded=true]) {background:var(--glass-segment);box-shadow:0 2px 6px #172b3616;color:var(--accent-dark)}
+#app .mobile-dock {box-shadow:0 -4px 16px #1329490a}
+#app :is(.tools-panel,.three-edit-tools) :is(.tool,.action-tool) {transition:background 150ms,color 150ms,box-shadow 150ms}
+#app :is(.object-panel,.inspector,.design-inspector,.studio-menu,.precision-panel),dialog {background:var(--panel);border-color:var(--glass-line)}
+#app :is(.object-panel,.inspector,.design-inspector) :is(.catalog-heading,.design-header,.inspector-header) {border-bottom-color:var(--line)}
+#app :is(.catalog-item,.catalog-placement-preview,.studio-menu-item,.stat) {border-radius:14px}
+#app .catalog-item {box-shadow:0 2px 5px #172b360a;transition:box-shadow 160ms,background-color 160ms,border-color 160ms}
+#app .catalog-item:hover {box-shadow:0 4px 12px #172b3617}
+#app :is(.field input:not([type=range]),.field select,#catalog-category,#furniture-search,.dimension-step) {border-radius:12px}
+#app .dimension-step {background:var(--glass-segment);box-shadow:0 1px 3px #172b3612}
+#app .dimension-slider::-webkit-slider-thumb {background:var(--glass-segment);box-shadow:0 2px 6px #172b3633,inset 0 1px var(--glass-edge)}
+#app .dimension-slider::-moz-range-thumb {background:var(--glass-segment);box-shadow:0 2px 6px #172b3633,inset 0 1px var(--glass-edge)}
+#app :is(.button.danger,.studio-menu-item.danger,#studio-plan-delete,#quick-delete,#three-quick-delete,.radial-action.is-danger) {
+  color:var(--glass-danger);background:var(--glass-danger-fill);border-color:transparent;
+}
+#app :is(.button.danger,.studio-menu-item.danger,#studio-plan-delete,#quick-delete,#three-quick-delete,.radial-action.is-danger) svg {color:inherit}
+#app .object-handle {width:44px;height:44px;text-shadow:0 1px 1px var(--glass-edge)}
+#app .object-handle::before {background:var(--glass-fill);box-shadow:0 2px 8px #13294938,inset 0 1px 0 var(--glass-edge)}
+#app .object-handle:is(.handle-move,.handle-rotate)::before {width:30px;height:30px;border-radius:50%;border:1px solid var(--accent)}
+#app .object-handle.handle-move {font-size:21px}
+#app .object-handle.handle-rotate {font-size:22px}
+#app .quick-property-bar {overflow:hidden}
+#app :is(.quick-property-name,.quick-property-value,.quick-property-expand,.quick-property-close) {border-radius:12px}
+#app .quick-property-expand {color:var(--accent-dark)}
+#app .adaptive-name {min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#app .radial-trigger {
+  position:absolute;z-index:4;display:grid;place-items:center;pointer-events:auto;
+  width:44px;height:44px;min-height:44px;padding:0;transform:translate(-50%,-50%);
+  touch-action:manipulation;border-radius:50%;font-size:20px;font-weight:700;color:var(--accent-dark);
+}
+#app .radial-trigger[aria-expanded=true] {background:var(--accent);color:var(--on-accent)}
+#app .radial-trigger[hidden],#app .radial-actions[hidden] {display:none!important}
+#app .radial-actions {position:absolute;inset:0;z-index:3;pointer-events:none;animation:glass-radial-in 150ms var(--glass-ease) both}
+#app .radial-surface {position:absolute;background:var(--glass-highlight),var(--glass-fill);pointer-events:none}
+#app .radial-action {
+  position:absolute;pointer-events:auto;touch-action:manipulation;overflow:hidden;
+  color:var(--ink);background:transparent;padding:0;border:0;border-radius:0;
+}
+#app .radial-action.is-advanced {color:var(--accent-dark)}
+#app .radial-action:focus-visible {background:var(--pale);outline:none}
+#app .radial-action:active:not(:disabled) {background:var(--pale)}
+#app .radial-action:disabled {pointer-events:none}
+#app .radial-action-content {position:absolute;left:var(--action-x);top:var(--action-y);transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;font-weight:700;font-size:10px;line-height:1.15;white-space:nowrap}
+#app .radial-action-content svg {width:19px;height:19px;color:inherit}
+#app .radial-action-content span {max-width:66px;overflow:hidden;text-overflow:ellipsis}
+#app .radial-divider {position:absolute;background:var(--glass-line);height:1.5px;transform-origin:0 50%;pointer-events:none}
+@keyframes glass-radial-in {from{opacity:0}to{opacity:1}}
+/* The selector stays in the scene. The quick property editor is only revealed
+   for a requested exact value/finish or the separate Advanced view. */
+#app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) > #design-inspector.open {display:none!important}
+#app.three-adaptive.is-3d[data-layout=compact-side]:has(#design-inspector[data-direct-mode]) {grid-template-columns:minmax(0,1fr)}
+#app.three-adaptive.is-3d[data-layout=compact-side]:has(#design-inspector[data-direct-mode]) > .topbar {grid-area:1/1}
+#app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) .three-bottom {display:none!important}
+#app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) .object-handles {z-index:3}
+#app.three-adaptive.is-3d:has(#design-inspector[data-direct-mode]) .three-canvas {inset:0!important}
+#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-identity .adaptive-add,
+#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-identity .adaptive-precision {display:none}
+#app.three-adaptive #design-inspector:not([data-quick-mode=full]) .adaptive-identity .quick-property-expand {background:var(--glass-segment);border:1px solid var(--line);border-radius:999px}
+#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-tabs {border-radius:16px}
+#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .quick-property-bar {box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--input);border-radius:12px}
+#app.three-adaptive #design-inspector[data-quick-mode=full] {background:var(--panel)}
+@media (width > 900px) and (height > 600px), (width > 1100px) {
+  #app .tools-panel,#app .three-edit-tools {border-radius:18px;margin:0;box-shadow:inset 0 1px 0 var(--glass-edge);align-self:stretch}
+}
+@media (prefers-reduced-transparency:reduce) {
+  :root {--glass-fill:var(--glass-solid);--glass-blur:none;--glass-highlight:linear-gradient(transparent,transparent)}
+}
+:root[data-reduce-transparency=true],:root[data-glass-performance=true] {
+  --glass-fill:var(--glass-solid);--glass-blur:none;--glass-highlight:linear-gradient(transparent,transparent);
+}
+@supports not ((backdrop-filter:blur(1px)) or (-webkit-backdrop-filter:blur(1px))) {
+  :root {--glass-fill:var(--glass-solid);--glass-blur:none}
+}
+@media (prefers-reduced-motion:reduce) {
+  #app *,#app *::before,#app *::after {animation-duration:0ms!important;transition-duration:0ms!important}
+}
+.glass-preference {display:flex;align-items:center;gap:10px;min-height:44px;font-size:13px;font-weight:550;cursor:pointer}
+.glass-preference input {width:20px;height:20px;accent-color:var(--accent);flex:none}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) .topbar :is(.brand,#mobile-menu,#undo) {
+  border-radius:999px;background:var(--glass-highlight),var(--glass-fill);border:1px solid var(--glass-line);box-shadow:0 2px 6px #172b3610;
+}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) .topbar .header-view-switch {min-height:44px}
+#app .radial-trigger {line-height:1;letter-spacing:1px}
+#app.three-adaptive #design-inspector:not([data-quick-mode=full]) > .adaptive-identity {height:44px}

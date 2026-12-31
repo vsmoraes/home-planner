@@ -253,7 +253,7 @@ export function installPropertyPills({
     precision.onclick = () => $('precision-toggle').click();
     if (adaptive) {
       expand.innerHTML =
-        '<span class="adaptive-more-text">' + t('More') + '</span>' + icon('chevron-down');
+        '<span class="adaptive-more-text">' + t('Advanced') + '</span>' + icon('chevron-down');
       identity.append(identityName, add, precision, expand, close);
       panel.prepend(identity, tabs);
     }
@@ -290,6 +290,7 @@ export function installPropertyPills({
     }
     function activateProperty(wanted: Property, exact = false) {
       sliders.finish();
+      if (adaptive) panel.removeAttribute('data-direct-mode');
       key = wanted.key;
       if (adaptive) {
         const transform =
@@ -318,6 +319,21 @@ export function installPropertyPills({
       panel.addEventListener('planner:exact-property', (event) => {
         const wanted = items.find((p) => p.key === (event as CustomEvent<string>).detail);
         if (wanted && isOpen() && mode !== 'full') activateProperty(wanted, true);
+      });
+    if (adaptive)
+      panel.addEventListener('planner:radial-action', (event) => {
+        if (!isOpen()) return;
+        panel.removeAttribute('data-direct-mode');
+        const action = (event as CustomEvent<string>).detail;
+        if (action === 'advanced') setMode('full', true);
+        else {
+          const section = action === 'size' ? 'Size' : action === 'pattern' ? 'Pattern' : 'Finish';
+          const wanted = defaultQuickProperty(items.filter((p) => deckSection(p) === section));
+          if (wanted) {
+            activateProperty(wanted);
+            if (section !== 'Size') setMode('edit');
+          } else setMode('full', true);
+        }
       });
     const originalCloseLabel = fullClose.getAttribute('aria-label') ?? 'Close properties';
     const done = document.createElement('span');
@@ -564,6 +580,7 @@ export function installPropertyPills({
         picker.hidden = true;
         panel.removeAttribute('data-quick-mode');
         panel.removeAttribute('data-deck-inline');
+        panel.removeAttribute('data-direct-mode');
         panel.removeAttribute('data-quick-edge');
         fullClose.setAttribute('aria-label', originalCloseLabel);
         return;
@@ -584,6 +601,7 @@ export function installPropertyPills({
         if (mode !== 'full') mode = 'pill';
         key = '';
         context = nextContext;
+        if (adaptive) panel.toggleAttribute('data-direct-mode', hasSelection() && mode !== 'full');
         clearMarks();
       }
       items = quickProperties(body);
@@ -607,7 +625,7 @@ export function installPropertyPills({
         setText(identityName, clean(title.textContent) || t('Properties'));
         identityName.title = t('Locate selected object');
         identityName.disabled = $('three-selected').hasAttribute('disabled') || !hasSelection();
-        setText(expand.querySelector('.adaptive-more-text')!, t('More'));
+        setText(expand.querySelector('.adaptive-more-text')!, t('Advanced'));
         const inline = !!active && !active.locked && active.node.matches('.field');
         panel.toggleAttribute('data-deck-inline', inline && mode !== 'full');
         if (panel.dataset.deckProperty !== key) panel.dataset.deckProperty = key;
@@ -695,8 +713,11 @@ export function installPropertyPills({
     };
     expand.onclick = () => setMode('full', true);
     close.onclick = () => {
-      if (adaptive && hasSelection()) $('studio-select').click();
-      else fullClose.click();
+      if (adaptive && hasSelection()) {
+        sliders.finish();
+        panel.setAttribute('data-direct-mode', '');
+        setMode('pill');
+      } else fullClose.click();
       if (!adaptive) focus($('mobile-menu'));
     };
     fullClose.addEventListener(
@@ -705,7 +726,11 @@ export function installPropertyPills({
         if (isOpen() && mode === 'full' && e.isTrusted) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          setMode('pill', true);
+          if (adaptive && hasSelection()) {
+            panel.setAttribute('data-direct-mode', '');
+            setMode('pill');
+            document.querySelector<HTMLElement>('.radial-trigger')?.focus({ preventScroll: true });
+          } else setMode('pill', true);
         }
       },
       true,
@@ -884,8 +909,12 @@ export function installPropertyPills({
       full: () => isOpen() && mode === 'full',
       escape: () => {
         if (!isOpen()) return false;
-        if (mode !== 'pill') setMode('pill', true);
-        else if (hasSelection()) {
+        if (mode !== 'pill') {
+          if (adaptive && hasSelection() && mode === 'full') {
+            panel.setAttribute('data-direct-mode', '');
+            setMode('pill');
+          } else setMode('pill', true);
+        } else if (hasSelection()) {
           if (id === 'inspector') $('clear-selection').click();
           else $('studio-select').click();
         } else close.click();

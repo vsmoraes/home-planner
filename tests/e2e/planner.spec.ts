@@ -299,13 +299,15 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   const inspector = page.locator('#design-inspector');
   if (mobile) {
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
-    await expect(inspector).toBeVisible();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await expect(inspector).toBeHidden();
+    await expect(inspector).toHaveAttribute('data-direct-mode', '');
     await expect(page.locator('#app')).toHaveClass(/three-adaptive/);
     await expect(page.locator('#mobile-dock')).toBeHidden();
     const scene = await page.locator('#three-canvas').boundingBox();
-    await inspector.locator('.quick-property-expand').click();
+    await page.locator('.radial-trigger').click();
+    await page.locator('[data-radial-action=advanced] .radial-action-content').click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+    await expect(inspector).toBeVisible();
     expect((await page.locator('#three-canvas').boundingBox())!.height).toBeLessThan(scene!.height);
     await expect(page.locator('#three-canvas canvas')).toBeVisible();
   } else {
