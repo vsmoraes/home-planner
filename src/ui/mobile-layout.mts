@@ -85,12 +85,10 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
   const mobile = matchMedia(COMPACT_LAYOUT_QUERY),
     side = matchMedia(SIDE_LAYOUT_QUERY);
   const app = requiredElement('#app');
+  const desiredLayout = () =>
+    mobile.matches ? (side.matches ? 'compact-side' : 'compact-sheet') : 'desktop';
   const layout = () => {
-    app.dataset.layout = mobile.matches
-      ? side.matches
-        ? 'compact-side'
-        : 'compact-sheet'
-      : 'desktop';
+    app.dataset.layout = desiredLayout();
   };
   // iOS/Android keyboards can resize only the visual viewport. Keep the
   // editing shell inside it, but never react to pinch zoom.
@@ -208,8 +206,14 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     },
     true,
   );
-  mobile.addEventListener('change', update);
-  side.addEventListener('change', update);
+  // At rotation both media queries can report a change. Reparent once, as
+  // early as the resized viewport is known, without disturbing a stable dock.
+  const syncLayout = () => {
+    if (app.dataset.layout !== desiredLayout()) update();
+  };
+  window.addEventListener('resize', syncLayout);
+  mobile.addEventListener('change', syncLayout);
+  side.addEventListener('change', syncLayout);
   update();
   return update;
 }

@@ -84,7 +84,8 @@ test('desktop graphics preferences rebuild a single renderer without changing sa
   await expect(page.locator('[data-transform="move"]')).toBeDisabled();
   const rail = (await page.locator('#three-edit-tools').boundingBox())!;
   const scene = (await host.boundingBox())!;
-  expect(scene.x).toBeGreaterThanOrEqual(rail.x + rail.width - 1);
+  expect(scene.x).toBeLessThanOrEqual(rail.x);
+  expect(scene.x + scene.width).toBeGreaterThan(rail.x + rail.width);
   await testInfo.attach('precision-studio-3d', {
     body: await page.screenshot(),
     contentType: 'image/png',
@@ -203,8 +204,11 @@ test('short landscape uses a side menu and preserves drawing height', async ({ p
   await expect(menu).toBeVisible();
   const after = (await plan.boundingBox())!,
     panel = (await menu.boundingBox())!;
-  expect(after.height).toBeGreaterThanOrEqual(before.height - 2);
-  expect(after.x + after.width).toBeLessThanOrEqual(panel.x + 1);
+  expect(after).toEqual(before);
+  const dock = (await page.locator('#mobile-dock').boundingBox())!;
+  expect(panel.x).toBeGreaterThanOrEqual(dock.x + dock.width);
+  expect(panel.x + panel.width).toBeLessThanOrEqual(before.width);
+  expect(panel.y + panel.height).toBeLessThanOrEqual(before.height);
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(844);
 });
 

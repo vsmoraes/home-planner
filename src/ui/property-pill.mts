@@ -1,3 +1,4 @@
+import { canvasControlBounds } from './canvas-controls.mjs';
 import { COMPACT_LAYOUT_QUERY } from './mobile-layout.mjs';
 import type { SliderBinding } from './dimensions.mjs';
 import { t } from '../i18n/i18n.mjs';
@@ -574,14 +575,17 @@ export function installPropertyPills({
       const a = app.getBoundingClientRect(),
         c = workspace.getBoundingClientRect(),
         canvas = $(id === 'inspector' ? 'plan' : 'three-canvas').getBoundingClientRect();
-      const bounds = canvas.width > 0 && canvas.height > 0 ? canvas : c;
+      const bounds =
+        canvas.width > 0 && canvas.height > 0
+          ? canvasControlBounds($(id === 'inspector' ? 'plan' : 'three-canvas'))
+          : c;
       const left = Math.max(a.left, c.left, bounds.left) + 8;
       const top = Math.max(a.top, c.top, bounds.top) + 8;
       return {
         left,
         top,
         right: Math.max(left + 1, Math.min(a.right, c.right, bounds.right) - 8),
-        bottom: Math.max(top + 50, Math.min(a.bottom, c.bottom, bounds.bottom) - 58),
+        bottom: Math.max(top + 50, Math.min(a.bottom, c.bottom, bounds.bottom) - 8),
       };
     }
     function place() {

@@ -519,11 +519,13 @@ test('mobile selection preserves both toolbars and the scene viewport, even whil
     const nav = (await page.locator('#zoom-in').boundingBox())!;
     if (viewport.width > viewport.height) {
       expect(toolbar.height).toBeGreaterThan(toolbar.width);
-      expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(before.x + 1);
+      expect(toolbar.x).toBeGreaterThanOrEqual(before.x);
+      expect(toolbar.x + toolbar.width).toBeLessThan(before.x + before.width / 2);
       const viewbar = (await right.boundingBox())!;
       expect(viewbar.height).toBeGreaterThan(viewbar.width);
-      expect(viewbar.x).toBeGreaterThanOrEqual(before.x + before.width - 1);
-      expect(before.height).toBeGreaterThan(viewport.height - 65);
+      expect(viewbar.x).toBeGreaterThan(before.x + before.width / 2);
+      expect(viewbar.x + viewbar.width).toBeLessThanOrEqual(before.x + before.width);
+      expect(before).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
     } else {
       expect(toolbar.y + toolbar.height).toBeCloseTo(viewport.height, 0);
       await expect(right).toBeHidden();
@@ -610,4 +612,157 @@ test('walkthrough controls move to the side in landscape and do not select text'
   await page.locator('#walk-exit').click();
   await expect(page.locator('#mobile-dock')).toBeVisible();
   await expect(page.locator('#mobile-view-dock')).toBeVisible();
+});
+
+test('Glass Islands keep every editing button reachable and the empty gaps interactive in both appearances', async ({
+  page,
+}) => {
+  for (const appearance of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: appearance as 'light' | 'dark' });
+    for (const viewport of [
+      { width: 320, height: 640 },
+      { width: 390, height: 844 },
+      { width: 932, height: 430 },
+      { width: 667, height: 375 },
+      { width: 560, height: 320 },
+      { width: 1366, height: 768 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await page.goto('/');
+      await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance);
+      const desktop = viewport.width > 1100;
+      const tools = page.locator(desktop ? '.tools-panel' : '#mobile-dock .tools-panel');
+      const buttons = tools.locator('button:visible');
+      const status = await buttons.evaluateAll((elements) =>
+        elements.map((el) => {
+          const r = el.getBoundingClientRect();
+          const hit = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2);
+          return {
+            name: el.getAttribute('aria-label'),
+            size: Math.min(r.width, r.height),
+            visible:
+              r.x >= 0 && r.y >= 0 && r.right <= innerWidth + 1 && r.bottom <= innerHeight + 1,
+            reachable: el.contains(hit),
+          };
+        }),
+      );
+      expect(status.length).toBeGreaterThanOrEqual(5);
+      for (const button of status) {
+        expect(button.visible, button.name ?? '').toBe(true);
+        expect(button.reachable, button.name ?? '').toBe(true);
+        expect(button.size, button.name ?? '').toBeGreaterThanOrEqual(43);
+      }
+      const lens = desktop
+        ? await tools.locator('.tool-list').evaluate((el) => {
+            const css = getComputedStyle(el);
+            return (
+              css.getPropertyValue('backdrop-filter') ||
+              css.getPropertyValue('-webkit-backdrop-filter')
+            );
+          })
+        : await tools.evaluate((el) => {
+            const css = getComputedStyle(el, '::before');
+            return (
+              css.getPropertyValue('backdrop-filter') ||
+              css.getPropertyValue('-webkit-backdrop-filter')
+            );
+          });
+      const supportsGlass = await page.evaluate(
+        () =>
+          CSS.supports('backdrop-filter', 'blur(1px)') ||
+          CSS.supports('-webkit-backdrop-filter', 'blur(1px)'),
+      );
+      if (supportsGlass) expect(lens).toContain('blur');
+      if (viewport.width > viewport.height && !desktop) {
+        const plan = (await page.locator('#plan').boundingBox())!;
+        expect(plan).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
+        const dock = (await page.locator('#mobile-dock').boundingBox())!;
+        const wall = (await page.locator('#mobile-dock [data-tool=door]').boundingBox())!;
+        const measure = (await page.locator('#mobile-dock [data-tool=measure]').boundingBox())!;
+        if (viewport.height > 330) {
+          expect(measure.y - (wall.y + wall.height)).toBeGreaterThan(12);
+          const hit = await page.evaluate(
+            ({ x, y }) => document.elementFromPoint(x, y)?.closest('#plan')?.id,
+            { x: dock.x + 20, y: (wall.y + wall.height + measure.y) / 2 },
+          );
+          expect(hit).toBe('plan');
+        }
+      }
+      expect(
+        await page.evaluate(() => [
+          document.documentElement.scrollWidth,
+          document.documentElement.scrollHeight,
+        ]),
+      ).toEqual([viewport.width, viewport.height]);
+    }
+  }
+});
+
+test('3D glass islands remain distinct through theme changes and rotation', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    !['chromium', 'mobile-chromium'].includes(testInfo.project.name),
+    'WebGL regression on Chromium',
+  );
+  test.setTimeout(120_000);
+  await page.setViewportSize({ width: 932, height: 430 });
+  await page.goto('/');
+  await page.locator('[data-view="3d"]').click();
+  await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20_000 });
+  expect(await page.evaluate(() => localStorage.getItem('home-planner.appearance.v1'))).toBeNull();
+  const scene = page.locator('#three-canvas');
+  const objects = page.locator('#furniture-catalog');
+  const rooms = page.locator('#adaptive-rooms');
+  const view = page.locator('#studio-more');
+  for (const appearance of ['light', 'dark']) {
+    await page.emulateMedia({ colorScheme: appearance as 'light' | 'dark' });
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', appearance, {
+      timeout: 20_000,
+    });
+    for (const viewport of [
+      { width: 932, height: 430 },
+      { width: 390, height: 844 },
+    ]) {
+      await page.setViewportSize(viewport);
+      await expect(page.locator('#app')).toHaveAttribute(
+        'data-layout',
+        viewport.width > viewport.height ? 'compact-side' : 'compact-sheet',
+        { timeout: 20_000 },
+      );
+      const boxes = [];
+      for (const button of [objects, rooms, view]) {
+        await expect(button).toBeVisible();
+        const box = (await button.boundingBox())!;
+        boxes.push(box);
+        expect(box.width).toBeGreaterThanOrEqual(44);
+        expect(box.height).toBeGreaterThanOrEqual(44);
+        expect(
+          await button.evaluate((el) => {
+            const r = el.getBoundingClientRect();
+            return el.contains(document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2));
+          }),
+        ).toBe(true);
+      }
+      if (viewport.width > viewport.height) {
+        expect(await scene.boundingBox()).toEqual({
+          x: 0,
+          y: 0,
+          width: viewport.width,
+          height: viewport.height,
+        });
+        expect(boxes[1].y).toBeGreaterThanOrEqual(boxes[0].y + boxes[0].height);
+        expect(boxes[2].y - boxes[1].y - boxes[1].height).toBeGreaterThan(100);
+      } else {
+        expect(boxes[1].x).toBeGreaterThanOrEqual(boxes[0].x + boxes[0].width);
+        expect(boxes[2].x).toBeGreaterThanOrEqual(boxes[1].x + boxes[1].width);
+      }
+    }
+  }
+  await page.locator('#studio-more').click();
+  await page.locator('#walk-start').click();
+  await expect(page.locator('#app')).toHaveClass(/walking/);
+  await expect(page.locator('#walk-exit')).toBeVisible();
+  await page.locator('#walk-exit').click();
+  await expect(objects).toBeVisible();
 });

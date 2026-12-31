@@ -1,3 +1,4 @@
+import { canvasControlBounds } from './canvas-controls.mjs';
 import { t } from '../i18n/i18n.mjs';
 import { COMPACT_LAYOUT_QUERY } from './mobile-layout.mjs';
 
@@ -253,18 +254,30 @@ export function installRadialActions(
     return { x, y };
   }
   function layout() {
-    const width = host.clientWidth,
-      height = host.clientHeight;
-    if (!bounds || !width || !height) return;
-    const str = JSON.stringify([bounds, avoid, width, height, signature, group.hidden]);
+    if (!bounds || !host.clientWidth || !host.clientHeight) return;
+    const h = host.getBoundingClientRect();
+    const area = canvasControlBounds(host);
+    const x0 = area.left - h.left,
+      y0 = area.top - h.top,
+      width = area.right - area.left,
+      height = area.bottom - area.top;
+    const relative = (b: ProjectedBounds) => ({
+      left: b.left - x0,
+      right: b.right - x0,
+      top: b.top - y0,
+      bottom: b.bottom - y0,
+    });
+    const str = JSON.stringify([bounds, avoid, x0, y0, width, height, signature, group.hidden]);
     if (lastLayout === str) return;
     lastLayout = str;
-    const { anchor, start, inner, outer, fallback } = chooseRadialLayout(
-      bounds,
-      width,
-      height,
-      avoid,
-    );
+    const {
+      anchor: local,
+      start,
+      inner,
+      outer,
+      fallback,
+    } = chooseRadialLayout(relative(bounds), width, height, avoid && relative(avoid));
+    const anchor = { x: local.x + x0, y: local.y + y0 };
     trigger.style.left = anchor.x + 'px';
     trigger.style.top = anchor.y + 'px';
     if (group.hidden) return;
@@ -277,11 +290,12 @@ export function installRadialActions(
         rows = Math.ceil(n / cols);
       const w = Math.min(88, Math.floor((width - 14) / cols)),
         h = 52;
-      const x = clamp(anchor.x - w, 7, width - cols * w - 7);
+      const x = x0 + clamp(local.x - w, 7, width - cols * w - 7);
       const y =
-        anchor.y > height / 2
-          ? Math.max(7, anchor.y - rows * h - 27)
-          : Math.min(height - rows * h - 7, anchor.y + 27);
+        y0 +
+        (local.y > height / 2
+          ? Math.max(7, local.y - rows * h - 27)
+          : Math.max(7, Math.min(height - rows * h - 7, local.y + 27)));
       box(surface, x, y, cols * w, rows * h);
       surface.style.clipPath = 'none';
       surface.style.borderRadius = '17px';

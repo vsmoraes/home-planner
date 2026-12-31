@@ -1,3 +1,4 @@
+import { canvasControlBounds } from './ui/canvas-controls.mjs';
 import type {
   Project,
   ProjectIdentity,
@@ -340,14 +341,14 @@ function applyAppearance() {
   resolvedAppearance = resolveAppearance(appearance, systemAppearance.matches);
   document.documentElement.dataset.appearance = resolvedAppearance;
   $<HTMLMetaElement>('meta[name=theme-color]').content = palettes[resolvedAppearance].paper;
-  $$('[data-appearance]').forEach((b) => {
+  $$('button[data-appearance]').forEach((b) => {
     b.classList.toggle('active', b.dataset.appearance === appearance);
     b.setAttribute('aria-pressed', String(b.dataset.appearance === appearance));
   });
   if (viewMode === '2d') renderCanvas();
   else viewer?.setAppearance(resolvedAppearance);
 }
-$$('[data-appearance]').forEach(
+$$('button[data-appearance]').forEach(
   (b) =>
     (b.onclick = () => {
       appearance = normalizeAppearance(b.dataset.appearance);
@@ -806,13 +807,17 @@ function toast(msg: string) {
 function fit() {
   const b = M.bounds(level()),
     { w, h } = size(),
-    padX = w < 550 ? 36 : 55,
-    padY = h < 450 ? 52 : 64;
-  const sx = Math.max(80, w - 2 * padX) / b.width,
-    sy = Math.max(80, h - 2 * padY) / b.height;
+    box = svg.getBoundingClientRect(),
+    safe = canvasControlBounds(svg),
+    aw = safe.right - safe.left,
+    ah = safe.bottom - safe.top,
+    padX = w < 550 ? 36 : 42,
+    padY = h < 450 ? 32 : 42;
+  const sx = Math.max(80, aw - 2 * padX) / b.width,
+    sy = Math.max(80, ah - 2 * padY) / b.height;
   camera.s = M.clamp(Math.min(sx, sy), 0.006, 0.6);
-  camera.x = b.x + b.width / 2 - w / (2 * camera.s);
-  camera.y = b.y + b.height / 2 - h / (2 * camera.s);
+  camera.x = b.x + b.width / 2 - ((safe.left + safe.right) / 2 - box.left) / camera.s;
+  camera.y = b.y + b.height / 2 - ((safe.top + safe.bottom) / 2 - box.top) / camera.s;
   lastFit = { ...camera };
   renderCanvas();
 }
