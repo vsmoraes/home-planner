@@ -340,21 +340,9 @@ dialog[open] {animation:studio-dialog-reveal var(--studio-motion) var(--studio-e
 @media(max-width:900px), (max-width:1100px) and (max-height:600px) {
   .header-view-switch {grid-column:auto!important;grid-row:auto!important;justify-self:auto!important;top:50%;transform:translate(-50%,-50%)}
 }
-/* A bottom sheet would consume most of a short landscape screen. Reserve a
-   side column instead, retaining the same DOM, actions and navigation dock. */
+/* Use a narrower action grid in landscape; the stable shell below owns all
+   placement, so opening a menu cannot rearrange editor tracks. */
 @media(max-width:1100px) and (orientation:landscape) and (min-width:560px) and (max-height:600px) {
-  #app:has(> .studio-menu:not([hidden]), > .precision-panel:not([hidden])) {
-    display:grid;
-    grid-template-columns:minmax(0,1fr) min(36vw,280px);
-    grid-template-rows:auto minmax(0,1fr) auto;
-  }
-  #app:has(> .studio-menu:not([hidden]), > .precision-panel:not([hidden])) > .topbar {grid-area:1/1/2/3}
-  #app:has(> .studio-menu:not([hidden]), > .precision-panel:not([hidden])) > .workspace {grid-area:2/1/3/2}
-  #app:has(> .studio-menu:not([hidden]), > .precision-panel:not([hidden])) > .mobile-dock {grid-area:3/1/4/3}
-  #app:has(> .studio-menu:not([hidden]), > .precision-panel:not([hidden])) > :is(.studio-menu,.precision-panel):not([hidden]) {
-    grid-area:2/2/3/3;width:auto;max-height:none;min-height:0;border-radius:0;border:0;border-left:1px solid var(--line);box-shadow:none;
-    overflow:auto;animation:studio-side-reveal var(--studio-motion) var(--studio-ease);
-  }
   #app > .studio-menu:not([hidden])::before {display:none}
   #app > .studio-menu .studio-menu-grid {grid-template-columns:repeat(2,minmax(0,1fr))}
 }
@@ -809,10 +797,7 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 /* Compact 2D and 3D: reserve real space for the thumb deck, never cover the scene with
    an inspector. The same property DOM becomes a live split-screen studio. */
 .adaptive-identity,.adaptive-tabs {display:none}
-#app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) {display:grid;grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto}
-#app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) > .topbar {grid-area:1/1}
-#app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) > .workspace {grid-area:2/1;min-height:0;min-width:0}
-#app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) > :is(.mobile-dock,.studio-selection-bar) {display:none!important}
+#app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) > .studio-selection-bar {display:none!important}
 #app.three-adaptive.is-3d .three-top :is(#three-selected,#three-properties,#three-quick-delete) {display:none!important}
 #app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)):is([data-layout=compact-sheet],[data-layout=compact-side]) > :is(#design-inspector,#inspector).open {
   grid-area:3/1;position:relative!important;inset:auto!important;margin:0;width:100%;height:auto;
@@ -858,10 +843,7 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 #app.three-adaptive .object-handle {width:44px;height:44px}
 #app.three-adaptive .transform-readout {pointer-events:auto;background:var(--accent-dark);color:var(--panel);border:0;border-radius:10px;min-height:36px;font-variant-numeric:tabular-nums}
 @media(min-width:0px) and (max-height:600px) {
-  #app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d))[data-layout=compact-side] {grid-template-columns:minmax(0,1fr) minmax(280px,36vw);grid-template-rows:auto minmax(0,1fr)}
-  #app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d))[data-layout=compact-side] > .topbar {grid-area:1/1/2/3}
-  #app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d))[data-layout=compact-side] > .workspace {grid-area:2/1}
-  #app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d))[data-layout=compact-side] > :is(#design-inspector,#inspector).open {grid-area:2/2;align-content:start;height:100%;max-height:none;width:100%;border-radius:0;border-top:0;border-left:1px solid var(--line);box-shadow:none}
+  #app:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d))[data-layout=compact-side] > :is(#design-inspector,#inspector).open {align-content:start;height:100%;max-height:none;width:100%;border-radius:0;border-top:0;border-left:1px solid var(--line);box-shadow:none}
   #app:is(.three-adaptive.three-focused,.plan-adaptive.plan-focused)[data-layout=compact-side] > :is(#design-inspector,#inspector).open[data-quick-mode=full] {height:100%;max-height:none;border-radius:0}
 }
 @media(max-height:500px) and (orientation:portrait) {
@@ -892,9 +874,6 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 #app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector)[data-deck-inline] > .quick-property-bar:not([hidden]) {grid-column:1!important;grid-row:3!important;display:flex!important}
 #app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector)[data-deck-inline] > .properties {grid-column:2!important;grid-row:3!important}
 #app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector)[data-deck-inline] .quick-property-name {min-height:44px}
-#app.three-adaptive .three-bottom .precision-shortcuts {display:flex!important;pointer-events:auto}
-#app.three-adaptive .three-bottom .precision-shortcuts > :not(#view-options) {display:none!important}
-#app.three-adaptive .three-bottom #view-options {display:flex!important;min-height:44px;background:var(--panel);padding:0 12px;border:1px solid var(--line);border-radius:10px;font-weight:650;box-shadow:0 2px 6px #24324913}
 #app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector) .adaptive-identity strong {cursor:pointer}
 #app:is(.three-adaptive,.plan-adaptive) .toast {bottom:auto;top:calc(64px + env(safe-area-inset-top));z-index:40}
 #app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector) .adaptive-tabs:not([hidden]) button {min-height:40px}
@@ -905,16 +884,117 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
 .adaptive-identity .quick-property-expand {display:flex;gap:3px;padding:0 7px;font-size:12px;font-weight:700}
 .adaptive-identity .quick-property-expand svg {width:13px;height:13px}
 .adaptive-rooms {display:none!important}
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock .three-edit-tools {grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px;margin:auto;gap:4px}
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock #transform-actions,
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock #studio-select,
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock #studio-materials {display:none!important}
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock #furniture-catalog {grid-column:1;grid-row:1}
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock #adaptive-rooms:not([hidden]) {display:flex!important;grid-column:2;grid-row:1}
-#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]):not(.three-adaptive) .mobile-dock #studio-more {grid-column:3;grid-row:1}
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock .three-edit-tools {grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px;margin:auto;gap:4px}
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock #transform-actions,
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock #studio-select,
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock #studio-materials {display:none!important}
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock #furniture-catalog {grid-column:1;grid-row:1}
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock #adaptive-rooms:not([hidden]) {display:flex!important;grid-column:2;grid-row:1}
+#app.is-3d:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock #studio-more {grid-column:3;grid-row:1}
 #app.three-adaptive .transform-readout {min-height:44px}
-#app.three-adaptive .three-bottom #view-options {align-items:center;justify-content:center}
 #app:is(.three-adaptive,.plan-adaptive) :is(#design-inspector,#inspector)[data-deck-inline] .dimension-entry .dimension-step {flex-basis:44px;min-width:44px;width:44px}
 #app:is(.three-adaptive,.plan-adaptive)[data-layout=compact-side] :is(#design-inspector,#inspector):not([data-quick-mode=full]) > .adaptive-identity {height:auto;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px}
 #app:is(.three-adaptive,.plan-adaptive)[data-layout=compact-side] .adaptive-identity .adaptive-name {grid-column:1/-1;min-height:32px;height:32px;max-width:100%}
 #app:is(.three-adaptive,.plan-adaptive)[data-layout=compact-side] .adaptive-identity button:not(.adaptive-name) {width:100%;height:44px;justify-content:center}
+
+/* Mobile shell: tool/navigation rails are permanent layout slots. Selecting
+   never changes their tracks, labels, or the effective drawing/renderer size.
+   Only explicitly opened editors and catalog panels reserve additional space. */
+.mobile-view-dock {display:none}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) > .mobile-dock {display:flex}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock :is(#transform-actions,#surface-actions,#studio-select,#studio-materials) {display:none!important}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) .mobile-dock .three-edit-tools {
+  grid-template-columns:repeat(3,minmax(0,1fr));max-width:480px;margin:auto;
+}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) .canvas-bottom .floor-tag {display:none}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) .three-bottom .precision-shortcuts {display:none!important}
+#app:is([data-layout=compact-sheet],[data-layout=compact-side]) > :is(#inspector,#design-inspector).open:not([data-quick-mode]) {display:none!important}
+#app[data-layout=compact-sheet] {display:flex;flex-direction:column}
+#app[data-layout=compact-sheet] > .workspace {flex:1 1 0;min-height:0}
+#app[data-layout=compact-sheet] > .mobile-dock {order:10}
+#app[data-layout=compact-sheet]:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) > :is(#inspector,#design-inspector).open {
+  flex:none;order:5;max-height:min(45dvh,350px);
+}
+#app[data-layout=compact-sheet]:is(.three-focused,.plan-focused) > :is(#inspector,#design-inspector).open[data-quick-mode=full] {max-height:47dvh}
+#app[data-layout=compact-side] {
+  --side-tools:calc(68px + env(safe-area-inset-left));
+  --side-nav:calc(56px + env(safe-area-inset-right));
+  --side-editor:0px;
+  position:relative;display:grid;
+  grid-template-columns:var(--side-tools) minmax(0,1fr) var(--side-editor) var(--side-nav);
+  grid-template-rows:auto minmax(0,1fr);
+  grid-template-areas:"header header header header" "tools canvas editor nav";
+}
+#app[data-layout=compact-side]:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)):has(> :is(#inspector,#design-inspector).open[data-quick-mode]:not([data-direct-mode])) {
+  --side-editor:clamp(240px,36vw,340px);
+}
+#app[data-layout=compact-side] > .topbar {grid-area:header}
+#app[data-layout=compact-side] > .workspace {grid-area:canvas;min-height:0;min-width:0}
+#app[data-layout=compact-side] > .mobile-dock {
+  grid-area:tools;display:flex;align-items:center;justify-content:flex-start;flex-direction:column;
+  width:100%!important;height:100%;min-height:0;min-width:0;max-width:none!important;
+  padding:4px 4px max(4px,env(safe-area-inset-bottom)) calc(4px + env(safe-area-inset-left));
+  border:0;border-right:1px solid var(--line);overflow:auto;overscroll-behavior:contain;
+}
+#app[data-layout=compact-side] .mobile-dock :is(.tools-panel,.three-edit-tools) {
+  grid-template-columns:minmax(0,1fr)!important;grid-template-rows:none!important;grid-auto-rows:minmax(44px,1fr);
+  flex:0 0 auto;gap:3px;max-width:none;margin:auto;width:100%;overflow:visible;
+}
+#app[data-layout=compact-side] .mobile-dock :is(.tool,.action-tool,#furniture-catalog,#adaptive-rooms) {
+  grid-row:auto!important;grid-column:1!important;min-height:48px;height:auto;min-width:0;
+  width:100%;padding:3px 1px;flex:none;gap:2px;font-size:10px;
+}
+#app[data-layout=compact-side] .mobile-dock :is(.tool,.action-tool,#furniture-catalog,#adaptive-rooms) svg {width:20px;height:20px}
+#app[data-layout=compact-side] > .mobile-view-dock {
+  grid-area:nav;display:flex;align-items:center;justify-content:center;
+  padding:4px calc(4px + env(safe-area-inset-right)) max(4px,env(safe-area-inset-bottom)) 4px;
+  min-height:0;min-width:0;background:var(--glass-solid);border-left:1px solid var(--line);z-index:11;
+}
+#app[data-layout=compact-side] #mobile-view-dock :is(.canvas-bottom,.three-bottom) {
+  position:static!important;inset:auto!important;margin:0;padding:0;width:100%;height:auto;
+  display:flex;flex-direction:column;align-items:center;justify-content:center;pointer-events:auto;
+}
+#app[data-layout=compact-side] #mobile-view-dock :is(.view-controls,.floor-tag,.precision-shortcuts,.zoom-separator) {display:none!important}
+#app[data-layout=compact-side] #mobile-view-dock .navigation-controls {width:100%;margin:0;display:flex;justify-content:center}
+#app[data-layout=compact-side] #mobile-view-dock .zoom-controls {
+  flex-direction:column;width:48px;padding:1px;gap:2px;border-radius:22px;
+}
+#app[data-layout=compact-side] #mobile-view-dock .icon-square {
+  width:44px;min-width:44px;min-height:44px;flex:none;border-radius:16px;
+}
+#app[data-layout=compact-side] #mobile-view-dock :is(#fit-btn,#three-reset) {border:0;border-radius:16px}
+#app[data-layout=compact-side]:is(.three-adaptive.is-3d,.plan-adaptive:not(.is-3d)) > :is(#design-inspector,#inspector).open {
+  grid-area:editor;align-content:start;height:100%;max-height:none;min-height:0;width:100%!important;
+}
+#app[data-layout=compact-side] > :is(.studio-menu,.precision-panel):not([hidden]) {
+  position:absolute!important;inset:calc(54px + env(safe-area-inset-top) + 6px) auto max(6px,env(safe-area-inset-bottom)) calc(var(--side-tools) + 6px)!important;
+  width:min(340px,calc(100% - var(--side-tools) - var(--side-nav) - 12px))!important;
+  max-height:none;overflow:auto;overscroll-behavior:contain;border-radius:16px;z-index:24;
+}
+#app[data-layout=compact-side] > #mobile-menu-panel:not([hidden]) {
+  left:auto!important;right:calc(var(--side-nav) + 6px)!important;
+}
+#app[data-layout=compact-side] > .precision-panel:not([hidden]) {
+  left:auto!important;right:calc(var(--side-nav) + 6px)!important;
+}
+#app[data-layout=compact-side]:is(.walking,.immersive) {
+  grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+  grid-template-areas:"canvas";
+}
+#app:is(.walking,.immersive) > .mobile-view-dock {display:none!important}
+#app.properties-full > .mobile-view-dock {visibility:hidden;pointer-events:none}
+#app[data-layout=compact-side] .walk-pad {
+  position:absolute;left:calc(8px + env(safe-area-inset-left));top:50%;transform:translateY(-50%);
+  margin:0;grid-template-columns:repeat(3,48px);grid-template-rows:repeat(2,48px);
+}
+#app[data-layout=compact-side] .walk-header {
+  position:absolute;top:50%;right:calc(8px + env(safe-area-inset-right));transform:translateY(-50%);
+  flex-direction:column;align-items:flex-end;width:min(158px,32vw);
+}
+#app[data-layout=compact-side] .walk-header :is(button,select) {max-width:100%;width:100%;white-space:normal}
+#app[data-layout=compact-side] .walk-hint {top:8px;max-width:min(48%,350px)}
+@media(max-height:350px) {
+  #app[data-layout=compact-side] .mobile-dock :is(.tool,.action-tool,#furniture-catalog,#adaptive-rooms) {min-height:44px}
+  #app[data-layout=compact-side] .mobile-dock :is(.tools-panel,.three-edit-tools) {gap:1px}
+}
+@media print {.mobile-view-dock {display:none!important}}

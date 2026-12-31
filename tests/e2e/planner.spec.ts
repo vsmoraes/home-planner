@@ -279,6 +279,8 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   const mobile = page.viewportSize()!.width <= 900;
   await page.locator('[data-view="3d"]').click();
   await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20_000 });
+  const idleScene = await page.locator('#three-canvas').boundingBox();
+  const idleDock = mobile ? await page.locator('#mobile-dock').boundingBox() : null;
   await page.locator('#furniture-catalog').click();
   const category = page.locator('#catalog-category');
   await expect(category).toBeVisible();
@@ -314,8 +316,10 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
     await expect(inspector).toBeHidden();
     await expect(inspector).toHaveAttribute('data-direct-mode', '');
     await expect(page.locator('#app')).toHaveClass(/three-adaptive/);
-    await expect(page.locator('#mobile-dock')).toBeHidden();
+    await expect(page.locator('#mobile-dock')).toBeVisible();
     const scene = await page.locator('#three-canvas').boundingBox();
+    expect(scene).toEqual(idleScene);
+    expect(await page.locator('#mobile-dock').boundingBox()).toEqual(idleDock);
     await page.locator('.radial-trigger[data-radial-mode=three]').click();
     await page
       .locator('#object-radial-actions [data-radial-action=advanced] .radial-action-content')

@@ -257,7 +257,8 @@ export async function makeViewer(
     lastKey: string | null = null,
     frame = 0,
     lastWidth = 0,
-    lastHeight = 0;
+    lastHeight = 0,
+    resizePending = false;
   const hemi = new THREE.HemisphereLight(0xfff8ee, 0x92816f, 1.35);
   scene.add(modelGroup, hemi);
   const sun = new THREE.DirectionalLight(0xfff1db, 2.25);
@@ -440,6 +441,14 @@ export async function makeViewer(
         camera.far = far;
         camera.updateProjectionMatrix();
       }
+      // Resizing the drawing buffer clears it. Apply the size immediately
+      // before rendering, never in the observer (which could present a blank
+      // frame between the resize and the next requestAnimationFrame).
+      if (resizePending) {
+        resizePending = false;
+        renderer.setSize(lastWidth, lastHeight, false);
+        composer?.setSize(lastWidth, lastHeight);
+      }
       updateCutaway();
       updateRoomLights();
       try {
@@ -513,8 +522,7 @@ export async function makeViewer(
     aspect = w / h;
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
-    renderer.setSize(w, h, false);
-    composer?.setSize(w, h);
+    resizePending = true;
     render();
   }
   const ro = new ResizeObserver(resize);
@@ -1622,7 +1630,7 @@ export async function makeViewer(
       offset.setFromSpherical(orbit);
     }
     if (markNew) newObjectId = o.id;
-    moveFocus(target, offset, !markNew);
+    moveFocus(target, offset, true);
     return true;
   }
   let studioCamera: { target: Three.Vector3; position: Three.Vector3 } | null = null;

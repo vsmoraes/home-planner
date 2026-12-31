@@ -187,6 +187,7 @@ export function installPropertyPills({
   const workspace = app.querySelector<HTMLElement>('.workspace')!,
     topbar = app.querySelector<HTMLElement>('.topbar')!,
     dock = $('mobile-dock'),
+    viewDock = $('mobile-view-dock'),
     bar = $('studio-selection-bar');
   let anchor: Anchor = { x: 0, y: 1 };
   try {
@@ -1026,6 +1027,7 @@ export function installPropertyPills({
     workspace.inert = full;
     bar.inert = full;
     dock.inert = full;
+    viewDock.inert = full;
     app.classList.toggle('properties-full', full);
   }
   function layout() {

@@ -22,6 +22,7 @@ export function setLocale(value: unknown) {
   return locale;
 }
 const extra: Record<string, [string, string]> = {
+  'View navigation': ['Navegación de la vista', 'Navegação da vista'],
   'Property sections': ['Secciones de propiedades', 'Seções de propriedades'],
   'Property preview': ['Vista previa de propiedades', 'Prévia de propriedades'],
   Size: ['Tamaño', 'Tamanho'],

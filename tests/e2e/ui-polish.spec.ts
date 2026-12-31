@@ -145,6 +145,8 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await page.setViewportSize({ width: 932, height: 430 });
   await expect(page.locator('#app')).toHaveAttribute('data-layout', 'compact-side');
   await expect(page.locator('#furniture-search')).toHaveValue('double bed');
+  const toolRail = await page.locator('#mobile-dock').boundingBox();
+  const viewRail = await page.locator('#mobile-view-dock').boundingBox();
   const catalogBox = (await catalog.boundingBox())!;
   const sceneBox = (await page.locator('#three-canvas').boundingBox())!;
   expect(catalogBox.x + catalogBox.width).toBeLessThanOrEqual(sceneBox.x + 1);
@@ -157,6 +159,8 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   const inspector = page.locator('#design-inspector');
   await expect(inspector).toBeHidden();
   const directScene = (await page.locator('#three-canvas').boundingBox())!;
+  expect(await page.locator('#mobile-dock').boundingBox()).toEqual(toolRail);
+  expect(await page.locator('#mobile-view-dock').boundingBox()).toEqual(viewRail);
   await page.locator('.radial-trigger[data-radial-mode=three]').click();
   await expect(page.locator('#object-radial-actions .radial-action[data-angle="45"]')).toHaveCount(
     4,
@@ -442,7 +446,7 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
     await page.mouse.click(position.x, position.y);
     await expect(page.locator('#studio-selection-name')).toHaveAttribute('data-plan-key', id);
     await expect(panel).toBeHidden();
-    await expect(page.locator('#mobile-dock')).toBeHidden();
+    await expect(page.locator('#mobile-dock')).toBeVisible();
     await radial.click();
     await expect(group.locator('[data-radial-action=advanced]')).toBeVisible();
     await expect(group.locator('.radial-action.is-danger')).toHaveCount(1);
@@ -484,4 +488,126 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
     await page.keyboard.press('Escape');
     await expect(radial).toBeHidden();
   }
+});
+
+test('mobile selection preserves both toolbars and the scene viewport, even while rotating', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const plan = page.locator('#plan');
+  const dock = page.locator('#mobile-dock');
+  const right = page.locator('#mobile-view-dock');
+  const radial = page.locator('.radial-trigger[data-radial-mode=plan]');
+  const id = await page.evaluate(
+    (k) => JSON.parse(localStorage.getItem(k)!).levels[0].walls[0].id,
+    projectKey,
+  );
+  const wall = plan.locator('[data-id="' + id + '"]').first();
+  for (const viewport of [
+    { width: 390, height: 844 },
+    { width: 844, height: 390 },
+    { width: 667, height: 375 },
+  ]) {
+    await page.setViewportSize(viewport);
+    await expect(page.locator('#app')).toHaveAttribute(
+      'data-layout',
+      viewport.width > viewport.height ? 'compact-side' : 'compact-sheet',
+    );
+    const before = (await plan.boundingBox())!;
+    const toolbar = (await dock.boundingBox())!;
+    const nav = (await page.locator('#zoom-in').boundingBox())!;
+    if (viewport.width > viewport.height) {
+      expect(toolbar.height).toBeGreaterThan(toolbar.width);
+      expect(toolbar.x + toolbar.width).toBeLessThanOrEqual(before.x + 1);
+      const viewbar = (await right.boundingBox())!;
+      expect(viewbar.height).toBeGreaterThan(viewbar.width);
+      expect(viewbar.x).toBeGreaterThanOrEqual(before.x + before.width - 1);
+      expect(before.height).toBeGreaterThan(viewport.height - 65);
+    } else {
+      expect(toolbar.y + toolbar.height).toBeCloseTo(viewport.height, 0);
+      await expect(right).toBeHidden();
+    }
+    const box = (await wall.boundingBox())!;
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
+    await expect(radial).toBeVisible();
+    await expect(page.locator('#inspector')).toBeHidden();
+    await expect(dock).toBeVisible();
+    expect(await plan.boundingBox()).toEqual(before);
+    expect(await dock.boundingBox()).toEqual(toolbar);
+    expect(await page.locator('#zoom-in').boundingBox()).toEqual(nav);
+    await radial.click();
+    await page
+      .locator('#plan-radial-actions [data-radial-action=advanced] .radial-action-content')
+      .click();
+    await expect(page.locator('#inspector')).toBeVisible();
+    expect(await dock.boundingBox()).toEqual(toolbar);
+    await page.locator('#close-inspector').click();
+    await expect(radial).toBeVisible();
+    expect(await plan.boundingBox()).toEqual(before);
+    await page.keyboard.press('Escape');
+    await expect(radial).toBeHidden();
+  }
+});
+
+test('repeated taps do not select chrome text, but editable inputs remain selectable', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/');
+  const navigation = page.locator('#mobile-dock [data-tool=select]');
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+    for (let i = 0; i < 3; i++) await navigation.tap();
+  } else {
+    await navigation.dblclick();
+    await navigation.click({ clickCount: 3 });
+  }
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+  await expect(navigation).toHaveCSS('user-select', 'none');
+  await page.locator('#mobile-menu').click();
+  await page.locator('#project-settings').click();
+  await page.locator('#inspector .quick-property-value').click();
+  const field = page.locator('#f-grid');
+  await field.focus();
+  await expect(field).toHaveCSS('user-select', 'text');
+  await field.press('ControlOrMeta+a');
+  // Normal text-editing commands must continue working.
+  await field.fill('0.4');
+  await field.press('Enter');
+  await expect(field).toHaveValue('0.40');
+});
+
+test('walkthrough controls move to the side in landscape and do not select text', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    !['chromium', 'mobile-chromium'].includes(testInfo.project.name),
+    'WebGL regression on Chromium',
+  );
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 844, height: 390 });
+  await page.goto('/');
+  await page.locator('[data-view="3d"]').click();
+  await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20000 });
+  await page.locator('#studio-more').click();
+  await page.locator('#walk-start').click();
+  await expect(page.locator('#app')).toHaveClass(/walking/);
+  const scene = (await page.locator('#three-canvas').boundingBox())!;
+  expect(scene.width).toBe(844);
+  expect(scene.height).toBe(390);
+  const pad = (await page.locator('.walk-pad').boundingBox())!;
+  const header = (await page.locator('.walk-header').boundingBox())!;
+  expect(pad.x + pad.width).toBeLessThan(scene.width / 2);
+  expect(header.x).toBeGreaterThan(scene.width / 2);
+  const forward = page.locator('[data-walk=forward]');
+  if (await page.evaluate(() => navigator.maxTouchPoints > 0)) {
+    for (let i = 0; i < 3; i++) await forward.tap();
+  } else {
+    await forward.click({ clickCount: 3 });
+  }
+  await expect(forward).toHaveCSS('user-select', 'none');
+  expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
+  await page.locator('#walk-exit').click();
+  await expect(page.locator('#mobile-dock')).toBeVisible();
+  await expect(page.locator('#mobile-view-dock')).toBeVisible();
 });

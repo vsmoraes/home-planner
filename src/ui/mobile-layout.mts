@@ -116,6 +116,9 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
   viewport?.addEventListener('resize', fitViewport);
   fitViewport();
   const dock = requiredElement('#mobile-dock');
+  const viewDock = requiredElement('#mobile-view-dock');
+  const planNavigation = requiredElement('.canvas-bottom');
+  const designNavigation = requiredElement('.three-bottom');
   const menu = requiredElement('#mobile-menu-panel');
   const toggle = requiredElement('#mobile-menu');
   const tools = requiredElement('.tools-panel');
@@ -141,6 +144,8 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     ...controls,
     ...panels,
     ...viewControls,
+    planNavigation,
+    designNavigation,
   ];
   const slots = new Map(
     movable.map((el) => {
@@ -170,6 +175,7 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
       dock.append(editTools);
       editTools.insertBefore(catalog, requiredElement('#studio-more'));
     } else dock.append(tools);
+    if (side.matches) viewDock.append(getMode() === '3d' ? designNavigation : planNavigation);
     dock.before(drawingMenu, ...panels);
     projectGrid.append(...controls);
     requiredElement('#studio-view-buttons').append(...viewControls);
@@ -203,7 +209,7 @@ export function installMobileLayout({ getMode }: { getMode: () => string }) {
     true,
   );
   mobile.addEventListener('change', update);
-  side.addEventListener('change', layout);
+  side.addEventListener('change', update);
   update();
   return update;
 }
