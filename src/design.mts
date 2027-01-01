@@ -76,6 +76,7 @@ import {
   roomContains,
   planarBounds,
 } from './domain/precision-design.mjs';
+import { sheetAction } from './ui/window-chrome.mjs';
 import { bindSheetGrip, sheetLevel, isCompactLayout } from './ui/mobile-layout.mjs';
 import * as F from './domain/furniture.mjs';
 import { furnitureThumbnail } from './rendering/furniture-view.mjs';
@@ -315,8 +316,7 @@ export function createDesign({
     panel.classList.toggle('collapsed', collapsed);
     view.classList.toggle('design-expanded', expanded);
     view.classList.toggle('design-collapsed', collapsed);
-    $('#design-expand').setAttribute('aria-expanded', String(expanded));
-    $('#design-expand').textContent = expanded ? 'Collapse' : 'Expand';
+    sheetAction($('#design-expand'), expanded);
   }
   function expand(value: boolean) {
     setSheet(value ? 'expanded' : 'compact');
@@ -326,8 +326,7 @@ export function createDesign({
     catalogPanel.dataset.sheet = value;
     catalogPanel.classList.toggle('expanded', value === 'expanded');
     catalogPanel.classList.toggle('collapsed', value === 'collapsed');
-    $('#catalog-expand').setAttribute('aria-expanded', String(value === 'expanded'));
-    $('#catalog-expand').textContent = value === 'expanded' ? 'Collapse' : 'Expand';
+    sheetAction($('#catalog-expand'), value === 'expanded');
   }
   bindSheetGrip(panel, setSheet, () => sheetLevel(panel.dataset.sheet));
   bindSheetGrip(catalogPanel, setCatalogSheet, () => sheetLevel(catalogPanel.dataset.sheet));
@@ -499,7 +498,7 @@ export function createDesign({
         M.formatDistance(preview.height, unit()) +
         '</small><small>' +
         esc(F.mountingLabel(preview)) +
-        '</small></div><div class="catalog-placement-actions"><button id="catalog-preview-cancel" class="button subtle">Cancel</button><button id="catalog-place" class="button primary">Place object</button></div></section>'
+        '</small></div></section>'
       : '';
     return (
       '<div class="property-section catalog-tools"><label for="furniture-search">Search objects</label><div class="catalog-search-line"><input id="furniture-search" aria-label="Search objects" type="search" placeholder="Bed, oven, sink…" value="' +
@@ -518,6 +517,8 @@ export function createDesign({
           (p) =>
             '<button class="catalog-item" data-product="' +
             p.id +
+            '" aria-pressed="' +
+            String(previewProduct === p.id) +
             '" title="Add ' +
             esc(p.name) +
             '"><img alt="" loading="lazy" decoding="async" width="288" height="208" src="' +
@@ -540,6 +541,7 @@ export function createDesign({
     );
   }
   function renderCatalog() {
+    $<HTMLButtonElement>('#catalog-place').disabled = !previewProduct;
     const key = JSON.stringify([query, category, unit(), getLocale(), previewProduct]);
     if (key !== catalogKey) {
       if (categoryKey !== category) {
@@ -619,17 +621,14 @@ export function createDesign({
       const p = F.getProduct(previewProduct);
       previewProduct = '';
       if (p) addFurniture(p);
-    } else if (eventElement(e)?.closest('#catalog-preview-cancel')) {
-      previewProduct = '';
-      renderCatalog();
     } else if (b) {
       const p = F.getProduct(b.dataset.product ?? '');
-      if (p && isCompactLayout()) {
+      if (p) {
         previewProduct = p.id;
-        setCatalogSheet('expanded');
+        if (isCompactLayout()) setCatalogSheet('expanded');
         renderCatalog();
         catalogProps.scrollTop = 0;
-      } else if (p) addFurniture(p);
+      }
     } else if (eventElement(e)?.closest<HTMLElement>('#clear-catalog-search,#catalog-show-all')) {
       if (eventElement(e)?.closest<HTMLElement>('#catalog-show-all')) category = 'All';
       query = '';
@@ -1433,6 +1432,7 @@ export function createDesign({
     setPrecision(false);
     restoreDeck();
   };
+  $('#precision-done').onclick = () => $('#precision-close').click();
   $('#precision-guides').onclick = () => {
     guides = !guides;
     renderPrecision();

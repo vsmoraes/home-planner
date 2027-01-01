@@ -22,6 +22,7 @@ const port=18771,server=spawn('python3',['-m','http.server',String(port),'--bind
   // Search through the real catalogue and add an ordinary object.
   await page.locator('#furniture-search').fill('dining chair');
   await click('[data-product="dining-chair"]');
+  await click('#catalog-place');
   await page.locator('.placement-marker:visible').waitFor({timeout:60000});
   const added=await saved();assert.equal(added.levels[0].furniture.length,n+1);
   assert.equal(added.levels[0].furniture.at(-1).product,'dining-chair');

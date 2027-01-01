@@ -102,6 +102,7 @@ import {
   sheetLevel,
   isCompactLayout,
 } from './ui/mobile-layout.mjs';
+import { installSlidingSegments, sheetAction, standardizeModal } from './ui/window-chrome.mjs';
 import { installStudioControls } from './ui/studio-controls.mjs';
 import {
   appearanceKey,
@@ -181,6 +182,8 @@ const icons: Record<string, string> = {
   ruler: '<path d="m3 16 13-13 5 5L8 21l-5-5Zm4-4 3 3m1-7 2 2m2-6 3 3"/>',
   minus: '<path d="M5 12h14"/>',
   plus: '<path d="M12 5v14M5 12h14"/>',
+  save: '<path d="M4 3h13l4 4v14H3V3h1ZM7 3v6h10V3M7 21v-8h10v8"/>',
+  minimize: '<path d="M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5"/>',
   maximize: '<path d="M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5"/>',
   x: '<path d="m6 6 12 12M6 18 18 6"/>',
   trash: '<path d="M3 6h18M9 6V3h6v3m4 0-1 15H6L5 6m5 4v7m4-7v7"/>',
@@ -527,6 +530,7 @@ $('#view-options').onclick = () => {
   $('#studio-more').setAttribute('aria-expanded', String(open));
 };
 $('#view-options-close').onclick = closeViewOptions;
+$('#view-options-done').onclick = closeViewOptions;
 const referenceGrid = $('#three-grid');
 let showReferenceGrid = false;
 try {
@@ -929,8 +933,7 @@ function setSheet2D(value: SheetLevel) {
   panel.dataset.sheet = value;
   panel.classList.toggle('expanded', value === 'expanded');
   panel.classList.toggle('collapsed', value === 'collapsed');
-  $('#inspector-expand').setAttribute('aria-expanded', String(value === 'expanded'));
-  $('#inspector-expand').textContent = value === 'expanded' ? 'Collapse' : 'Expand';
+  sheetAction($('#inspector-expand'), value === 'expanded');
 }
 function panel2D(open: boolean) {
   const panel = $('#inspector');
@@ -2811,18 +2814,33 @@ document.addEventListener('keyup', (e) => {
     svg.classList.remove('panning');
   }
 });
+function closeModal(immediate = false) {
+  const d = $<HTMLDialogElement>('#modal');
+  if (immediate) {
+    cancelDismiss(d);
+    d.close();
+  } else dismissWithMotion(d, () => d.close());
+}
+$<HTMLDialogElement>('#modal').addEventListener('cancel', (event) => {
+  event.preventDefault();
+  closeModal();
+});
 function modal(title: string, body: string, actions = '') {
   const d = $<HTMLDialogElement>('#modal');
+  cancelDismiss(d);
   $('#modal-content').innerHTML =
-    '<div class="modal-header"><h2>' +
+    '<div class="modal-header window-header"><h2>' +
     safe(title) +
     '</h2><button class="icon-btn" id="modal-close" aria-label="Close dialog">' +
     I('x') +
     '</button></div><div class="modal-body">' +
     body +
     '</div>' +
-    (actions ? '<div class="modal-actions">' + actions + '</div>' : '');
-  $('#modal-close').onclick = () => d.close();
+    '<div class="modal-actions">' +
+    actions +
+    '</div>';
+  standardizeModal($('.modal-header'), $('.modal-actions'), I);
+  $('#modal-close').onclick = () => closeModal();
   if (!d.open) d.showModal();
 }
 function option(id: string, title: string, desc: string, icon: string) {
@@ -2846,12 +2864,12 @@ function rename() {
       '"></div>',
     '<button class="button subtle" id="cancel">Cancel</button><button class="button primary" id="save-name">Save name</button>',
   );
-  $('#cancel').onclick = () => $<HTMLDialogElement>('#modal').close();
+  $('#cancel').onclick = () => closeModal();
   $('#save-name').onclick = () => {
     const name = fieldControl('#project-input').value.trim();
     if (name) {
       mutate(() => (project.name = name));
-      $<HTMLDialogElement>('#modal').close();
+      closeModal();
     }
   };
   $<HTMLInputElement>('#project-input').select();
@@ -2881,7 +2899,7 @@ function newProject(useExample = false) {
     draft = null;
     tool = 'select';
     svg.dataset.tool = tool;
-    $<HTMLDialogElement>('#modal').close();
+    closeModal();
     panel2D(false);
     design.reset();
     renderAll();
@@ -2921,13 +2939,13 @@ $('#project-btn').onclick = () => {
   $('#new').onclick = () => newProject();
   $('#example').onclick = () => newProject(true);
   $('#import').onclick = () => {
-    $<HTMLDialogElement>('#modal').close();
+    closeModal();
     $('#import-file').click();
   };
   $('#rename').onclick = rename;
   $('#studio-project-help').onclick = () => $('#help-btn').click();
   $('#studio-project-settings').onclick = () => {
-    $<HTMLDialogElement>('#modal').close();
+    closeModal();
     $('#project-settings').click();
   };
   $('#variations').onclick = showVariations;
@@ -2942,7 +2960,7 @@ $('#project-btn').onclick = () => {
           remember(before);
           selected = null;
           setTool('select');
-          $<HTMLDialogElement>('#modal').close();
+          closeModal();
           fit();
           toast('Plan opened');
         } catch {
@@ -2963,7 +2981,7 @@ function switchVariation(next: unknown) {
   design.reset();
   panel2D(false);
   save();
-  $<HTMLDialogElement>('#modal').close();
+  closeModal();
   renderAll();
   fit();
   if (viewMode === '3d') viewer?.reset();
@@ -3055,7 +3073,7 @@ $('#import-file').addEventListener('change', async (e) => {
       remember(before);
       selected = null;
       setTool('select');
-      $<HTMLDialogElement>('#modal').close();
+      closeModal();
       fit();
       toast('Plan imported');
     };
@@ -3121,14 +3139,14 @@ $('#export-btn').onclick = () => {
   );
   $('#ex-json').onclick = () => {
     exportJSON();
-    $<HTMLDialogElement>('#modal').close();
+    closeModal();
   };
   $('#ex-svg').onclick = () => {
     exportSVG();
-    $<HTMLDialogElement>('#modal').close();
+    closeModal();
   };
   $('#ex-print').onclick = () => {
-    $<HTMLDialogElement>('#modal').close();
+    closeModal(true);
     setView('2d');
     fit();
     window.print();
@@ -3141,13 +3159,19 @@ $('#help-btn').onclick = () =>
     '<button id="help-close" class="button primary">Got it</button>',
   );
 document.addEventListener('click', (e) => {
-  if (eventElement(e)?.closest<HTMLElement>('#help-close')) $<HTMLDialogElement>('#modal').close();
+  if (eventElement(e)?.closest<HTMLElement>('#help-close')) closeModal();
 });
 document.addEventListener('planner:focus-studio', (event) =>
   viewer?.setInspectorFocus((event as CustomEvent<boolean>).detail),
 );
 installPropertyPills({ icon: I, planSliders, designSliders });
 installStudioControls(I);
+installSlidingSegments($('#app'));
+$('#project-menu-save').onclick = () => {
+  save();
+  $('#mobile-menu-close').click();
+  toast('Saved locally');
+};
 installPlanRadialActions();
 // Fit the first frame synchronously; otherwise a late ResizeObserver can replace
 // scale-dependent SVG nodes during the first pan after a reload.

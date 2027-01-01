@@ -228,7 +228,8 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   if (mobile) {
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-    await expect(inspector).toBeHidden();
+    await expect(inspector).toBeVisible();
+    await expect(inspector.locator('.mini-property-expand')).toBeVisible();
     await expect(radial).toBeVisible();
     await radial.click();
     await expect(page.locator('#plan-radial-actions .radial-action[data-angle="45"]')).toHaveCount(
@@ -298,7 +299,7 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   ).toBe('auto');
   await page.locator('#furniture-search').fill('double bed');
   await page.locator('[data-product="bed-double"]').click();
-  if (mobile) {
+  {
     await expect(page.locator('#catalog-place')).toBeVisible();
     expect(
       await page.evaluate(
@@ -317,7 +318,7 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   const inspector = page.locator('#design-inspector');
   if (mobile) {
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
-    await expect(inspector).toBeHidden();
+    await expect(inspector).toBeVisible();
     await expect(inspector).toHaveAttribute('data-direct-mode', '');
     await expect(page.locator('#app')).toHaveClass(/three-adaptive/);
     await expect(page.locator('#mobile-dock')).toBeVisible();

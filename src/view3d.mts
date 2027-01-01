@@ -179,7 +179,7 @@ export async function makeViewer(
     referenceGrid = localStorage.getItem('home-planner.reference-grid.v1') === 'true';
   } catch {}
   const selectMat = new THREE.LineBasicMaterial({
-    color: 0x365deb,
+    color: palettes.light.selectionEdge,
     depthTest: false,
     transparent: true,
     opacity: 0.9,
@@ -843,7 +843,7 @@ export async function makeViewer(
         shape.closePath();
         const geo = new THREE.ShapeGeometry(shape),
           mat = new THREE.MeshBasicMaterial({
-            color: 0x365deb,
+            color: palettes[appearance].selectionEdge,
             transparent: true,
             opacity: 0,
             depthWrite: false,

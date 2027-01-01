@@ -669,9 +669,6 @@ button:is(.button,.icon-btn,.icon-square,.tool,.action-tool):focus-visible {outl
   #app > :is(#inspector,#design-inspector)[data-quick-mode=full] > :is(.inspector-header,.design-header) {display:flex;min-height:58px;padding:8px 14px!important}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=full] :is(.sheet-grip,.sheet-expand) {display:none!important}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=full] > .properties {display:block!important;flex:1 1 0;min-height:0;overflow:auto;overscroll-behavior:contain}
-  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] :is(#close-inspector,#design-close) {width:auto;min-width:60px;min-height:44px;padding-inline:8px;white-space:nowrap;color:var(--accent-dark)}
-  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] :is(#close-inspector,#design-close) svg {display:none}
-  #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .quick-back-label {display:inline;font-size:13px;font-weight:650;padding-inline:4px}
   #app > :is(#inspector,#design-inspector)[data-quick-mode=full] .property-section {max-width:760px;margin-inline:auto}
   #app > :is(#inspector,#design-inspector).quick-dragging {animation:none!important;transition:none!important;box-shadow:0 10px 24px #172b3640}
 }

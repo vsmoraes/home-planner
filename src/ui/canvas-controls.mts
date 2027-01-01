@@ -42,6 +42,12 @@ export function canvasControlBounds(host: Element): Bounds {
     }
     if (nav) result.bottom = Math.min(result.bottom, nav.top - 5);
   }
+  if (!compact) {
+    const inspector = controls(plan ? '#inspector.open' : '#design-inspector.open');
+    const precision = controls('#precision-panel:not([hidden])');
+    if (inspector) result.right = Math.min(result.right, inspector.left - 5);
+    if (precision) result.left = Math.max(result.left, precision.right + 5);
+  }
   // An explicit editor may leave a particularly narrow stage. Preserve a
   // usable area instead of making handles disappear or producing negatives.
   if (result.right - result.left < 150) {

@@ -208,6 +208,7 @@ export function installPropertyPills({
     const panel = $(id),
       body = panel.querySelector<HTMLElement>('.properties')!,
       fullClose = $<HTMLButtonElement>(closeId),
+      fullDone = $<HTMLButtonElement>(id === 'inspector' ? 'inspector-done' : 'design-done'),
       title = $(titleId);
     const design = id === 'design-inspector';
     // The same element editing deck is used in both views; project settings
@@ -248,13 +249,18 @@ export function installPropertyPills({
     );
     const valueText = value.querySelector<HTMLElement>('.quick-value-text')!,
       swatch = value.querySelector<HTMLElement>('.quick-swatch')!;
-    const expand = button('quick-property-expand', t('All properties'), icon('more'));
-    const close = button('quick-property-close', t('Close properties'), icon('x'));
+    const expand = button(
+      'quick-property-expand window-utility',
+      t('All properties'),
+      icon('more'),
+    );
+    const close = button('quick-property-close window-secondary', t('Close properties'), icon('x'));
+    const quickDone = button('quick-property-done window-primary', t('Done'), icon('check'));
     panel.prepend(header, picker);
     const identity = document.createElement('div');
-    identity.className = 'adaptive-identity';
+    identity.className = 'adaptive-identity window-header';
     const identityName = document.createElement('button');
-    identityName.className = 'adaptive-name';
+    identityName.className = 'adaptive-name window-title';
     identityName.type = 'button';
     identityName.onclick = () => {
       if (design) $('three-selected').click();
@@ -276,19 +282,33 @@ export function installPropertyPills({
     precision.onclick = () => $('precision-toggle').click();
     identity.append(identityName);
     if (design) identity.append(add, precision);
+    const miniExpand = button(
+      'mini-property-expand button subtle',
+      t('All properties'),
+      '<span></span>' + icon('chevron-down'),
+    );
+    miniExpand.querySelector('span')!.textContent = t('All properties');
+    miniExpand.onclick = () => {
+      panel.removeAttribute('data-direct-mode');
+      setMode('full', true);
+    };
+    panel.append(miniExpand);
     panel.prepend(identity, tabs);
-    let deckShell = false;
+    let deckShell: boolean | undefined;
     function syncDeckShell() {
       const deck = usesDeck();
       if (deckShell === deck) return;
       deckShell = deck;
       tabSignature = '';
       if (deck) {
-        expand.innerHTML = '<span class="adaptive-more-text"></span>' + icon('chevron-down');
-        identity.append(expand, close);
+        expand.innerHTML = icon('more');
+        identity.prepend(close);
+        identity.append(expand, quickDone);
       } else {
         expand.innerHTML = icon('more');
-        header.append(expand, close);
+        header.prepend(close);
+        header.append(expand);
+        quickDone.remove();
         tabs.hidden = true;
       }
     }
@@ -365,9 +385,31 @@ export function installPropertyPills({
       if (wanted && isOpen() && mode !== 'full') activateProperty(wanted, true);
     });
     panel.addEventListener('planner:radial-action', (event) => {
+      const action = (event as CustomEvent<string>).detail;
+      if (!compact.matches) {
+        if (!panel.classList.contains('open'))
+          $(design ? 'three-properties' : 'inspector-toggle').click();
+        const tab =
+          action === 'finish'
+            ? 'appearance'
+            : action === 'height'
+              ? 'size'
+              : action === 'rename'
+                ? 'text'
+                : action === 'endpoints'
+                  ? 'position'
+                  : action;
+        requestAnimationFrame(() => {
+          editor.sync(panel.classList.contains('open'), currentContext());
+          panel
+            .querySelector<HTMLButtonElement>('[data-editor-tab="' + CSS.escape(tab) + '"]')
+            ?.click();
+        });
+        return;
+      }
       if (!isOpen()) return;
       panel.removeAttribute('data-direct-mode');
-      const action = (event as CustomEvent<string>).detail;
+      panel.removeAttribute('data-mini-dismissed');
       if (action === 'advanced') setMode('full', true);
       else {
         const section: DeckSection =
@@ -402,10 +444,7 @@ export function installPropertyPills({
       }
     });
     const originalCloseLabel = fullClose.getAttribute('aria-label') ?? 'Close properties';
-    const done = document.createElement('span');
-    done.className = 'quick-back-label';
-    done.textContent = t('Done');
-    fullClose.append(done);
+
     const editor = installInspectorEditor(panel, body);
     let manuallyDocked = false,
       resting: Placement | null = null;
@@ -651,6 +690,7 @@ export function installPropertyPills({
         panel.removeAttribute('data-quick-mode');
         panel.removeAttribute('data-deck-inline');
         panel.removeAttribute('data-direct-mode');
+        panel.removeAttribute('data-mini-dismissed');
         panel.removeAttribute('data-quick-edge');
         fullClose.setAttribute('aria-label', originalCloseLabel);
         return;
@@ -671,6 +711,7 @@ export function installPropertyPills({
         if (mode !== 'full') mode = 'pill';
         key = '';
         context = nextContext;
+        panel.removeAttribute('data-mini-dismissed');
         panel.toggleAttribute('data-direct-mode', hasSelection() && mode !== 'full');
         clearMarks();
       }
@@ -686,10 +727,7 @@ export function installPropertyPills({
           mode = wanted.key.startsWith('group:') ? 'edit' : 'pill';
         }
       }
-      active =
-        items.find((p) => p.key === key) ??
-        (design ? items.find((p) => p.key === 'furniture-x') : undefined) ??
-        defaultQuickProperty(items);
+      active = items.find((p) => p.key === key) ?? defaultQuickProperty(items);
       key = active?.key ?? '';
       if (usesDeck()) {
         setText(
@@ -703,7 +741,7 @@ export function installPropertyPills({
           : (identityName.textContent ?? '');
         identityName.disabled =
           !design || $('three-selected').hasAttribute('disabled') || !hasSelection();
-        setText(expand.querySelector('.adaptive-more-text')!, t('Advanced'));
+
         const inline =
           !!active && !active.locked && active.node.matches('.field') && !!active.range;
         panel.toggleAttribute('data-deck-inline', inline && mode !== 'full');
@@ -716,7 +754,12 @@ export function installPropertyPills({
       editor.sync(mode === 'full', context, active?.node);
       header.hidden = mode === 'full';
       picker.hidden = mode !== 'picker';
-      setText(done, t('Done'));
+      quickDone.setAttribute('aria-label', t('Done'));
+      quickDone.title = t('Done');
+      setText(miniExpand.querySelector('span')!, t('All properties'));
+      miniExpand.setAttribute('aria-label', t('All properties'));
+      expand.title = t('All properties');
+      close.title = t('Close properties');
       expand.setAttribute('aria-label', t('All properties'));
       close.setAttribute('aria-label', t('Close properties'));
       choose.setAttribute(
@@ -768,6 +811,7 @@ export function installPropertyPills({
       });
     }
     choose.onclick = () => {
+      panel.removeAttribute('data-direct-mode');
       if (noChoose) {
         noChoose = false;
         return;
@@ -776,6 +820,7 @@ export function installPropertyPills({
       else setMode(mode === 'picker' ? 'pill' : 'picker', true);
     };
     value.onclick = () => {
+      panel.removeAttribute('data-direct-mode');
       if (noValue) {
         noValue = false;
         return;
@@ -790,14 +835,32 @@ export function installPropertyPills({
         } else setMode(mode === 'edit' ? 'pill' : 'edit');
       }
     };
-    expand.onclick = () => setMode('full', true);
+    expand.onclick = () => {
+      panel.removeAttribute('data-direct-mode');
+      setMode('full', true);
+    };
     close.onclick = () => {
       if (usesDeck() && hasSelection()) {
         sliders.finish();
+        panel.setAttribute('data-mini-dismissed', '');
         panel.setAttribute('data-direct-mode', '');
         setMode('pill');
       } else fullClose.click();
       if (!usesDeck()) focus($('mobile-menu'));
+    };
+    quickDone.onclick = () => {
+      sliders.finish();
+      close.click();
+    };
+    fullDone.onclick = () => {
+      sliders.finish();
+      if (isOpen() && mode === 'full') {
+        if (usesDeck() && hasSelection()) {
+          panel.setAttribute('data-mini-dismissed', '');
+          panel.setAttribute('data-direct-mode', '');
+          setMode('pill');
+        } else setMode('pill', true);
+      } else fullClose.click();
     };
     fullClose.addEventListener(
       'click',
@@ -806,6 +869,7 @@ export function installPropertyPills({
           e.preventDefault();
           e.stopImmediatePropagation();
           if (usesDeck() && hasSelection()) {
+            panel.setAttribute('data-mini-dismissed', '');
             panel.setAttribute('data-direct-mode', '');
             setMode('pill');
             requestAnimationFrame(() =>

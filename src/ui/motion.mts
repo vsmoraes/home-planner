@@ -16,8 +16,11 @@ export function dismissWithMotion(surface: HTMLElement, close: () => void) {
     return;
   }
   const motion = surface.animate(
-    [{ opacity: 1 }, { opacity: 0, clipPath: 'inset(5% 0 0 0 round 9px)' }],
-    { duration: 130, easing: 'cubic-bezier(.4,0,1,1)' },
+    [
+      { opacity: 1, scale: '1' },
+      { opacity: 0, scale: '.96' },
+    ],
+    { duration: 170, easing: 'cubic-bezier(.4,0,1,1)' },
   );
   exits.set(surface, motion);
   motion.addEventListener(

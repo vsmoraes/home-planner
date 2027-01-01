@@ -157,7 +157,8 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await page.locator('#catalog-place').click();
   await expect(page.locator('#studio-selection-bar')).toBeHidden();
   const inspector = page.locator('#design-inspector');
-  await expect(inspector).toBeHidden();
+  await expect(inspector).toBeVisible();
+  await expect(inspector.locator('.mini-property-expand')).toBeVisible();
   const directScene = (await page.locator('#three-canvas').boundingBox())!;
   expect(await page.locator('#mobile-dock').boundingBox()).toEqual(toolRail);
   expect(await page.locator('#mobile-view-dock').boundingBox()).toEqual(viewRail);
@@ -445,7 +446,8 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
     }, point);
     await page.mouse.click(position.x, position.y);
     await expect(page.locator('#studio-selection-name')).toHaveAttribute('data-plan-key', id);
-    await expect(panel).toBeHidden();
+    await expect(panel).toBeVisible();
+    await expect(panel.locator('.mini-property-expand')).toBeVisible();
     await expect(page.locator('#mobile-dock')).toBeVisible();
     await radial.click();
     await expect(group.locator('[data-radial-action=advanced]')).toBeVisible();
@@ -533,7 +535,8 @@ test('mobile selection preserves both toolbars and the scene viewport, even whil
     const box = (await wall.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
     await expect(radial).toBeVisible();
-    await expect(page.locator('#inspector')).toBeHidden();
+    await expect(page.locator('#inspector')).toBeVisible();
+    await expect(page.locator('#inspector .mini-property-expand')).toBeVisible();
     await expect(dock).toBeVisible();
     expect(await plan.boundingBox()).toEqual(before);
     expect(await dock.boundingBox()).toEqual(toolbar);

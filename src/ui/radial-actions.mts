@@ -41,10 +41,12 @@ export function chooseRadialLayout(
   width: number,
   height: number,
   avoid?: ProjectedBounds,
+  actionCount = 4,
+  inspector?: ProjectedBounds,
 ) {
   const pad = 7,
-    inner = 37,
-    outer = 119;
+    inner = 42,
+    outer = Math.max(104, Math.ceil(42 + (46 * actionCount) / Math.PI));
   const cx = (bounds.left + bounds.right) / 2,
     cy = (bounds.top + bounds.bottom) / 2;
   const origins = [
@@ -57,6 +59,7 @@ export function chooseRadialLayout(
   ].map((p) => ({ x: clamp(p.x, 23, width - 23), y: clamp(p.y, 23, height - 23) }));
   let best: { anchor: Point; start: number; score: number } | undefined;
   for (const [i, anchor] of origins.entries()) {
+    if (inspector && inside(anchor, inspector)) continue;
     const preferred = Math.atan2(anchor.y - cy, anchor.x - cx);
     for (let angle = 0; angle < 360; angle += 15) {
       const start = (angle - 90) * rad;
@@ -76,7 +79,13 @@ export function chooseRadialLayout(
       const sceneOverlap = avoid
         ? samples.filter((a) => inside(at(anchor, (outer + inner) / 2, a), avoid)).length
         : 0;
+      const inspectorOverlap = inspector
+        ? samples.filter((a) =>
+            [inner, (inner + outer) / 2, outer].some((r) => inside(at(anchor, r, a), inspector)),
+          ).length
+        : 0;
       const score =
+        inspectorOverlap * 12 +
         overlap * 0.4 +
         sceneOverlap * 0.18 +
         (1 - Math.cos(angle * rad - preferred)) * 0.7 +
@@ -118,6 +127,11 @@ export function installRadialActions(
   const surface = document.createElement('div');
   surface.className = 'radial-surface';
   surface.setAttribute('aria-hidden', 'true');
+  const outline = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  outline.setAttribute('class', 'radial-outline');
+  outline.setAttribute('aria-hidden', 'true');
+  const edge = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+  outline.append(edge);
   overlay.append(group, trigger);
   const compact = matchMedia(COMPACT_LAYOUT_QUERY);
   const panel = document.getElementById(plan ? 'inspector' : 'design-inspector')!;
@@ -129,7 +143,10 @@ export function installRadialActions(
     bounds: ProjectedBounds | null = null,
     avoid: ProjectedBounds | undefined,
     signature = '';
-  let lastLayout = '';
+  let lastLayout = '',
+    open = false,
+    exitTimer = 0;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
   const get = (id: string) => document.getElementById(id) as HTMLButtonElement | null;
   const available = (id: string) => {
     const el = get(id);
@@ -178,16 +195,29 @@ export function installRadialActions(
       items.push({ label: 'Delete', icon: 'delete', target: 'three-quick-delete', danger: true });
     return items;
   }
-  function close(focus = false) {
-    if (group.hidden && !focus) return;
-    group.hidden = true;
+  function close(focus = false, immediate = false) {
+    if (!open && !immediate) return;
+    open = false;
+    clearTimeout(exitTimer);
+    group.removeAttribute('data-entering');
+    group.inert = true;
+    if (immediate || reducedMotion.matches || group.hidden) {
+      group.hidden = true;
+      group.removeAttribute('data-exiting');
+    } else {
+      group.setAttribute('data-exiting', '');
+      exitTimer = window.setTimeout(() => {
+        if (!open) group.hidden = true;
+        group.removeAttribute('data-exiting');
+      }, 170);
+    }
     trigger.setAttribute('aria-expanded', 'false');
     trigger.setAttribute('aria-label', t('Object actions'));
     trigger.textContent = '···';
     if (focus && !trigger.hidden) trigger.focus({ preventScroll: true });
   }
   function execute(a: Action) {
-    close();
+    close(false, true);
     if (
       [
         'advanced',
@@ -267,7 +297,30 @@ export function installRadialActions(
       top: b.top - y0,
       bottom: b.bottom - y0,
     });
-    const str = JSON.stringify([bounds, avoid, x0, y0, width, height, signature, group.hidden]);
+    const miniRect =
+      panel.hasAttribute('data-direct-mode') && !panel.hasAttribute('data-mini-dismissed')
+        ? panel.getBoundingClientRect()
+        : null;
+    const mini =
+      miniRect?.width && miniRect.height
+        ? relative({
+            left: miniRect.left - h.left - 8,
+            top: miniRect.top - h.top - 8,
+            right: miniRect.right - h.left + 8,
+            bottom: miniRect.bottom - h.top + 8,
+          })
+        : undefined;
+    const str = JSON.stringify([
+      bounds,
+      avoid,
+      mini,
+      x0,
+      y0,
+      width,
+      height,
+      signature,
+      group.hidden,
+    ]);
     if (lastLayout === str) return;
     lastLayout = str;
     const {
@@ -276,8 +329,17 @@ export function installRadialActions(
       inner,
       outer,
       fallback,
-    } = chooseRadialLayout(relative(bounds), width, height, avoid && relative(avoid));
+    } = chooseRadialLayout(
+      relative(bounds),
+      width,
+      height,
+      avoid && relative(avoid),
+      actions().length,
+      mini,
+    );
     const anchor = { x: local.x + x0, y: local.y + y0 };
+    group.style.setProperty('--radial-origin-x', anchor.x + 'px');
+    group.style.setProperty('--radial-origin-y', anchor.y + 'px');
     trigger.style.left = anchor.x + 'px';
     trigger.style.top = anchor.y + 'px';
     if (group.hidden) return;
@@ -286,6 +348,7 @@ export function installRadialActions(
     const dividers = [...group.querySelectorAll<HTMLElement>('.radial-divider')];
     group.dataset.layout = fallback ? 'grid' : 'arc';
     if (fallback) {
+      outline.style.display = 'none';
       const cols = Math.min(n, 2),
         rows = Math.ceil(n / cols);
       const w = Math.min(88, Math.floor((width - 14) / cols)),
@@ -310,6 +373,18 @@ export function installRadialActions(
     }
     surface.style.borderRadius = '0';
     sector(surface, anchor, inner, outer, start, start + Math.PI);
+    outline.style.display = '';
+    Object.assign(outline.style, {
+      left: surface.style.left,
+      top: surface.style.top,
+      width: surface.style.width,
+      height: surface.style.height,
+    });
+    outline.setAttribute(
+      'viewBox',
+      '0 0 ' + parseFloat(surface.style.width) + ' ' + parseFloat(surface.style.height),
+    );
+    edge.setAttribute('d', surface.style.clipPath.slice(6, -2));
     buttons.forEach((b, i) => {
       const a = start + (i * Math.PI) / n,
         end = a + Math.PI / n;
@@ -323,18 +398,18 @@ export function installRadialActions(
       const a = start + ((i + 1) * Math.PI) / n,
         p = at(anchor, inner, a);
       d.hidden = false;
-      box(d, p.x, p.y - 0.75, outer - inner, 1.5);
+      box(d, p.x, p.y - 0.5, outer - inner, 1);
       d.style.transform = 'rotate(' + a + 'rad)';
     });
   }
   function refresh() {
     const visible =
-      compact.matches &&
       !!key &&
       app.classList.contains('is-3d') !== plan &&
-      panel.hasAttribute('data-direct-mode') &&
+      (!compact.matches || panel.hasAttribute('data-direct-mode')) &&
       !app.classList.contains('walking') &&
       !app.classList.contains('immersive') &&
+      !document.querySelector('dialog[open]') &&
       (plan
         ? get('drawing-extra-tools')?.hidden && get('mobile-menu-panel')?.hidden
         : !view.classList.contains('catalog-visible') &&
@@ -344,7 +419,7 @@ export function installRadialActions(
       host.clientHeight >= 130;
     trigger.hidden = !visible;
     if (!visible) {
-      close();
+      close(false, true);
       return;
     }
     const items = actions();
@@ -353,6 +428,7 @@ export function installRadialActions(
       signature = next;
       group.replaceChildren(
         surface,
+        outline,
         ...items.map((a) => {
           const b = document.createElement('button');
           b.type = 'button';
@@ -379,13 +455,22 @@ export function installRadialActions(
   trigger.addEventListener(
     'click',
     () => {
-      if (!group.hidden) close();
+      if (open) close();
       else {
+        clearTimeout(exitTimer);
+        open = true;
+        group.removeAttribute('data-exiting');
+        group.setAttribute('data-entering', '');
+        group.inert = false;
         group.hidden = false;
         trigger.setAttribute('aria-expanded', 'true');
         trigger.setAttribute('aria-label', t('Close object actions'));
         trigger.textContent = '×';
         refresh();
+        group.getBoundingClientRect();
+        requestAnimationFrame(() => {
+          if (open) group.removeAttribute('data-entering');
+        });
       }
     },
     options,
@@ -394,7 +479,7 @@ export function installRadialActions(
     'pointerdown',
     (e) => {
       if (
-        !group.hidden &&
+        open &&
         e.target instanceof Node &&
         !group.contains(e.target) &&
         !trigger.contains(e.target)
@@ -406,7 +491,7 @@ export function installRadialActions(
   document.addEventListener(
     'keydown',
     (e) => {
-      if (e.key === 'Escape' && !group.hidden) {
+      if (e.key === 'Escape' && open) {
         e.preventDefault();
         e.stopImmediatePropagation();
         close(true);
@@ -417,7 +502,7 @@ export function installRadialActions(
   const observer = new MutationObserver(refresh);
   observer.observe(panel, {
     attributes: true,
-    attributeFilter: ['data-direct-mode', 'data-editor-kind'],
+    attributeFilter: ['data-direct-mode', 'data-editor-kind', 'data-mini-dismissed'],
   });
   observer.observe(app, { attributes: true, attributeFilter: ['class'] });
   observer.observe(view, { attributes: true, attributeFilter: ['class'] });
@@ -429,13 +514,14 @@ export function installRadialActions(
   }
   const resize = new ResizeObserver(refresh);
   resize.observe(host);
+  resize.observe(panel);
   compact.addEventListener('change', refresh, options);
   return {
     update(next: ProjectedBounds | null, selectionKey: string, sceneBounds?: ProjectedBounds) {
       avoid = sceneBounds;
       if (key !== selectionKey) {
         key = selectionKey;
-        close();
+        close(false, true);
       }
       bounds =
         next ??
@@ -451,6 +537,7 @@ export function installRadialActions(
     },
     dispose() {
       abort.abort();
+      clearTimeout(exitTimer);
       observer.disconnect();
       resize.disconnect();
     },
