@@ -763,3 +763,7 @@ body :is(input:not([type=button],[type=submit],[type=reset],[type=range],[type=c
 #app :is(.modal-header,.window-header) .window-primary.danger {background:var(--glass-destructive)!important;color:var(--glass-destructive-ink)!important}
 #app[data-layout=desktop] .view3d.design-open .three-canvas {right:0!important}
 #app[data-layout=desktop] .view3d:has(.precision-panel:not([hidden])) .three-canvas {left:0!important}
+/* The compact identity belongs only to a selected quick editor. Standalone
+   project settings and desktop inspectors already have a window header. */
+#app .adaptive-identity.window-header {display:none}
+#app :is(.window-header,.modal-header)[hidden] {display:none!important}

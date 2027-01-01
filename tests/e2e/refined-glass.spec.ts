@@ -7,8 +7,9 @@ test('glass mini inspector and icon-only header share the existing edit workflow
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   const plan = page.locator('#plan');
-  const before = await plan.boundingBox();
   const element = plan.locator('[data-id]').first();
+  await expect(element).toBeVisible();
+  const before = await plan.boundingBox();
   const bounds = (await element.boundingBox())!;
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   const panel = page.locator('#inspector');
