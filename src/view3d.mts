@@ -510,6 +510,15 @@ export async function makeViewer(
     grabbed.target.copy(controls.target);
     grabbed.position.copy(camera.position);
   });
+  // Framing can land while a finger is down. That move is not the person's.
+  function placeCamera(target: Three.Vector3, position: Three.Vector3) {
+    controls.target.copy(target);
+    camera.position.copy(position);
+    controls.update();
+    grabbed.target.copy(controls.target);
+    grabbed.position.copy(camera.position);
+    render();
+  }
   // A tap, or dragging an object, also starts and ends a gesture here.
   controls.addEventListener('end', () => {
     if (
@@ -527,10 +536,7 @@ export async function makeViewer(
     cancelFocus();
     const destination = target.clone().add(offset);
     if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      controls.target.copy(target);
-      camera.position.copy(destination);
-      controls.update();
-      render();
+      placeCamera(target, destination);
       return;
     }
     const startTarget = controls.target.clone(),
@@ -541,10 +547,10 @@ export async function makeViewer(
       if (!active || walking) return;
       const progress = Math.min(1, (now - start) / duration);
       const eased = 1 - Math.pow(1 - progress, 4);
-      controls.target.lerpVectors(startTarget, target, eased);
-      camera.position.lerpVectors(startPosition, destination, eased);
-      controls.update();
-      render();
+      placeCamera(
+        startTarget.clone().lerp(target, eased),
+        startPosition.clone().lerp(destination, eased),
+      );
       if (progress < 1) focusFrame = requestAnimationFrame(tick);
     };
     focusFrame = requestAnimationFrame(tick);
