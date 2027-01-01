@@ -111,6 +111,13 @@ test('an object is rotated, resized, moved and unlocked on its outline', async (
   await page.locator('#undo').click();
   await expect.poll(async () => (await sofa()).rotation).toBe(original.rotation);
   // Drag to change the height; the panel follows live and one undo restores it.
+  // The handles follow the undo on the next drawn frame.
+  await expect
+    .poll(async () => {
+      const at = await centre('.object-handle.handle-rotate');
+      return Math.hypot(at.x - rotate.x, at.y - rotate.y);
+    })
+    .toBeLessThan(1);
   await drag(await centre('.object-handle.handle-height'), 0, -40);
   await expect(panel.locator('#furniture-height')).toBeVisible();
   await expect(page.locator('.transform-readout')).toBeVisible();
@@ -160,6 +167,54 @@ test('an object is rotated, resized, moved and unlocked on its outline', async (
   await expect.poll(sofa).toBeUndefined();
   await page.locator('#toast button').click();
   await expect.poll(sofa).toEqual(original);
+});
+
+test('deselecting returns to the previous 3D view even if the object is framed during the tap', async ({
+  page,
+}, testInfo) => {
+  test.skip(
+    !['chromium', 'mobile-chromium'].includes(testInfo.project.name),
+    'WebGL regression on Chromium',
+  );
+  test.setTimeout(90_000);
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  await page.locator('[data-view="3d"]').click();
+  await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20_000 });
+  const camera = async () =>
+    JSON.parse(
+      (await page.locator('#three-canvas').getAttribute('data-camera-matrix'))!,
+    ) as number[];
+  const away = async (from: number[]) =>
+    Math.max(...(await camera()).map((v, i) => Math.abs(v - from[i])));
+  const home = await camera();
+  const id = await page.evaluate(
+    () =>
+      JSON.parse(localStorage.getItem('custom-home.project.v1')!).levels[0].furniture.find(
+        (f: { product: string }) => f.product === 'sofa-3',
+      ).id as string,
+  );
+  await page.locator('#adaptive-rooms').click();
+  await page.locator('#precision-object').selectOption(id);
+  const panel = page.locator('#design-inspector');
+  await expect(panel).toBeVisible();
+  await expect.poll(() => away(home)).toBeGreaterThan(1);
+  const framed = await camera();
+  // A slow device frames the selection again between pressing and releasing.
+  await page.mouse.move(195, 95);
+  await page.mouse.down();
+  await panel.evaluate((el) => {
+    el.style.height = '230px';
+    document.dispatchEvent(
+      new CustomEvent('planner:frame-selection', { detail: { view: 'three', framed: true } }),
+    );
+  });
+  await expect.poll(() => away(framed)).toBeGreaterThan(0.001);
+  await panel.evaluate((el) => (el.style.height = ''));
+  await page.mouse.up();
+  await expect(panel).toBeHidden();
+  await expect.poll(() => away(home), { timeout: 15_000 }).toBeLessThan(0.01);
 });
 
 test('project windows place accessible icon actions on opposite ends', async ({ page }) => {
