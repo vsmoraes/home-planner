@@ -1,4 +1,6 @@
-import { installRadialActions } from './ui/radial-actions.mjs';
+import { setScrub } from './ui/dimensions.mjs';
+import { canvasControlBounds } from './ui/canvas-controls.mjs';
+import { contour, pushOut, spreadHandles, svgPath, type Area } from './ui/selection-outline.mjs';
 import type * as Three from 'three';
 import type { Level, Room, Furniture, Point, Unit, WallFinish } from './domain/domain-types';
 import type { Selection, TransformMode } from './design.mjs';
@@ -14,6 +16,11 @@ interface ViewerOptions {
   getMoveStep?: () => number;
   onFurnitureMove?: (id: string, pos: Point & Partial<Furniture>) => void;
   onFurnitureTransform?: (id: string, patch: Partial<Furniture>) => void;
+  /** An uncommitted drag: show its values. Null restores the saved ones. */
+  onFurniturePreview?: (id: string, next: Furniture | null) => void;
+  /** The property a handle belongs to was grabbed or tapped. */
+  onHandleProperty?: (property: string) => void;
+  onUnlock?: () => void;
   getUnit?: () => Unit;
   getMagnets?: () => boolean;
   onWalkChange?: (walking: boolean) => void;
@@ -59,12 +66,15 @@ interface FurnitureDrag {
   moved: boolean;
   magnetKey?: string;
 }
-type HandleDef =
-  | { kind: 'resize'; a: number; b: number; label: string; glyph?: string }
-  | { kind: 'move'; label: string; glyph?: string }
-  | { kind: 'height'; label: string; glyph?: string }
-  | { kind: 'rotate'; label: string; glyph?: string }
-  | { kind: 'elevation'; label: string; glyph?: string };
+interface HandleDef {
+  kind: 'resize' | 'move' | 'height' | 'rotate' | 'elevation' | 'unlock';
+  /** The sides a resize handle pulls, from -1 to 1. */
+  a?: number;
+  b?: number;
+  corner?: boolean;
+  label: string;
+  icon: string;
+}
 type Handle = HandleDef & { el: HTMLButtonElement };
 interface HandleDrag {
   pid: number;
@@ -133,6 +143,9 @@ export async function makeViewer(
     getMoveStep,
     onFurnitureMove,
     onFurnitureTransform,
+    onFurniturePreview,
+    onHandleProperty,
+    onUnlock,
     getUnit,
     getMagnets,
     onWalkChange,
@@ -178,7 +191,10 @@ export async function makeViewer(
   try {
     referenceGrid = localStorage.getItem('home-planner.reference-grid.v1') === 'true';
   } catch {}
+  // Kept as invisible geometry for measuring; the contour itself is drawn in
+  // screen space so it stays crisp at every zoom level.
   const selectMat = new THREE.LineBasicMaterial({
+    visible: false,
     color: palettes.light.selectionEdge,
     depthTest: false,
     transparent: true,
@@ -485,8 +501,19 @@ export async function makeViewer(
     if (focusFrame) cancelAnimationFrame(focusFrame);
     focusFrame = 0;
   }
-  controls.addEventListener('start', cancelFocus);
-  function moveFocus(target: Three.Vector3, offset: Three.Vector3, animate: boolean) {
+  // The framing a selection replaced. It is only restored while the person has
+  // not moved the camera themselves.
+  let resting: { target: Three.Vector3; position: Three.Vector3 } | null = null;
+  controls.addEventListener('start', () => {
+    cancelFocus();
+    resting = null;
+  });
+  function moveFocus(
+    target: Three.Vector3,
+    offset: Three.Vector3,
+    animate: boolean,
+    duration = 220,
+  ) {
     cancelFocus();
     const destination = target.clone().add(offset);
     if (!animate || matchMedia('(prefers-reduced-motion: reduce)').matches) {
@@ -502,8 +529,8 @@ export async function makeViewer(
     const tick = (now: number) => {
       focusFrame = 0;
       if (!active || walking) return;
-      const progress = Math.min(1, (now - start) / 220);
-      const eased = 1 - Math.pow(1 - progress, 3);
+      const progress = Math.min(1, (now - start) / duration);
+      const eased = 1 - Math.pow(1 - progress, 4);
       controls.target.lerpVectors(startTarget, target, eased);
       camera.position.lerpVectors(startPosition, destination, eased);
       controls.update();
@@ -555,6 +582,7 @@ export async function makeViewer(
   function reset(top = false) {
     if (!last || walking) return;
     cancelFocus();
+    resting = null;
     // A disclosure can change the canvas size within the same event. Fit to
     // its current rectangle rather than waiting for the ResizeObserver.
     resize();
@@ -1007,7 +1035,6 @@ export async function makeViewer(
     if (scene.background instanceof THREE.Color) scene.background.set(p.scene);
     renderer.setClearColor(p.scene);
     selectMat.color.set(p.selectionEdge);
-    furniture.setOutlineColor(p.selectionEdge);
     modelGroup.traverse((o) => {
       if (isGridHelper(o)) {
         const colors = o.geometry.getAttribute('color'),
@@ -1153,7 +1180,6 @@ export async function makeViewer(
   function highlight(sel: Selection | null) {
     if (sel?.id !== selection?.id) cancelFocus();
     if (handleDrag && sel?.id !== handleDrag.original.id) stopHandle(true);
-    furniture.highlight(sel?.kind === 'furniture' ? sel.ids || [sel.id] : null);
     if (sel?.id !== newObjectId) newObjectId = null;
     selection = sel;
     guideKey = '';
@@ -1197,29 +1223,62 @@ export async function makeViewer(
   overlay.className = 'object-handles';
   overlay.setAttribute('aria-label', 'Object transform handles');
   host.append(overlay);
-  const radial = installRadialActions(host, overlay);
+  const ARROWS = '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',
+    VERTICAL = '<path d="M7 3h10M7 21h10M12 7v10M9 10l3-3 3 3M9 14l3 3 3-3"/>';
   const defs: HandleDef[] = [
-    { kind: 'move', label: 'Move selected object', glyph: '✥' },
-    { kind: 'resize', a: 1, b: 1, label: 'Resize width and depth' },
-    { kind: 'resize', a: -1, b: 1, label: 'Resize opposite corner' },
-    { kind: 'resize', a: 1, b: 0, label: 'Resize width' },
-    { kind: 'resize', a: 0, b: 1, label: 'Resize depth' },
-    { kind: 'height', label: 'Resize height', glyph: '↕' },
-    { kind: 'rotate', label: 'Rotate selected object', glyph: '↻' },
-    { kind: 'elevation', label: 'Change object elevation', glyph: '↕' },
+    {
+      kind: 'move',
+      label: 'Move selected object',
+      icon: '<path d="M12 3v18M3 12h18M9 6l3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
+    },
+    { kind: 'resize', a: 1, b: 0, label: 'Resize width', icon: ARROWS },
+    { kind: 'resize', a: 0, b: 1, label: 'Resize depth', icon: ARROWS },
+    { kind: 'height', label: 'Resize height', icon: VERTICAL },
+    {
+      kind: 'rotate',
+      label: 'Rotate selected object',
+      icon: '<path d="M20 5v5h-5M20 10a8 8 0 1 0-1 8"/>',
+    },
+    { kind: 'resize', a: 1, b: 1, corner: true, label: 'Resize width and depth', icon: ARROWS },
+    { kind: 'resize', a: -1, b: 1, corner: true, label: 'Resize opposite corner', icon: ARROWS },
+    { kind: 'elevation', label: 'Change object elevation', icon: VERTICAL },
+    {
+      kind: 'unlock',
+      label: 'Unlock object',
+      icon: '<path d="M7 10h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2ZM8 10V7a4 4 0 0 1 8 0v3"/>',
+    },
   ];
   const handles = defs.map((d) => {
     const el = document.createElement('button');
     el.type = 'button';
-    el.className = 'object-handle handle-' + d.kind;
+    el.className = 'object-handle handle-' + d.kind + (d.corner ? ' handle-corner' : '');
     el.setAttribute('aria-label', d.label);
     el.title = d.label;
-    el.textContent = d.glyph || '';
+    el.innerHTML =
+      '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' +
+      d.icon +
+      '</svg>';
     el.hidden = true;
     overlay.append(el);
     return { ...d, el };
   });
+  const contourOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+  contourOverlay.classList.add('selection-contour');
+  contourOverlay.setAttribute('aria-hidden', 'true');
+  contourOverlay.innerHTML =
+    '<path class="contour-ring"/><path class="contour-ticks"/><path class="contour-wedge"/><path class="contour-hull"/><path class="contour-foot"/>';
+  const contourPart = (name: string, d: string) => {
+    const path = contourOverlay.querySelector('.contour-' + name)!;
+    if (path.getAttribute('d') !== d) path.setAttribute('d', d);
+  };
+  const clearContour = () => {
+    for (const name of ['ring', 'ticks', 'wedge', 'hull', 'foot']) contourPart(name, '');
+  };
   let newObjectId: string | null = null;
+  let side = { a: 1, b: 1 };
+  // A tap on the rotate handle turns the object by a quarter, visibly.
+  let spin: { id: string; rotation: number } | null = null,
+    spinFrame = 0;
   const placementMarker = document.createElement('div');
   placementMarker.className = 'placement-marker';
   placementMarker.textContent = 'New object';
@@ -1229,7 +1288,7 @@ export async function makeViewer(
   const clearanceOverlay = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
   clearanceOverlay.classList.add('clearance-overlay');
   clearanceOverlay.setAttribute('aria-hidden', 'true');
-  overlay.prepend(clearanceOverlay);
+  overlay.prepend(contourOverlay, clearanceOverlay);
   const readout = document.createElement('button');
   readout.type = 'button';
   readout.setAttribute('aria-label', 'Edit exact measurement');
@@ -1308,10 +1367,6 @@ export async function makeViewer(
         })
       : '';
     if (host.dataset.selectionBounds !== value) host.dataset.selectionBounds = value;
-    radial.update(
-      value ? JSON.parse(value) : null,
-      selection ? selection.kind + ':' + selection.id : '',
-    );
   }
   function drawGuides(o: Furniture | null | undefined) {
     if (
@@ -1320,7 +1375,7 @@ export async function makeViewer(
       !last ||
       !currentLevel ||
       selectedItems().length > 1 ||
-      transformMode !== 'move' ||
+      !moving() ||
       o.id === newObjectId
     ) {
       if (clearanceOverlay.childNodes.length) clearanceOverlay.replaceChildren();
@@ -1370,163 +1425,292 @@ export async function makeViewer(
       const p = { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 - 9, visible: true };
       if (!alignment && visible(p) && !labels.some((q) => Math.hypot(q.x - p.x, q.y - p.y) < 42)) {
         labels.push(p);
+        const label = formatDistance(g.distance ?? 0, getUnit?.() || 'metric'),
+          width = label.length * 7.6 + 22;
+        // Centred on the dashed line, like the value next to a handle.
         markup +=
-          '<text x="' +
+          '<rect x="' +
+          (p.x - width / 2) +
+          '" y="' +
+          (p.y - 6) +
+          '" width="' +
+          width +
+          '" height="30" rx="15"/><text x="' +
           p.x +
           '" y="' +
-          p.y +
+          (p.y + 9.5) +
           '">' +
-          formatDistance(g.distance ?? 0, getUnit?.() || 'metric') +
+          label +
           '</text>';
       }
     }
     if (clearanceOverlay.innerHTML !== markup) clearanceOverlay.innerHTML = markup;
   }
+  const compactLayout = () => document.getElementById('app')?.dataset.layout !== 'desktop';
+  /** The property being dragged right now, on the object or on its slider. */
+  const liveProperty = () =>
+    handleDrag?.moved
+      ? handleProperty(handleDrag.handle)
+      : furnitureDrag?.moved
+        ? 'furniture-move'
+        : (document.getElementById('app')?.dataset.scrub ?? '');
+  const moving = () => /^furniture-(x|y|move)$/.test(liveProperty());
+  function handleProperty(h: HandleDef) {
+    return h.kind === 'resize'
+      ? h.corner
+        ? 'furniture-size'
+        : h.a
+          ? 'furniture-width'
+          : 'furniture-depth'
+      : 'furniture-' + (h.kind === 'rotate' ? 'rotation' : h.kind);
+  }
+  function usableArea(): Area {
+    const box = host.getBoundingClientRect(),
+      safe = canvasControlBounds(host);
+    return {
+      left: safe.left - box.left,
+      top: safe.top - box.top,
+      right: safe.right - box.left,
+      bottom: safe.bottom - box.top,
+    };
+  }
+  const objectPoints = (o: Furniture) =>
+    [
+      [-1, -1],
+      [1, -1],
+      [1, 1],
+      [-1, 1],
+    ].flatMap(([a, b]) => [
+      screenPoint(worldPoint(o, (a * o.width) / 2, (b * o.depth) / 2)),
+      screenPoint(worldPoint(o, (a * o.width) / 2, (b * o.depth) / 2, o.elevation + o.height)),
+    ]);
+  const hullPath = (points: ScreenPoint[]) => {
+    const seen = points.filter((p) => p.visible);
+    return seen.length > 2 ? svgPath(contour(seen), true) : '';
+  };
+  /** One continuous outline around whatever is selected, in screen space. */
+  function drawContour(o: Furniture | null | undefined, live: string) {
+    let hull = '',
+      foot = '',
+      ring = '',
+      ticks = '',
+      wedge = '';
+    if (o && last) {
+      const dx = furnitureDrag ? o.x - furnitureDrag.original.x : 0,
+        dy = furnitureDrag ? o.y - furnitureDrag.original.y : 0;
+      for (const item of selectedItems())
+        hull += hullPath(
+          objectPoints(item.id === o.id ? o : { ...item, x: item.x + dx, y: item.y + dy }),
+        );
+      if (live && live !== 'furniture-height') {
+        const base = objectPoints(o).filter((_, n) => n % 2 === 0);
+        if (base.every((p) => p.visible)) foot = svgPath(base, true);
+      }
+      if (live === 'furniture-rotation') {
+        const radius = Math.hypot(o.width, o.depth) / 2 + 160,
+          flat = { ...o, rotation: 0 },
+          at = (degrees: number, k = 1) => {
+            const r = (degrees * Math.PI) / 180;
+            return screenPoint(
+              worldPoint(flat, Math.cos(r) * radius * k, Math.sin(r) * radius * k),
+            );
+          },
+          steps = (n: number, fn: (i: number) => ScreenPoint) =>
+            Array.from({ length: n }, (_, i) => fn(i));
+        const circle = steps(73, (i) => at(i * 5));
+        if (circle.every((p) => p.visible)) {
+          const from = handleDrag?.original.rotation ?? o.rotation,
+            sweep = ((o.rotation - from + 540) % 360) - 180;
+          ring = svgPath(circle);
+          for (let i = 0; i < 24; i++)
+            ticks += svgPath([at(i * 15, i % 6 ? 0.95 : 0.88), at(i * 15)]);
+          wedge = svgPath(
+            [screenPoint(worldPoint(flat)), ...steps(25, (i) => at(from + (sweep * i) / 24))],
+            true,
+          );
+        }
+      }
+    } else if (selection && selection.kind !== 'furniture') {
+      const object = outline.visible ? outline : specialOutline;
+      if (object) {
+        object.updateWorldMatrix(true, false);
+        const positions = object.geometry.getAttribute('position'),
+          points = Array.from({ length: positions.count }, (_, i) =>
+            screenPoint(
+              new THREE.Vector3()
+                .fromBufferAttribute(positions, i)
+                .applyMatrix4(object.matrixWorld),
+            ),
+          );
+        hull =
+          selection.kind === 'floor'
+            ? points.every((p) => p.visible)
+              ? svgPath(points, true)
+              : ''
+            : hullPath(points);
+      }
+    }
+    contourPart('hull', hull);
+    contourPart('foot', foot);
+    contourPart('ring', ring);
+    contourPart('ticks', ticks);
+    contourPart('wedge', wedge);
+  }
   function updateHandles() {
-    const compact = document.getElementById('app')?.classList.contains('three-adaptive') ?? false;
+    const compact = compactLayout();
     const property = document.getElementById('design-inspector')?.dataset.deckProperty ?? '';
-    const direct =
-      compact && document.getElementById('design-inspector')?.hasAttribute('data-direct-mode');
-    const finish = compact && !direct && /^(group:|wall-side|finish-room)/.test(property);
-    if (
-      walking ||
-      presentation ||
-      document.getElementById('app')?.classList.contains('three-focused')
-    ) {
+    if (walking || presentation || !last || !active) {
       clearanceOverlay.replaceChildren();
+      clearContour();
       placementMarker.hidden = true;
       readout.hidden = true;
       for (const h of handles) h.el.hidden = true;
       return;
     }
-    const o =
-      handleDrag?.preview ??
-      (furnitureDrag?.moved
-        ? { ...furnitureDrag.original, ...furnitureDrag.next }
-        : selectedObject());
-    drawGuides(o);
+    camera.updateMatrixWorld();
+    const saved = selectedObject(),
+      o =
+        handleDrag?.preview ??
+        (furnitureDrag?.moved ? { ...furnitureDrag.original, ...furnitureDrag.next } : saved) ??
+        null,
+      shown = o && spin?.id === o.id ? { ...o, rotation: spin.rotation } : o;
+    const live = liveProperty();
+    drawGuides(shown);
+    drawContour(shown, live);
     placementMarker.hidden = true;
-    if (!direct && o && last && active && o.id === newObjectId && transformMode === 'move') {
-      camera.updateMatrixWorld();
-      const q = screenPoint(worldPoint(o, 0, 0, o.elevation + o.height));
-      if (q.visible && q.x > 0 && q.x < host.clientWidth && q.y > 0 && q.y < host.clientHeight) {
-        placementMarker.hidden = false;
-        placementMarker.style.left = Math.max(54, Math.min(host.clientWidth - 54, q.x)) + 'px';
-        placementMarker.style.top = Math.max(34, q.y - 10) + 'px';
-      }
-    }
-    if (
-      !o ||
-      !last ||
-      !active ||
-      (!compact && transformMode === 'move') ||
-      finish ||
-      o.locked ||
-      selectedItems().length > 1
-    ) {
-      for (const h of handles) h.el.hidden = true;
+    const points = shown ? objectPoints(shown) : [],
+      inFront = points.length > 0 && points.every((p) => p.visible);
+    const hull = inFront ? contour(points) : [];
+    const box = hull.length
+      ? {
+          left: Math.min(...hull.map((p) => p.x)),
+          right: Math.max(...hull.map((p) => p.x)),
+          top: Math.min(...hull.map((p) => p.y)),
+          bottom: Math.max(...hull.map((p) => p.y)),
+        }
+      : null;
+    const area = usableArea();
+    const reachable =
+      box &&
+      box.right > area.left &&
+      box.left < area.right &&
+      box.bottom > area.top &&
+      box.top < area.bottom;
+    if (!shown || !box || !reachable || selectedItems().length > 1) {
+      for (const h of handles) if (handleDrag?.handle !== h) h.el.hidden = true;
       readout.hidden = true;
       return;
     }
-    camera.updateMatrixWorld();
-    const occupied: ScreenPoint[] = [];
-    for (const h of handles) {
-      const show =
-        (direct &&
-          (h.kind === 'move' ||
-            h.kind === 'rotate' ||
-            (h.kind === 'resize' && h.a === 1 && h.b === 0))) ||
-        (compact && transformMode === 'move' && h.kind === 'move') ||
-        (transformMode === 'resize' &&
-          (compact
-            ? property === 'furniture-height'
-              ? h.kind === 'height'
-              : h.kind === 'resize' &&
-                (property === 'furniture-depth' ? h.a === 0 && h.b === 1 : h.a === 1 && h.b === 0)
-            : ['resize', 'height', 'rotate'].includes(h.kind))) ||
-        (transformMode === 'rotate' && h.kind === 'rotate') ||
-        (transformMode === 'elevation' && h.kind === 'elevation' && canElevate(o));
-      let p;
-      if (h.kind === 'resize')
-        p = worldPoint(o, (h.a * o.width) / 2, (h.b * o.depth) / 2, o.elevation);
-      else if (h.kind === 'rotate')
-        p = direct
-          ? worldPoint(o, o.width / 2, -o.depth / 2, o.elevation + o.height)
-          : worldPoint(o, o.width / 2 + Math.max(250, o.width * 0.25), 0, o.elevation);
-      else if (h.kind === 'height') p = worldPoint(o, 0, 0, o.elevation + o.height);
-      else if (h.kind === 'move')
-        p = worldPoint(o, direct ? -o.width / 2 : 0, 0, o.elevation + o.height * 0.55);
-      else p = worldPoint(o, o.width / 2, 0, o.elevation + o.height / 2);
-      let q = screenPoint(p);
-      const dragging = handleDrag?.handle === h;
-      if (direct && h.kind === 'rotate' && !dragging) {
-        const candidates = [
-          q,
-          screenPoint(worldPoint(o, -o.width / 2, -o.depth / 2, o.elevation + o.height)),
-          screenPoint(worldPoint(o, o.width / 2, o.depth / 2, o.elevation + o.height)),
-          screenPoint(worldPoint(o, 0, 0, o.elevation + o.height)),
-        ];
-        q =
-          candidates.find(
-            (candidate) =>
-              candidate.visible &&
-              candidate.x >= 22 &&
-              candidate.y >= 22 &&
-              candidate.x <= host.clientWidth - 22 &&
-              candidate.y <= host.clientHeight - 22 &&
-              !occupied.some((v) => Math.hypot(v.x - candidate.x, v.y - candidate.y) < 44),
-          ) ?? q;
-      }
-      const visible =
-        show &&
-        (dragging ||
-          (q.visible &&
-            q.x > 20 &&
-            q.y > 20 &&
-            q.x < host.clientWidth - 20 &&
-            q.y < host.clientHeight - 20 &&
-            !occupied.some((v) => Math.hypot(v.x - q.x, v.y - q.y) < 40)));
-      h.el.hidden = !visible;
-      if (visible) {
-        occupied.push(q);
-        h.el.style.left = q.x + 'px';
-        h.el.style.top = q.y + 'px';
-      }
+    const centre = screenPoint(worldPoint(shown, 0, 0)),
+      top = screenPoint(worldPoint(shown, 0, 0, shown.elevation + shown.height)),
+      sideX = (a: number) => screenPoint(worldPoint(shown, (a * shown.width) / 2, 0)),
+      sideY = (b: number) => screenPoint(worldPoint(shown, 0, (b * shown.depth) / 2));
+    // Handles live on the sides nearest the viewer. A drag keeps its side.
+    if (!handleDrag && !spin) {
+      const near = (p: ScreenPoint) => p.x + 1.6 * p.y;
+      side = {
+        a: near(sideX(1)) >= near(sideX(-1)) ? 1 : -1,
+        b: near(sideY(1)) >= near(sideY(-1)) ? 1 : -1,
+      };
     }
-    const q = screenPoint(worldPoint(o, 0, 0, o.elevation + o.height));
-    readout.hidden = !q.visible || !!direct || (compact && (transformMode === 'move' || finish));
-    readout.tabIndex = compact ? 0 : -1;
-    readout.style.left = Math.max(70, Math.min(host.clientWidth - 70, q.x)) + 'px';
-    readout.style.top = Math.max(compact ? 24 : 15, q.y - (compact ? 46 : 26)) + 'px';
-    readout.dataset.field =
-      transformMode === 'rotate'
+    const turned = (p: ScreenPoint) => (Math.atan2(p.y - centre.y, p.x - centre.x) * 180) / Math.PI;
+    const placed: { h: Handle; x: number; y: number }[] = [];
+    for (const h of handles) {
+      const corner = h.kind === 'resize' && h.corner;
+      const show = shown.locked
+        ? h.kind === 'unlock'
+        : h.kind === 'elevation'
+          ? canElevate(shown) &&
+            (transformMode === 'elevation' || property === 'furniture-elevation')
+          : corner
+            ? !compact && transformMode === 'resize'
+            : h.kind !== 'unlock';
+      h.el.hidden = !show;
+      if (!show) continue;
+      if (h.kind === 'resize' && !h.corner) {
+        if (h.a) h.a = side.a;
+        else h.b = side.b;
+      }
+      let p: { x: number; y: number };
+      if (h.kind === 'move') {
+        // Dragging the object itself moves it. This one serves the keyboard.
+        h.el.style.left = centre.x + 'px';
+        h.el.style.top = centre.y + 'px';
+        continue;
+      }
+      if (h.kind === 'resize') {
+        const q = screenPoint(
+          worldPoint(shown, ((h.a ?? 0) * shown.width) / 2, ((h.b ?? 0) * shown.depth) / 2),
+        );
+        p = pushOut(q, centre, 25);
+        h.el.style.setProperty('--handle-turn', turned(q) + 'deg');
+      } else if (h.kind === 'rotate')
+        p = pushOut(
+          screenPoint(worldPoint(shown, (-side.a * shown.width) / 2, (side.b * shown.depth) / 2)),
+          centre,
+          27,
+        );
+      else if (h.kind === 'elevation') p = { x: top.x + 50, y: box.top - 20 };
+      else p = { x: top.x, y: box.top - 20 };
+      placed.push({ h, ...p });
+    }
+    const inset = { left: 26, top: 24, right: 26, bottom: 26 };
+    const spread = spreadHandles(
+      placed,
+      {
+        left: area.left + inset.left,
+        top: area.top + inset.top,
+        right: area.right - inset.right,
+        bottom: area.bottom - inset.bottom,
+      },
+      46,
+    );
+    placed.forEach(({ h }, n) => {
+      const q = spread[n],
+        on = live === handleProperty(h) || (live === 'furniture-size' && handleDrag?.handle === h);
+      h.el.style.left = q.x + 'px';
+      h.el.style.top = q.y + 'px';
+      h.el.classList.toggle('is-live', on);
+      h.el.classList.toggle('is-quiet', !!live && !on);
+      if (on) {
+        const below = h.kind === 'rotate' || (h.kind === 'resize' && !!h.b);
+        readout.style.left = Math.min(area.right - 44, Math.max(area.left + 44, q.x)) + 'px';
+        readout.style.top = q.y + (below ? 42 : -42) + 'px';
+      }
+    });
+    if (shown.id === newObjectId && !live) {
+      placementMarker.hidden = false;
+      placementMarker.style.left =
+        Math.max(area.left + 54, Math.min(area.right - 54, centre.x)) + 'px';
+      placementMarker.style.top = Math.min(area.bottom - 18, box.bottom + 24) + 'px';
+    }
+    const measure = (key: 'width' | 'depth' | 'height' | 'elevation') =>
+      formatDistance(shown[key], getUnit?.() || 'metric');
+    const active2 = placed.some(({ h }) => h.el.classList.contains('is-live'));
+    // While idle the desktop editor keeps its clickable exact measurement.
+    const idle = !compact && !live && transformMode !== 'move' && !shown.locked;
+    readout.hidden = !active2 && !idle;
+    readout.classList.toggle('is-live', active2);
+    readout.tabIndex = active2 ? -1 : 0;
+    if (readout.hidden) return;
+    const mode = active2
+      ? live
+      : transformMode === 'rotate'
         ? 'furniture-rotation'
         : transformMode === 'elevation'
           ? 'furniture-elevation'
-          : /^furniture-(width|depth|height)$/.test(property)
-            ? property
-            : 'furniture-width';
-    if (compact) {
-      const key = readout.dataset.field.split('-')[1] as
-        | 'width'
-        | 'depth'
-        | 'height'
-        | 'rotation'
-        | 'elevation';
-      readout.textContent =
-        key === 'rotation'
-          ? Math.round(o.rotation) + '°'
-          : formatDistance(o[key], getUnit?.() || 'metric');
-      return;
-    }
+          : 'furniture-size';
+    readout.dataset.field = mode === 'furniture-size' ? 'furniture-width' : mode;
     readout.textContent =
-      transformMode === 'rotate' || handleDrag?.handle.kind === 'rotate'
-        ? Math.round(o.rotation) + '°'
-        : transformMode === 'elevation'
-          ? formatDistance(o.elevation, getUnit?.() || 'metric')
-          : [o.width, o.depth, o.height]
-              .map((v) => formatDistance(v, getUnit?.() || 'metric'))
-              .join(' × ');
+      mode === 'furniture-rotation'
+        ? Math.round(shown.rotation) + '°'
+        : mode === 'furniture-size'
+          ? [measure('width'), measure('depth'), measure('height')].join(' × ')
+          : measure(mode.split('-')[1] as 'width' | 'depth' | 'height' | 'elevation');
+    if (!active2) {
+      readout.style.left = Math.max(area.left + 80, Math.min(area.right - 80, centre.x)) + 'px';
+      readout.style.top = Math.min(area.bottom - 20, box.bottom + 46) + 'px';
+    }
   }
   function pointerPlane(e: PointerEvent, plane: Three.Plane) {
     const r = canvas.getBoundingClientRect();
@@ -1550,6 +1734,10 @@ export async function makeViewer(
     handleDrag = null;
     alignmentGuides = [];
     controls.enabled = active;
+    if (d.moved) {
+      onFurniturePreview?.(d.original.id, null);
+      setScrub(null);
+    }
     const o = selectedObject();
     if (o && last) {
       furniture.preview(o, last.origin);
@@ -1564,7 +1752,37 @@ export async function makeViewer(
     if (!active || !last) return null;
     return modelPoint(controls.target);
   }
-  function focusSelection({ frame = false, markNew = false } = {}) {
+  /** Put a point in the middle of the area no control covers. */
+  function centred(target: Three.Vector3, offset: Three.Vector3) {
+    if (!compactLayout()) return target;
+    const area = usableArea(),
+      unit =
+        (2 * offset.length() * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2))) /
+        Math.max(1, host.clientHeight),
+      right = new THREE.Vector3(0, 1, 0).cross(offset).normalize(),
+      up = offset.clone().normalize().cross(right);
+    return target
+      .clone()
+      .addScaledVector(right, -((area.left + area.right) / 2 - host.clientWidth / 2) * unit)
+      .addScaledVector(up, ((area.top + area.bottom) / 2 - host.clientHeight / 2) * unit);
+  }
+  /** The tighter of the two free dimensions decides how close to go. */
+  function focusOptions(current: number) {
+    const area = usableArea(),
+      width = Math.max(1, host.clientWidth),
+      height = Math.max(1, host.clientHeight),
+      free = compactLayout()
+        ? Math.min(area.right - area.left, area.bottom - area.top) / height
+        : Math.min(1, width / height);
+    return {
+      aspect: free,
+      fov: camera.fov,
+      current,
+      min: controls.minDistance,
+      max: controls.maxDistance,
+    };
+  }
+  function focusSelection({ frame = false, markNew = false, duration = 220 } = {}) {
     if (!active || !last || !selection) return;
     const o = selectedObject();
     if (!o) {
@@ -1583,16 +1801,10 @@ export async function makeViewer(
           depth: Math.max(100, size.z * 1000),
           height: Math.max(100, size.y * 1000),
         },
-        {
-          aspect: camera.aspect,
-          fov: camera.fov,
-          current: offset.length(),
-          min: controls.minDistance,
-          max: controls.maxDistance,
-        },
+        focusOptions(offset.length()),
       );
       offset.setLength(distance);
-      moveFocus(target, offset, true);
+      moveFocus(centred(target, offset), offset, true, duration);
       return true;
     }
     // The catalog has just closed. Measure the reclaimed canvas before fitting.
@@ -1616,13 +1828,7 @@ export async function makeViewer(
         : worldPoint(o, 0, 0, o.elevation + o.height / 2),
       offset = camera.position.clone().sub(controls.target);
     if (frame) {
-      const distance = objectFocusDistance(framed, {
-        aspect: camera.aspect,
-        fov: camera.fov,
-        current: offset.length(),
-        min: controls.minDistance,
-        max: controls.maxDistance,
-      });
+      const distance = objectFocusDistance(framed, focusOptions(offset.length()));
       // Preserve compass direction; prefer a slightly raised view of the item.
       const orbit = new THREE.Spherical().setFromVector3(offset);
       orbit.radius = distance;
@@ -1630,31 +1836,70 @@ export async function makeViewer(
       offset.setFromSpherical(orbit);
     }
     if (markNew) newObjectId = o.id;
-    moveFocus(target, offset, true);
+    moveFocus(centred(target, offset), offset, true, duration);
     return true;
   }
-  let studioCamera: { target: Three.Vector3; position: Three.Vector3 } | null = null;
+  /** Selecting brings an element into the free area above the panel, closing
+   * the panel returns to where the person was. Their own camera moves win. */
   function setInspectorFocus(focused: boolean) {
-    if (focused && !studioCamera && active && !walking) {
-      studioCamera = { target: controls.target.clone(), position: camera.position.clone() };
-      resize();
-      focusSelection({ frame: true });
-    } else if (!focused && studioCamera) {
-      const saved = studioCamera;
-      studioCamera = null;
-      if (active && !walking) moveFocus(saved.target, saved.position.sub(saved.target), true);
+    if (!active || walking) return;
+    if (focused) {
+      const before = resting ?? {
+        target: controls.target.clone(),
+        position: camera.position.clone(),
+      };
+      if (focusSelection({ frame: true, duration: 650 })) resting = before;
+    } else if (resting) {
+      const saved = resting;
+      resting = null;
+      moveFocus(saved.target, saved.position.clone().sub(saved.target), true, 650);
     }
   }
+  const handleMode = (h: HandleDef): TransformMode =>
+    h.kind === 'resize' || h.kind === 'height'
+      ? 'resize'
+      : h.kind === 'rotate' || h.kind === 'elevation'
+        ? h.kind
+        : 'move';
   function setTransformMode(mode: TransformMode, lock = false) {
-    if (transformMode !== mode && handleDrag) stopHandle(true);
+    if (transformMode !== mode && handleDrag && mode !== handleMode(handleDrag.handle))
+      stopHandle(true);
     transformMode = ['move', 'resize', 'rotate', 'elevation'].includes(mode) ? mode : 'move';
     if (transformMode !== 'move') newObjectId = null;
     proportional = !!lock;
     render();
   }
+  function turnQuarter() {
+    const o = selectedObject();
+    if (!o || o.locked || spin || selectedItems().length > 1) return;
+    const from = o.rotation,
+      to = (Math.floor(from / 90 + 0.001) + 1) * 90,
+      id = o.id;
+    onHandleProperty?.('furniture-rotation');
+    onFurnitureTransform?.(id, { rotation: to % 360 });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const start = performance.now();
+    spin = { id, rotation: from };
+    const tick = (now: number) => {
+      const saved = selectedObject(),
+        progress = Math.min(1, Math.max(0, (now - start) / 420));
+      if (!saved || saved.id !== id || !last || handleDrag || furnitureDrag || progress === 1) {
+        spin = null;
+        const actual = currentLevel?.furniture.find((f) => f.id === id);
+        if (actual && last && !handleDrag && !furnitureDrag) furniture.preview(actual, last.origin);
+      } else {
+        spin = { id, rotation: from + (to - from) * (1 - Math.pow(1 - progress, 4)) };
+        furniture.preview({ ...saved, rotation: spin.rotation }, last.origin);
+        spinFrame = requestAnimationFrame(tick);
+      }
+      dirtyShadows();
+      render();
+    };
+    tick(start);
+  }
   function startHandle(e: PointerEvent, h: Handle) {
     cancelFocus();
-    if (!active || e.button !== 0 || handleDrag || pointers.size) return;
+    if (!active || e.button !== 0 || handleDrag || spin || pointers.size) return;
     const o = selectedObject();
     if (
       !o ||
@@ -1702,8 +1947,13 @@ export async function makeViewer(
     e.stopPropagation();
     const x = e.clientX - d.startX,
       y = e.clientY - d.startY;
-    if (Math.hypot(x, y) > 3) d.moved = true;
-    if (!d.moved) return;
+    if (!d.moved) {
+      if (Math.hypot(x, y) < 5) return;
+      d.moved = true;
+      newObjectId = null;
+      onHandleProperty?.(handleProperty(d.handle));
+      setScrub(handleProperty(d.handle));
+    }
     const h = d.handle,
       o = d.original,
       step = getMoveStep?.() ?? 10;
@@ -1742,6 +1992,7 @@ export async function makeViewer(
     d.patch = patch;
     d.preview = next;
     furniture.preview(next, last.origin);
+    onFurniturePreview?.(o.id, next);
     dirtyShadows();
     const hits = collisions(currentLevel, next);
     status?.(
@@ -1750,10 +2001,22 @@ export async function makeViewer(
     render();
   }
   for (const h of handles) {
+    const press = () => {
+      if (h.kind === 'rotate') turnQuarter();
+      else onHandleProperty?.(handleProperty(h));
+    };
     h.el.addEventListener('pointerdown', (e) => startHandle(e, h));
     h.el.addEventListener('pointermove', moveHandle);
     h.el.addEventListener('pointerup', (e) => {
-      if (handleDrag?.pid === e.pointerId) stopHandle();
+      if (handleDrag?.pid !== e.pointerId) return;
+      const tapped = !handleDrag.moved;
+      stopHandle();
+      if (tapped) press();
+    });
+    // Assistive technology and the keyboard activate a handle without a drag.
+    h.el.addEventListener('click', (e) => {
+      if (h.kind === 'unlock') onUnlock?.();
+      else if (e.detail === 0) press();
     });
     h.el.addEventListener('pointercancel', (e) => {
       if (handleDrag?.pid === e.pointerId) stopHandle(true);
@@ -1783,8 +2046,8 @@ export async function makeViewer(
         patch = verticalObject(o, n * step, { kind: h.kind, step, proportional });
       else {
         const r = (o.rotation * Math.PI) / 180,
-          a = h.a,
-          b = h.b;
+          a = h.a ?? 0,
+          b = h.b ?? 0;
         patch = resizeObject(
           o,
           n * step * (a * Math.cos(r) - b * Math.sin(r)),
@@ -1800,6 +2063,12 @@ export async function makeViewer(
   const deck = document.getElementById('design-inspector');
   if (deck)
     deckObserver.observe(deck, { attributes: true, attributeFilter: ['data-deck-property'] });
+  const appRoot = document.getElementById('app');
+  if (appRoot)
+    deckObserver.observe(appRoot, {
+      attributes: true,
+      attributeFilter: ['data-scrub', 'data-layout'],
+    });
   hostEvents.signal.addEventListener('abort', () => deckObserver.disconnect(), { once: true });
   host.addEventListener(
     'pointerdown',
@@ -1847,6 +2116,10 @@ export async function makeViewer(
     alignmentGuides = [];
     guideKey = '';
     dirtyShadows();
+    if (d.moved) {
+      onFurniturePreview?.(d.id, null);
+      setScrub(null);
+    }
     if (!cancel) {
       if (d.moved) onFurnitureMove?.(d.id, d.next);
       else onPick?.({ kind: 'furniture', id: d.id });
@@ -1894,13 +2167,6 @@ export async function makeViewer(
         !pointers.size &&
         kind === 'furniture' &&
         selectionIds().includes(id) &&
-        transformMode === 'move' &&
-        (!document.getElementById('app')?.classList.contains('three-adaptive') ||
-          selectedItems().length > 1) &&
-        (!document.getElementById('app')?.classList.contains('three-adaptive') ||
-          !/^(group:|wall-side|finish-room)/.test(
-            document.getElementById('design-inspector')?.dataset.deckProperty ?? '',
-          )) &&
         !e.ctrlKey &&
         !e.metaKey
       ) {
@@ -1930,8 +2196,6 @@ export async function makeViewer(
       if (
         !pointers.size &&
         canDragSelection(selection, { kind, id }) &&
-        (!document.getElementById('app')?.classList.contains('three-adaptive') ||
-          document.getElementById('design-inspector')?.dataset.deckProperty === 'opening-sill') &&
         ['window', 'cutout'].includes(kind) &&
         !e.ctrlKey &&
         !e.metaKey
@@ -1999,8 +2263,13 @@ export async function makeViewer(
       if (fd && fd.pid === e.pointerId && level && last) {
         e.preventDefault();
         e.stopImmediatePropagation();
-        if (Math.hypot(e.clientX - fd.startX, e.clientY - fd.startY) > 5) fd.moved = true;
-        if (!fd.moved) return;
+        if (!fd.moved) {
+          if (Math.hypot(e.clientX - fd.startX, e.clientY - fd.startY) <= 5) return;
+          fd.moved = true;
+          if (!/^furniture-[xy]$/.test(deck?.dataset.deckProperty ?? ''))
+            onHandleProperty?.('furniture-x');
+          setScrub('furniture-move');
+        }
         newObjectId = null;
         const rect = canvas.getBoundingClientRect();
         camera.updateMatrixWorld();
@@ -2050,6 +2319,7 @@ export async function makeViewer(
               ...(fd.originals.length === 1 ? fd.next : {}),
             }));
           for (const preview of previews) furniture.preview(preview, last.origin);
+          if (previews.length === 1) onFurniturePreview?.(fd.id, previews[0]);
           dirtyShadows();
           const hits = [
             ...new Set(
@@ -2182,6 +2452,7 @@ export async function makeViewer(
   function zoom(factor: number) {
     if (walking) return;
     cancelFocus();
+    resting = null;
     const offset = camera.position.clone().sub(controls.target);
     const d = THREE.MathUtils.clamp(
       offset.length() * factor,
@@ -2382,7 +2653,7 @@ export async function makeViewer(
   function dispose() {
     disposed = true;
     hostEvents.abort();
-    radial.dispose();
+    cancelAnimationFrame(spinFrame);
     disposeEffects();
     hide();
     ro.disconnect();

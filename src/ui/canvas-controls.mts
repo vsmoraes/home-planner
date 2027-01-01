@@ -41,6 +41,18 @@ export function canvasControlBounds(host: Element): Bounds {
       else result.left = Math.max(result.left, dock.right + 5);
     }
     if (nav) result.bottom = Math.min(result.bottom, nav.top - 5);
+    if (compact) {
+      const header = controls('.topbar');
+      if (header) result.top = Math.max(result.top, header.bottom + 5);
+    }
+  }
+  if (compact) {
+    // The context panel floats over the scene and covers part of it.
+    const panel = controls(
+      plan ? '#inspector.open[data-deck]' : '#design-inspector.open[data-deck]',
+    );
+    if (panel && side) result.right = Math.min(result.right, panel.left - 5);
+    else if (panel) result.bottom = Math.min(result.bottom, panel.top - 8);
   }
   if (!compact) {
     const inspector = controls(plan ? '#inspector.open' : '#design-inspector.open');

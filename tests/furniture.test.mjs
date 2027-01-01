@@ -71,15 +71,22 @@ test('mount-compatible countertop insertion and intentional fixture overlap',()=
  const tap=make('tap-kitchen',0,0,'tap');assert.deepEqual(F.collisions(l,tap),[]);
 });
 
-test('selection outline is non-pickable, follows preview transforms and survives mesh refresh',()=>{
+test('a selected object keeps its own materials, previews its transform and survives a refresh',()=>{
  const scene=new THREE.Scene(),layer=furnitureLayer(THREE,scene),o={...make('bed-double'),material:'paint'},origin={x:0,z:0};
- layer.sync([o],origin);
- const cue=()=>layer.pickables()[0].parent.children.find(n=>n.isLineSegments);
- assert.equal(cue().visible,false);layer.highlight(o.id);assert.equal(cue().visible,true);
- assert.ok(!layer.pickables().includes(cue()));
- layer.preview({...o,x:500,y:200},origin);assert.equal(cue().parent.position.x,.5);
- layer.sync([{...o,color:'#ff0000'}],origin);assert.equal(cue().visible,true);
- layer.highlight(null);assert.equal(cue().visible,false);layer.dispose();
+ layer.sync([o],origin);const mesh=layer.pickables()[0];
+ assert.ok(!mesh.parent.children.some(n=>n.isLineSegments));
+ layer.preview({...o,x:500,y:200},origin);assert.equal(mesh.parent.position.x,.5);
+ layer.sync([{...o,color:'#ff0000'}],origin);assert.equal(layer.pickables()[0].userData.id,o.id);
+ assert.equal(layer.pickables()[0].material.emissive.getHex(),0);layer.dispose();
+});
+
+test('position sliders travel between the walls an object faces',()=>{
+ const room={points:[{x:0,y:0},{x:4000,y:0},{x:4000,y:3000},{x:2000,y:3000},{x:2000,y:5000},{x:0,y:5000}]};
+ const o={x:1000,y:1000,width:1000,depth:600,rotation:0};
+ assert.deepEqual(F.roomSpan([room],o,'x'),{min:500,max:3500});
+ assert.deepEqual(F.roomSpan([room],{...o,y:4000},'x'),{min:500,max:1500});
+ const turned=F.roomSpan([room],{...o,rotation:90},'x');assert.ok(Math.abs(turned.min-300)<1e-6&&Math.abs(turned.max-3700)<1e-6);
+ assert.equal(F.roomSpan([room],{...o,x:9000},'x'),null);
 });
 
 test('automatic wall placement aligns wall-mounted and floor-standing items with the inner face',()=>{

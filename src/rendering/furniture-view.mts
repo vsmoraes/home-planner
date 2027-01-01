@@ -1,7 +1,6 @@
 import type * as Three from 'three';
 import type { Product, Furniture } from '../domain/domain-types';
 import type { RenderQuality, SceneOrigin } from './renderer-types';
-import { isStandardMaterial } from './renderer-types';
 import type { createAssetLibrary, createDetailLibrary } from './realistic-assets.mjs';
 interface LayerOptions {
   assets?: ReturnType<typeof createAssetLibrary> | null;
@@ -11,7 +10,6 @@ interface LayerOptions {
 }
 interface ItemEntry {
   group: Three.Group;
-  outline: Three.LineSegments;
   materials: Three.Material[];
   meshes: Three.Mesh[];
   key: string;
@@ -40,17 +38,7 @@ export function furnitureLayer(
     productGeos = new Map<string, Map<string, Three.BufferGeometry>>(),
     textures = new Map<string, TextureEntry>();
   scene.add(root);
-  const outlineBox = new THREE.BoxGeometry(1.025, 1.025, 1.025),
-    outlineGeo = new THREE.EdgesGeometry(outlineBox);
-  outlineBox.dispose();
-  const outlineMat = new THREE.LineBasicMaterial({
-    color: 0x648574,
-    depthTest: false,
-    transparent: true,
-    opacity: 0.9,
-  });
-  let selectedIds = new Set<string>(),
-    visibleIds: Set<string> | null = null;
+  let visibleIds: Set<string> | null = null;
   function acquireMap(texture?: string | null) {
     if (!texture || typeof document === 'undefined') return null;
     let entry = textures.get(texture);
@@ -122,7 +110,7 @@ export function furnitureLayer(
       material.userData.texture = map ? finish.texture : null;
       // Luminous lamp diffusers without adding dozens of scene lights or GPU passes.
       material.userData.baseEmissive = role === 'bulb' ? 0xbe8a43 : 0;
-      material.emissive.setHex(selectedIds.has(o.id) ? 0x124b41 : material.userData.baseEmissive);
+      material.emissive.setHex(material.userData.baseEmissive);
       material.emissiveIntensity = role === 'bulb' ? 0.55 : 1;
       materials.push(material);
       const m = new THREE.Mesh(geometry, material);
@@ -132,16 +120,10 @@ export function furnitureLayer(
       group.add(m);
       meshes.push(m);
     }
-    const outline = new THREE.LineSegments(outlineGeo, outlineMat);
-    outline.position.y = 0.5;
-    outline.visible = selectedIds.has(o.id);
-    outline.renderOrder = 100;
-    group.add(outline);
     group.visible = !visibleIds || visibleIds.has(o.id);
     root.add(group);
     const entry: ItemEntry = {
       group,
-      outline,
       materials,
       meshes,
       key: [o.product, o.material, o.color].join('|'),
@@ -156,9 +138,6 @@ export function furnitureLayer(
       entry.imported = true;
       entry.materials = imported.materials;
       entry.meshes = imported.meshes;
-      entry.outline.visible = selectedIds.has(o.id);
-      for (const m of entry.materials)
-        if (selectedIds.has(o.id) && isStandardMaterial(m)) m.emissive.setHex(0x124b41);
       onChange();
     };
     assets?.request(product).then((model) => {
@@ -203,7 +182,6 @@ export function furnitureLayer(
   return {
     sync,
     assetCount: () => [...items.values()].filter((e) => e.imported).length,
-    setOutlineColor: (color: Three.ColorRepresentation) => outlineMat.color.set(color),
     pickables: () => [...items.values()].filter((e) => e.group.visible).flatMap((e) => e.meshes),
     preview: (o: Furniture, origin: SceneOrigin) => {
       const entry = items.get(o.id);
@@ -213,27 +191,12 @@ export function furnitureLayer(
       visibleIds = ids ? new Set(ids) : null;
       for (const [id, e] of items) e.group.visible = !visibleIds || visibleIds.has(id);
     },
-    highlight: (ids: string | string[] | null) => {
-      const next = new Set(Array.isArray(ids) ? ids : ids ? [ids] : []);
-      for (const [id, e] of items) {
-        const selected = next.has(id);
-        if (e.outline.visible !== selected) {
-          e.outline.visible = selected;
-          for (const m of e.materials)
-            if (isStandardMaterial(m))
-              m.emissive.setHex(selected ? 0x124b41 : m.userData.baseEmissive || 0);
-        }
-      }
-      selectedIds = next;
-    },
     dispose: () => {
       for (const e of items.values()) disposeItem(e);
       items.clear();
       for (const byRole of productGeos.values()) for (const g of byRole.values()) g.dispose();
       productGeos.clear();
       Object.values(geos).forEach((g) => g.dispose());
-      outlineGeo.dispose();
-      outlineMat.dispose();
       scene.remove(root);
     },
   };

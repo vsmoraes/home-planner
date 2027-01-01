@@ -102,7 +102,12 @@ import {
   sheetLevel,
   isCompactLayout,
 } from './ui/mobile-layout.mjs';
-import { installSlidingSegments, sheetAction, standardizeModal } from './ui/window-chrome.mjs';
+import {
+  installSlidingSegments,
+  installDockLens,
+  sheetAction,
+  standardizeModal,
+} from './ui/window-chrome.mjs';
 import { installStudioControls } from './ui/studio-controls.mjs';
 import {
   appearanceKey,
@@ -135,8 +140,7 @@ import {
 import { planGesture, previewEndpoints } from './ui/interactions.mjs';
 import { normalizeQuality } from './rendering/realistic-assets.mjs';
 import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
-import { dimensionFieldMarkup, patchProperties, bindSliders } from './ui/dimensions.mjs';
-import { installPlanRadialActions } from './ui/radial-actions.mjs';
+import { dimensionFieldMarkup, patchProperties, bindSliders, setScrub } from './ui/dimensions.mjs';
 import { installPropertyPills } from './ui/property-pill.mjs';
 import { previewData } from './ui/inspector-editor.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
@@ -169,6 +173,7 @@ const icons: Record<string, string> = {
   redo: '<path d="m15 14 5-5-5-5m5 5H10a6 6 0 0 0 0 12h2"/>',
   folder: '<path d="M3 7a2 2 0 0 1 2-2h5l2 2h7a2 2 0 0 1 2 2v10H3V7Z"/>',
   download: '<path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/>',
+  'chevron-up': '<path d="m6 15 6-6 6 6"/>',
   'chevron-down': '<path d="m6 9 6 6 6-6"/>',
   layers: '<path d="m12 3 10 5-10 5L2 8l10-5ZM2 12l10 5 10-5M2 16l10 5 10-5"/>',
   help: '<circle cx="12" cy="12" r="9"/><path d="M9 9a3 3 0 1 1 4 3c-1 .4-1 1-1 2m0 3h.01"/>',
@@ -393,6 +398,7 @@ function viewButtons() {
     'graphics-quality',
   ].forEach((id) => ($<HTMLButtonElement>('#' + id).disabled = !viewer));
 }
+let enterTimer: ReturnType<typeof setTimeout> | undefined;
 async function setView(mode: unknown) {
   if (mode !== '2d' && mode !== '3d') return;
   if (mode !== viewMode)
@@ -411,6 +417,11 @@ async function setView(mode: unknown) {
     pointers.clear();
     pinch = null;
     svg.classList.remove('panning');
+  }
+  if (mode !== viewMode && initialized) {
+    $('#app').classList.add('view-entering');
+    clearTimeout(enterTimer);
+    enterTimer = setTimeout(() => $('#app').classList.remove('view-entering'), 800);
   }
   viewMode = mode;
   try {
@@ -446,6 +457,9 @@ async function setView(mode: unknown) {
           onElevation: design.editElevation,
           onFurnitureMove: design.moveFurniture,
           onFurnitureTransform: design.transformFurniture,
+          onFurniturePreview: design.previewFurniture,
+          onHandleProperty: design.showProperty,
+          onUnlock: design.unlockSelection,
           getUnit: () => project.unit,
           getMoveStep: () => M.moveStep(project.unit),
           getMagnets: () => project.snap,
@@ -801,12 +815,22 @@ function redo() {
   save();
   renderAll();
 }
-function toast(msg: string) {
+function toast(msg: string, withUndo = false) {
   const t = $('#toast');
   t.textContent = msg;
+  if (withUndo) {
+    const button = document.createElement('button');
+    button.type = 'button';
+    button.textContent = 'Undo';
+    button.onclick = () => {
+      t.classList.remove('show');
+      undo();
+    };
+    t.append(button);
+  }
   t.classList.add('show');
   clearTimeout(toastTimer);
-  toastTimer = setTimeout(() => t.classList.remove('show'), 2600);
+  toastTimer = setTimeout(() => t.classList.remove('show'), withUndo ? 5000 : 2600);
 }
 function fit() {
   const b = M.bounds(level()),
@@ -2061,6 +2085,9 @@ function renderInspector() {
         : obj
           ? 'Selected element'
           : '';
+  $('#studio-selection-name').dataset.planPlace = obj
+    ? ($('#studio-selection-detail').dataset.plan ?? '')
+    : '';
   $('#quick-delete').setAttribute('aria-label', obj ? 'Delete ' + obj.kind : 'Delete selection');
   $('#quick-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
   let title = 'Project properties',
@@ -2397,8 +2424,8 @@ function deleteSelected() {
   toast(
     'Deleted ' +
       obj.kind +
-      (count ? ' and ' + count + ' attached opening' + (count === 1 ? '' : 's') : '') +
-      ' · Undo to restore',
+      (count ? ' and ' + count + ' attached opening' + (count === 1 ? '' : 's') : ''),
+    true,
   );
 }
 $('#quick-delete').onclick = deleteSelected;
@@ -2687,6 +2714,8 @@ const sliderOptions = {
   cancel: cancelSlider,
   unit: () => project.unit,
   render: renderAll,
+  // While a slider is dragged only the element and its slider stay prominent.
+  scrubbing: (field: HTMLInputElement | null) => setScrub(field?.id ?? null),
 };
 const planSliders = bindSliders($('#properties'), {
   ...sliderOptions,
@@ -2734,6 +2763,12 @@ $('#redo').onclick = redo;
 $('#zoom-in').onclick = () => zoom(1.25);
 $('#zoom-out').onclick = () => zoom(0.8);
 $('#fit-btn').onclick = fit;
+$('#brand-home').onclick = () => (viewMode === '3d' ? $('#three-reset') : $('#fit-btn')).click();
+$('#brand-home').onkeydown = (e) => {
+  if (e.key !== 'Enter' && e.key !== ' ') return;
+  e.preventDefault();
+  $('#brand-home').click();
+};
 $('#grid-toggle').onclick = () => mutate(() => (project.showGrid = !project.showGrid));
 $('#snap-toggle').onclick = () => mutate(() => (project.snap = !project.snap));
 $('#dim-toggle').onclick = () => mutate(() => (project.showDimensions = !project.showDimensions));
@@ -3161,18 +3196,89 @@ $('#help-btn').onclick = () =>
 document.addEventListener('click', (e) => {
   if (eventElement(e)?.closest<HTMLElement>('#help-close')) closeModal();
 });
-document.addEventListener('planner:focus-studio', (event) =>
-  viewer?.setInspectorFocus((event as CustomEvent<boolean>).detail),
-);
+// The selected element moves into the area its panel leaves free, and the view
+// returns when the panel closes unless the person moved it in the meantime.
+let restingCamera: typeof camera | null = null,
+  framedCamera: typeof camera | null = null,
+  flying = false,
+  cameraTween = 0;
+function flyCamera(to: typeof camera) {
+  cancelAnimationFrame(cameraTween);
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    Object.assign(camera, to);
+    renderCanvas();
+    return;
+  }
+  const from = { ...camera },
+    start = performance.now();
+  flying = true;
+  let expected = { ...camera };
+  const tick = (now: number) => {
+    flying = false;
+    // Any other camera change (pan, pinch, fit) takes over immediately.
+    if (camera.x !== expected.x || camera.y !== expected.y || camera.s !== expected.s) return;
+    const p = Math.min(1, Math.max(0, (now - start) / 600)),
+      k = 1 - Math.pow(1 - p, 4),
+      s = from.s + (to.s - from.s) * k;
+    Object.assign(
+      camera,
+      p === 1 ? to : { s, x: from.x + (to.x - from.x) * k, y: from.y + (to.y - from.y) * k },
+    );
+    expected = { ...camera };
+    canvasFrames.schedule();
+    flying = p < 1;
+    if (flying) cameraTween = requestAnimationFrame(tick);
+  };
+  cameraTween = requestAnimationFrame(tick);
+}
+function framePlanSelection(framed: boolean) {
+  const same = (a: typeof camera | null, b: typeof camera) =>
+    !!a && a.x === b.x && a.y === b.y && a.s === b.s;
+  const untouched = flying || same(framedCamera, camera);
+  if (!framed) {
+    if (restingCamera && untouched && viewMode === '2d') flyCamera(restingCamera);
+    restingCamera = framedCamera = null;
+    return;
+  }
+  const obj = current(),
+    node = obj && svg.querySelector('[data-id="' + CSS.escape(obj.id) + '"]');
+  if (!node || drag) return;
+  const box = svg.getBoundingClientRect(),
+    safe = canvasControlBounds(svg),
+    r = node.getBoundingClientRect(),
+    pad = 28;
+  const shift = (from: number, to: number, min: number, max: number) =>
+    to - from > max - min - 2 * pad
+      ? (min + max - from - to) / 2
+      : from < min + pad
+        ? min + pad - from
+        : to > max - pad
+          ? max - pad - to
+          : 0;
+  const dx = shift(r.left, r.right, safe.left, safe.right),
+    dy = shift(r.top, r.bottom, safe.top, safe.bottom);
+  if (!box.width || (Math.abs(dx) < 1 && Math.abs(dy) < 1)) return;
+  if (!restingCamera || !untouched) restingCamera = { ...camera };
+  framedCamera = { ...camera, x: camera.x - dx / camera.s, y: camera.y - dy / camera.s };
+  flyCamera(framedCamera);
+}
+document.addEventListener('planner:frame-selection', (event) => {
+  const { view, framed } = (event as CustomEvent<{ view: 'plan' | 'three'; framed: boolean }>)
+    .detail;
+  requestAnimationFrame(() => {
+    if (view === 'three') viewer?.setInspectorFocus(framed);
+    else framePlanSelection(framed);
+  });
+});
 installPropertyPills({ icon: I, planSliders, designSliders });
 installStudioControls(I);
 installSlidingSegments($('#app'));
+installDockLens($('#mobile-dock'));
 $('#project-menu-save').onclick = () => {
   save();
   $('#mobile-menu-close').click();
   toast('Saved locally');
 };
-installPlanRadialActions();
 // Fit the first frame synchronously; otherwise a late ResizeObserver can replace
 // scale-dependent SVG nodes during the first pan after a reload.
 svg.dataset.tool = tool;

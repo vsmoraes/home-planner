@@ -76,13 +76,12 @@ export function installSlidingSegments(root: HTMLElement) {
       // The positioning parent is the group after the first pass.
       if (!group.hasAttribute('data-sliding-segments'))
         group.setAttribute('data-sliding-segments', '');
-      const geom = group.getBoundingClientRect();
-      const bounds = active.getBoundingClientRect();
+      // Layout coordinates: a panel that is still growing must not skew them.
       const values = {
-        '--segment-left': bounds.left - geom.left + group.scrollLeft - group.clientLeft,
-        '--segment-top': bounds.top - geom.top + group.scrollTop - group.clientTop,
-        '--segment-width': bounds.width,
-        '--segment-height': bounds.height,
+        '--segment-left': active.offsetLeft,
+        '--segment-top': active.offsetTop,
+        '--segment-width': active.offsetWidth,
+        '--segment-height': active.offsetHeight,
       };
       for (const [name, value] of Object.entries(values)) {
         const px = Math.round(value * 100) / 100 + 'px';
@@ -104,6 +103,54 @@ export function installSlidingSegments(root: HTMLElement) {
     attributes: true,
     attributeFilter: ['aria-pressed', 'aria-selected', 'class', 'hidden'],
   });
+  schedule();
+}
+
+/** The phone dock shares one lens: it slides to the active tool, or to the
+ * menu that is open, and fades away when nothing in the dock is active. */
+export function installDockLens(dock: HTMLElement) {
+  const groups = [...document.querySelectorAll<HTMLElement>('.tools-panel,#three-edit-tools')];
+  for (const group of groups) {
+    const lens = document.createElement('span');
+    lens.className = 'dock-lens';
+    lens.setAttribute('aria-hidden', 'true');
+    group.prepend(lens);
+  }
+  let frame = 0;
+  const sync = () => {
+    frame = 0;
+    for (const group of groups) {
+      if (!dock.contains(group)) continue;
+      const buttons = [...group.querySelectorAll<HTMLElement>('button')].filter(
+        (b) => b.getClientRects().length,
+      );
+      const target =
+        buttons.find((b) => b.getAttribute('aria-expanded') === 'true') ??
+        buttons.find((b) => b.matches('.tool.active')) ??
+        (group.matches('.tools-panel') && document.querySelector('#drawing-extra-grid .tool.active')
+          ? buttons.find((b) => b.id === 'more-tools')
+          : undefined);
+      group.style.setProperty('--lens-on', target ? '1' : '0');
+      if (!target) continue;
+      const a = group.getBoundingClientRect(),
+        b = target.getBoundingClientRect();
+      group.style.setProperty('--lens-left', b.left - a.left + 'px');
+      group.style.setProperty('--lens-width', b.width + 'px');
+    }
+  };
+  const schedule = () => {
+    if (!frame) frame = requestAnimationFrame(sync);
+  };
+  new ResizeObserver(schedule).observe(dock);
+  const observer = new MutationObserver(schedule),
+    options = {
+      subtree: true,
+      childList: true,
+      attributes: true,
+      attributeFilter: ['class', 'aria-expanded', 'hidden'],
+    };
+  observer.observe(dock, options);
+  observer.observe(document.getElementById('drawing-extra-grid')!, options);
   schedule();
 }
 

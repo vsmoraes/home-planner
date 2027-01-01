@@ -37,11 +37,10 @@ test('furnished 100 m² home uses fewer furniture draw calls than original parts
  for(const o of items)assert.ok(meshes.some(m=>m.userData.id===o.id));
  assert.equal(JSON.stringify(project),snapshot);assert.deepEqual(validateProject(JSON.parse(snapshot)),project);layer.dispose();
 });
-test('duplicate objects reuse role geometry but have separate color and selection; disposing one preserves the other',()=>{
+test('duplicate objects reuse role geometry but have separate color; disposing one preserves the other',()=>{
  const p=getProduct('sofa-3'),a=createFurniture(p,0,0,'a'),b={...createFurniture(p,2000,0,'b'),color:'#ffddbb'},layer=furnitureLayer(T,new T.Scene());
  layer.sync([a,b],{x:0,z:0});const ma=layer.pickables().filter(m=>m.userData.id==='a'),mb=layer.pickables().filter(m=>m.userData.id==='b');
  assert.equal(ma.length,mb.length);assert.equal(ma[0].geometry,mb[0].geometry);assert.notEqual(ma[0].material,mb[0].material);
- layer.highlight('b');assert.equal(ma[0].material.emissive.getHex(),0);assert.notEqual(mb[0].material.emissive.getHex(),0);
  layer.sync([b],{x:0,z:0});assert.equal(layer.pickables()[0],mb[0]);layer.dispose();
 });
 test('catalog synonyms and additions remain compatible with existing selection and mounting',()=>{

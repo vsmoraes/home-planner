@@ -9,13 +9,14 @@
 <link rel="stylesheet" href="./src/precision-studio.css">
 <link rel="stylesheet" href="./src/ui/studio-controls.css">
 <link rel="stylesheet" href="./src/ui/glass.css">
+<link rel="stylesheet" href="./src/ui/lens.css">
 
 </head>
 <body>
 <div id="app">
 <header class="topbar">
   <button id="mobile-menu" class="icon-btn" aria-label="Project menu" aria-expanded="false" aria-controls="mobile-menu-panel" data-icon="more"></button>
-  <div class="brand"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 13 16 3l12 10v15H4Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><strong>Home Planner</strong><small class="brand-version">v3.0</small></div></div>
+  <div class="brand" id="brand-home" role="button" tabindex="0" aria-label="Show the whole home"><div class="brand-mark" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M4 13 16 3l12 10v15H4Z" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><div><strong>Home Planner</strong><small class="brand-version">v3.0</small></div></div>
   <div class="project-title"><button id="title-btn" class="title-button" title="Rename project"><span id="project-name">Example home</span><span data-icon="chevron-down"></span></button><span id="save-status"><i></i> Saved locally</span></div>
   <div class="view-switch segmented header-view-switch" role="group" aria-label="Floor plan view"><button data-view="2d" aria-pressed="true" class="active" aria-label="2D"><span data-icon="grid"></span>2D</button><button data-view="3d" aria-pressed="false" aria-label="3D"><span data-icon="box"></span>3D</button></div><div class="header-actions">
     <button class="icon-btn" id="undo" aria-label="Undo" title="Undo (Ctrl+Z)" data-icon="undo"></button><button class="icon-btn" id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)" data-icon="redo"></button>

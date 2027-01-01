@@ -9,6 +9,8 @@ interface SliderOptions {
   snap?: boolean;
   angle?: boolean;
   unit?: Unit;
+  /** Canonical limits of the surroundings, such as the room around an object. */
+  extent?: { min: number; max: number };
 }
 interface MarkupOptions extends SliderOptions {
   id: string;
@@ -26,6 +28,8 @@ interface BindingOptions {
   unit: () => Unit;
   render: () => void;
   commit: (field: HTMLInputElement, raw: string, canonical?: number) => boolean | void;
+  /** A pointer is dragging this slider (null once released). Presentation only. */
+  scrubbing?: (field: HTMLInputElement | null) => void;
 }
 import { MIN_OBJECT_SIZE, MAX_OBJECT_SIZE } from '../rendering/object-transform.mjs';
 import { clearWallSpan } from '../domain/room-measurements.mjs';
@@ -49,15 +53,17 @@ export function dimensionRange(
   value: number,
   level: Level,
   obj?: PlanElement | null,
-  { angle = false, unit = 'metric' }: SliderOptions = {},
+  { angle = false, unit = 'metric', extent }: SliderOptions = {},
 ): SliderRange {
   key = key.replace(/^(opening|column|furniture|wall)-/, '');
   let min = 1,
     max = Math.max(5000, Math.ceil((value * 1.5) / 1000) * 1000),
     step = M.moveStep(unit);
   if (angle) {
-    min = Math.min(-180, value);
-    max = Math.max(360, value);
+    // Rotations are stored from 0 to 359 degrees; drawn angles may be negative.
+    const turn = /rotation$/i.test(key);
+    min = Math.min(turn ? 0 : -180, value);
+    max = Math.max(turn ? 359 : 360, value);
     step = 1;
   } else if (['ax', 'ay', 'bx', 'by', 'x', 'y', 'drawX', 'drawY'].includes(key)) {
     const b = M.bounds(level),
@@ -75,10 +81,16 @@ export function dimensionRange(
     min = 50;
     max = 10000;
   } else if (key === 'grid') {
-    min = 1;
+    min = 50;
     max = Math.max(1000, value * 2);
     step = M.moveStep(unit);
-  } else if (['thickness', 'defaultWallThickness', 'columnWidth', 'columnDepth'].includes(key)) {
+  } else if (['thickness', 'defaultWallThickness'].includes(key)) {
+    min = 50;
+    max = Math.max(500, value * 2);
+  } else if (['columnWidth', 'columnDepth'].includes(key)) {
+    min = 50;
+    max = Math.max(1000, value * 2);
+  } else if (['startJunction', 'endJunction'].includes(key)) {
     max = Math.max(1000, value * 2);
   } else if (['length', 'clearLength', 'drawLength'].includes(key)) {
     min = 50;
@@ -86,8 +98,9 @@ export function dimensionRange(
     step = M.moveStep(unit);
   }
   if (obj?.kind === 'furniture' && ['width', 'depth', 'height'].includes(key)) {
-    min = MIN_OBJECT_SIZE;
-    max = Math.min(MAX_OBJECT_SIZE, Math.max(5000, value * 2));
+    // Room to grow from any size; the limit follows the committed value.
+    min = Math.max(MIN_OBJECT_SIZE, 100);
+    max = Math.min(MAX_OBJECT_SIZE, Math.max(1500, Math.ceil(value / 250) * 500));
   }
   if (obj?.kind === 'wall') {
     const openings = level.openings.filter((o) => o.wallId === obj.id);
@@ -109,8 +122,8 @@ export function dimensionRange(
     }
     if (key === 'angle' && ((c.a && c.b) || c.branches.length)) min = max = value;
     if (/^[ab][xy]$/.test(key) && c[key[0] === 'a' ? 'a' : 'b']) min = max = value;
-    if (key === 'height') min = Math.max(1, ...openings.map((o) => o.sill + o.height));
-    if (key === 'thickness') max = M.length(obj);
+    if (key === 'height') min = Math.max(500, ...openings.map((o) => o.sill + o.height));
+    if (key === 'thickness') max = Math.max(1, Math.min(max, M.length(obj)));
   }
   if (obj?.kind === 'column' && ['width', 'depth'].includes(key)) {
     const c = columnContacts(level, obj, key);
@@ -150,6 +163,7 @@ export function dimensionRange(
       }
     }
   }
+  if (extent && extent.max > extent.min) ({ min, max } = extent);
   // Existing projects may contain valid fractional millimetres or very small dimensions.
   min = Math.min(value, min);
   max = Math.max(value, max, min);
@@ -171,8 +185,15 @@ export function sliderMarkup({
   grid,
   snap,
   angle = false,
+  extent,
 }: MarkupOptions) {
-  const { min, max, step } = dimensionRange(key, value, level, obj, { grid, snap, angle, unit });
+  const { min, max, step } = dimensionRange(key, value, level, obj, {
+    grid,
+    snap,
+    angle,
+    unit,
+    extent,
+  });
   const display = angle ? value : M.editableDistance(value, unit),
     suffix = angle ? '°' : M.unitName(unit);
   return (
@@ -241,6 +262,7 @@ function sync(a: ChildNode, b: ChildNode) {
         'data-quick-path',
         'data-editor-group',
         'data-editor-visible',
+        'data-scrubbing',
         'aria-invalid',
       ].includes(attr.name) &&
       !(a instanceof HTMLDetailsElement && attr.name === 'open')
@@ -283,14 +305,20 @@ export function patchProperties(root: Element, html: string) {
  * remains the keyboard and accessibility control, but pointer gestures use
  * one explicitly owned capture/transaction across browser event orders.
  */
-export function rangeAtPointer(x: number, left: number, width: number, range: SliderRange) {
-  const inset = Math.min(8, width / 4);
+export function rangeAtPointer(
+  x: number,
+  left: number,
+  width: number,
+  range: SliderRange,
+  thumb = 16,
+) {
+  const inset = Math.min(thumb / 2, width / 4);
   const fraction = M.clamp((x - left - inset) / Math.max(1, width - inset * 2), 0, 1);
   return normalizeSlider(range.min + fraction * (range.max - range.min), range);
 }
 export function bindSliders(
   root: HTMLElement,
-  { begin, end, cancel, unit, render, commit }: BindingOptions,
+  { begin, end, cancel, unit, render, commit, scrubbing }: BindingOptions,
 ) {
   let active: HTMLInputElement | null = null,
     activeField: HTMLInputElement | null = null,
@@ -330,6 +358,7 @@ export function bindSliders(
     nativePointer = owned;
     frozenRange = rangeOf(el);
     begin();
+    if (pid !== null) scrubbing?.(activeField);
   };
   function applyCanonical(field: HTMLInputElement, el: HTMLInputElement, n: number) {
     drafts.delete(field);
@@ -370,6 +399,7 @@ export function bindSliders(
     pointer = null;
     nativePointer = false;
     frozenRange = null;
+    if (pid !== null) scrubbing?.(null);
     if (owned && pid !== null && el.hasPointerCapture?.(pid)) el.releasePointerCapture(pid);
     if (rollback && cancel) cancel();
     else end();
@@ -384,7 +414,7 @@ export function bindSliders(
   function position(e: PointerEvent) {
     if (!nativePointer || !active || pointer !== e.pointerId || !frozenRange) return;
     const rect = active.getBoundingClientRect();
-    const value = rangeAtPointer(e.clientX, rect.left, rect.width, frozenRange);
+    const value = rangeAtPointer(e.clientX, rect.left, rect.width, frozenRange, 30);
     active.value = String(value);
     active.style.setProperty(
       '--range-progress',
@@ -575,10 +605,19 @@ interface DimensionFieldOptions extends MarkupOptions {
   suffix?: string;
   fieldKey?: string;
   inputStep?: string;
+  /** Why this value cannot be edited at the moment. */
+  lockedReason?: string;
+  /** What it means to be at either end, e.g. touching a wall. */
+  notes?: [string, string];
 }
 
-/** One field contract for both inspectors. Position/junction fields need exact
- * entry, not a second slider with an arbitrary long-distance range. */
+const glyph = (path: string) =>
+  '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="' +
+  path +
+  '"/></svg>';
+
+/** One field contract for both inspectors: a name, an exact value with step
+ * buttons, a slider and its limits. Constrained values explain themselves. */
 export function dimensionFieldMarkup(options: DimensionFieldOptions) {
   const {
     id,
@@ -589,25 +628,35 @@ export function dimensionFieldMarkup(options: DimensionFieldOptions) {
     suffix = '',
     fieldKey,
     inputStep = 'any',
+    notes,
   } = options;
   const numeric = type === 'number';
   const range = numeric
     ? dimensionRange(key, options.value, options.level, options.obj, options)
     : null;
-  const locked = range !== null && range.min === range.max;
-  const exactOnly = /^(?:[ab][xy]|x|y|drawX|drawY|startJunction|endJunction)$/.test(
-    key.replace(/^(opening|column|furniture|wall)-/, ''),
-  );
-  const scrub = numeric && !locked && !exactOnly;
+  const locked = !!options.lockedReason || (range !== null && range.min === range.max);
+  const scrub = numeric && !locked;
   const slider = scrub ? sliderMarkup(options) : '';
   const labelText = label + (suffix ? ' (' + suffix + ')' : '');
+  const limit = (value: number) =>
+    options.angle
+      ? Math.round(value) + '°'
+      : String(M.editableDistance(value, options.unit)).replace(/^(-?\d+\.\d\d)\d+$/, '$1');
+  const note =
+    notes && range
+      ? options.value <= range.min + 1
+        ? notes[0]
+        : options.value >= range.max - 1
+          ? notes[1]
+          : ''
+      : '';
   const button = (direction: -1 | 1) =>
     '<button type="button" class="dimension-step" data-dimension-step="' +
     direction +
     '" aria-label="' +
     esc((direction < 0 ? 'Decrease ' : 'Increase ') + label) +
     '">' +
-    (direction < 0 ? '−' : '+') +
+    glyph(direction < 0 ? 'M6 12h12' : 'M6 12h12M12 6v12') +
     '</button>';
   return (
     '<div class="field' +
@@ -644,21 +693,77 @@ export function dimensionFieldMarkup(options: DimensionFieldOptions) {
         esc(labelText) +
         '"'
       : '') +
-    (locked ? ' disabled title="Dimension constrained by connections"' : '') +
+    (locked
+      ? ' disabled title="' +
+        esc(options.lockedReason ?? 'Dimension constrained by connections') +
+        '"'
+      : '') +
     '>' +
     (suffix ? '<span class="suffix" aria-hidden="true">' + esc(suffix) + '</span>' : '') +
     '</div>' +
     (scrub ? button(1) : '') +
     (locked
-      ? '<span class="dimension-lock" aria-label="Dimension constrained by connections" title="Dimension constrained by connections"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>'
+      ? '<span class="dimension-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/></svg></span>'
       : '') +
     '</div>' +
     slider +
+    (scrub && range
+      ? '<div class="dimension-scale" aria-hidden="true"><span>' +
+        esc(limit(range.min)) +
+        '</span><span class="dimension-note">' +
+        esc(note) +
+        '</span><span>' +
+        esc(limit(range.max)) +
+        '</span></div>'
+      : '') +
+    (locked
+      ? '<small class="dimension-reason">' +
+        (options.lockedReason
+          ? options.lockedReason
+          : options.obj?.kind === 'wall'
+            ? 'Held by the walls it joins. Move one of them to change it.'
+            : 'Dimension constrained by connections') +
+        '</small>'
+      : '') +
     (numeric
       ? '<small id="' +
         esc(id) +
         '-error" class="dimension-error" role="status" hidden>Enter a valid dimension.</small>'
       : '') +
     '</div>'
+  );
+}
+/** While a value is dragged, on its slider or on the object, the rest of the
+ * interface steps back. Null ends the gesture. */
+export function setScrub(id: string | null) {
+  const app = document.getElementById('app');
+  if (!app) return;
+  for (const node of app.querySelectorAll('[data-scrubbing]'))
+    node.removeAttribute('data-scrubbing');
+  if (!id) {
+    delete app.dataset.scrub;
+    return;
+  }
+  app.dataset.scrub = id;
+  const fields =
+    id === 'furniture-move' ? ['furniture-x', 'furniture-y'] : [id.replace(/-size$/, '-width')];
+  for (const field of fields)
+    document.getElementById(field)?.closest('.field')?.setAttribute('data-scrubbing', '');
+}
+/** Show an uncommitted value in an existing field and slider, for example while
+ * an on-object handle is dragged. The next render restores committed values. */
+export function previewDimension(root: ParentNode, id: string, value: number, unit: Unit) {
+  const field = root.querySelector<HTMLInputElement>('#' + id),
+    slider = root.querySelector<HTMLInputElement>('#' + id + '-slider');
+  if (!field) return;
+  const angle = slider?.dataset.angle === 'true';
+  field.value = String(angle ? Math.round(value) : M.editableDistance(value, unit));
+  if (!slider) return;
+  const min = Number(slider.min),
+    max = Math.max(Number(slider.max), value);
+  slider.value = String(value);
+  slider.style.setProperty(
+    '--range-progress',
+    (max === min ? 0 : (100 * (Math.max(min, value) - min)) / (max - min)) + '%',
   );
 }

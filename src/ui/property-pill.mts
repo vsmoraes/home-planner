@@ -27,6 +27,7 @@ type Anchor = { x: number; y: number };
 const anchorKey = 'home-planner.property-anchor.v1';
 const $ = <T extends HTMLElement = HTMLElement>(id: string) => document.getElementById(id) as T;
 const clean = (v: string | null | undefined) => (v ?? '').trim();
+const reducedMotion = () => matchMedia('(prefers-reduced-motion: reduce)').matches;
 const clamp = (n: number, min: number, max: number) =>
   Math.min(Math.max(min, max), Math.max(min, n));
 function isAvailable(node: HTMLElement) {
@@ -131,9 +132,9 @@ export function quickProperties(root: HTMLElement): Property[] {
 }
 export function defaultQuickProperty(items: Property[]) {
   const preferred = [
+    'furniture-x',
     'f-clearLength',
     'f-width',
-    'furniture-width',
     'opening-width',
     'column-width',
     'f-name',
@@ -149,30 +150,44 @@ export function defaultQuickProperty(items: Property[]) {
   );
 }
 
-type DeckSection =
-  | 'Move'
-  | 'Rotate'
-  | 'Size'
-  | 'Finish'
-  | 'Pattern'
-  | 'Details'
-  | 'Swing'
-  | 'Elevation'
-  | 'Text';
-function deckSection(p: Property): DeckSection {
-  // 2D field IDs are canonical and independent of translated labels.
-  if (/^f-(?:angle|rotation)$/.test(p.key)) return 'Rotate';
-  if (/^f-(?:clearLength|length|thickness|height|width|depth)$/.test(p.key)) return 'Size';
-  if (/^f-(?:ax|ay|bx|by|offset|x|y)$/.test(p.key)) return 'Move';
-  if (/^f-(?:hinge|swing)$/.test(p.key)) return 'Swing';
-  if (p.key === 'f-sill') return 'Elevation';
-  if (p.key === 'f-name') return 'Text';
-  if (/^group:.*(?:material|color)|^wall-side$|^finish-room$/.test(p.key)) return 'Finish';
-  if (/^floor-(?:scale|rotation)$/.test(p.key)) return 'Pattern';
-  if (/^furniture-rotation$/.test(p.key)) return 'Rotate';
-  if (/(?:-x|-y|-offset|-sill|-elevation)$/.test(p.key)) return 'Move';
-  if (/(?:-width|-height|-depth|-thickness|-length)$/.test(p.key)) return 'Size';
-  return 'Details';
+// Short names keep the whole row of properties readable on a phone.
+const shortLabels: Record<string, string> = {
+  'furniture-x': 'X',
+  'furniture-y': 'Y',
+  'furniture-rotation': 'Rotate',
+  'f-x': 'X',
+  'f-y': 'Y',
+  'f-rotation': 'Rotate',
+  'f-clearLength': 'Length',
+  'opening-offset': 'Position',
+  'f-offset': 'Position',
+  'group:furniture-material': 'Material',
+};
+const chipOrder = [
+  /^furniture-x$|^f-x$/,
+  /^furniture-y$|^f-y$/,
+  /^f-name$/,
+  /clearLength$|-length$/,
+  /-width$/,
+  /-depth$/,
+  /-thickness$/,
+  /-height$/,
+  /-rotation$|-angle$/,
+  /-elevation$|-sill$/,
+  /-offset$/,
+  /^group:.*material/,
+  /^group:.*color/,
+];
+/** The properties of an element, most used first. */
+export function chipProperties<T extends { key: string }>(items: T[]): T[] {
+  const rank = (p: T) => {
+    const i = chipOrder.findIndex((test) => test.test(p.key));
+    return i < 0 ? chipOrder.length : i;
+  };
+  return items
+    .map((p, i) => ({ p, i, n: rank(p) }))
+    .sort((a, b) => a.n - b.n || a.i - b.i)
+    .map(({ p }) => p);
 }
 export function installPropertyPills({
   icon,
@@ -200,6 +215,7 @@ export function installPropertyPills({
       localStorage.setItem(anchorKey, JSON.stringify(anchor));
     } catch {}
   };
+  let touched = new DOMRect(innerWidth / 2 - 50, innerHeight / 2 - 26, 100, 52);
   const controllers = [
     make('inspector', 'close-inspector', 'inspector-title', planSliders),
     make('design-inspector', 'design-close', 'design-title', designSliders),
@@ -257,107 +273,85 @@ export function installPropertyPills({
     const close = button('quick-property-close window-secondary', t('Close properties'), icon('x'));
     const quickDone = button('quick-property-done window-primary', t('Done'), icon('check'));
     panel.prepend(header, picker);
+    const glass = document.createElement('span');
+    glass.className = 'panel-glass';
+    glass.setAttribute('aria-hidden', 'true');
     const identity = document.createElement('div');
-    identity.className = 'adaptive-identity window-header';
+    identity.className = 'adaptive-identity';
     const identityName = document.createElement('button');
-    identityName.className = 'adaptive-name window-title';
+    identityName.className = 'adaptive-name';
     identityName.type = 'button';
+    identityName.innerHTML = '<strong></strong><small></small>';
+    const nameText = identityName.querySelector('strong')!,
+      detailText = identityName.querySelector('small')!;
     identityName.onclick = () => {
       if (design) $('three-selected').click();
     };
-    const tabs = document.createElement('nav');
-    tabs.className = 'adaptive-tabs';
-    tabs.setAttribute('aria-label', t('Properties'));
-    const add = document.createElement('button');
-    add.type = 'button';
-    add.className = 'adaptive-add';
-    add.innerHTML = icon('plus');
-    add.setAttribute('aria-label', t('Add objects'));
-    add.onclick = () => $('furniture-catalog').click();
-    const precision = document.createElement('button');
-    precision.type = 'button';
-    precision.className = 'adaptive-precision';
-    precision.innerHTML = icon('sliders');
-    precision.setAttribute('aria-label', t('Precision'));
-    precision.onclick = () => $('precision-toggle').click();
     identity.append(identityName);
-    if (design) identity.append(add, precision);
-    const miniExpand = button(
-      'mini-property-expand button subtle',
-      t('All properties'),
-      '<span></span>' + icon('chevron-down'),
-    );
-    miniExpand.querySelector('span')!.textContent = t('All properties');
-    miniExpand.onclick = () => {
-      panel.removeAttribute('data-direct-mode');
-      setMode('full', true);
-    };
-    panel.append(miniExpand);
-    panel.prepend(identity, tabs);
+    const chips = document.createElement('div');
+    chips.className = 'adaptive-tabs';
+    chips.setAttribute('role', 'group');
+    chips.setAttribute('aria-label', t('Choose property'));
+    panel.prepend(glass, identity, chips);
     let deckShell: boolean | undefined;
     function syncDeckShell() {
       const deck = usesDeck();
       if (deckShell === deck) return;
       deckShell = deck;
-      tabSignature = '';
+      chipSignature = '';
+      expand.innerHTML = icon(deck ? 'chevron-up' : 'more');
       if (deck) {
-        expand.innerHTML = icon('more');
         identity.prepend(close);
         identity.append(expand, quickDone);
       } else {
-        expand.innerHTML = icon('more');
         header.prepend(close);
         header.append(expand);
         quickDone.remove();
-        tabs.hidden = true;
       }
     }
-    let tabSignature = '';
-    function syncTabs() {
-      if (!usesDeck()) return;
-      const sections = (
-        [
-          'Move',
-          'Rotate',
-          'Size',
-          'Finish',
-          'Pattern',
-          'Swing',
-          'Elevation',
-          'Text',
-          'Details',
-        ] as const
-      ).filter((section) => items.some((p) => deckSection(p) === section));
-      const sig =
-        sections.join('|') +
-        ':' +
-        (active ? deckSection(active) : '') +
-        ':' +
-        sections.map((section) => t(section)).join('|');
-      if (sig === tabSignature) return;
-      tabSignature = sig;
-      tabs.replaceChildren(
-        ...sections.map((section) => {
-          const b = document.createElement('button');
-          b.type = 'button';
-          b.dataset.deckSection = section;
-          b.textContent = t(section);
-          b.setAttribute('aria-pressed', String(!!active && deckSection(active) === section));
-          b.onclick = () => {
-            const candidates = items.filter((p) => deckSection(p) === section);
-            const wanted = defaultQuickProperty(candidates);
-            if (wanted) activateProperty(wanted);
-          };
-          return b;
-        }),
-      );
-      tabs.hidden = sections.length < 2;
+    let chipSignature = '',
+      chipKeys: string[] = [];
+    function syncChips() {
+      const list = chipProperties(items);
+      chipKeys = list.map((p) => p.key);
+      const short = (p: Property) => (shortLabels[p.key] ? t(shortLabels[p.key]) : p.label);
+      const sig = JSON.stringify(list.map((p) => [p.key, short(p), p.label]));
+      if (sig !== chipSignature) {
+        chipSignature = sig;
+        chips.replaceChildren(
+          ...list.map((p) => {
+            const b = document.createElement('button');
+            b.type = 'button';
+            b.dataset.propertyKey = p.key;
+            b.textContent = short(p);
+            b.setAttribute('aria-label', p.label);
+            b.onclick = () => {
+              const wanted = items.find((q) => q.key === p.key);
+              if (wanted) activateProperty(wanted);
+            };
+            return b;
+          }),
+        );
+      }
+      for (const b of chips.querySelectorAll('button')) {
+        const on = b.dataset.propertyKey === key;
+        if (b.getAttribute('aria-pressed') === String(on)) continue;
+        b.setAttribute('aria-pressed', String(on));
+        if (on)
+          requestAnimationFrame(() => {
+            const left = b.offsetLeft - (chips.clientWidth - b.offsetWidth) / 2;
+            chips.scrollTo({ left, behavior: reducedMotion() ? 'auto' : 'smooth' });
+          });
+      }
+      chips.hidden = list.length < 2;
     }
-    function activateProperty(wanted: Property, exact = false) {
+    function activateProperty(wanted: Property, notify = true) {
+      if (wanted.key === key && mode !== 'picker') return;
       sliders.finish();
-      if (usesDeck()) panel.removeAttribute('data-direct-mode');
+      const direction = chipKeys.indexOf(wanted.key) < chipKeys.indexOf(key) ? -1 : 1;
       key = wanted.key;
-      if (design) {
+      remembered = key;
+      if (design && notify) {
         const transform =
           wanted.key === 'furniture-rotation'
             ? 'rotate'
@@ -365,83 +359,25 @@ export function installPropertyPills({
               ? 'elevation'
               : /^furniture-(width|depth|height)$/.test(wanted.key)
                 ? 'resize'
-                : /^furniture-[xy]$/.test(wanted.key)
-                  ? 'move'
-                  : '';
+                : 'move';
         panel.dispatchEvent(new CustomEvent('planner:deck-tool', { detail: { transform, key } }));
       }
-      if (mode !== 'pill') setMode('pill');
+      if (mode !== 'pill' && mode !== 'full') setMode('pill');
       else sync();
-      if (exact) {
-        const input = (active?.node ?? wanted.node).querySelector<HTMLElement>(
-          'input:not([type=range]),select',
+      if (usesDeck() && mode === 'pill' && !reducedMotion())
+        active?.node.animate(
+          [
+            { opacity: 0, transform: `translateX(${26 * direction}px)` },
+            { opacity: 1, transform: 'none' },
+          ],
+          { duration: 360, easing: 'cubic-bezier(.2,.9,.25,1)' },
         );
-        if (input) focus(input);
-        else setMode('edit');
-      }
     }
-    panel.addEventListener('planner:exact-property', (event) => {
+    // A handle on the object was grabbed: the panel shows the same property.
+    panel.addEventListener('planner:show-property', (event) => {
+      if (!isOpen() || !usesDeck()) return;
       const wanted = items.find((p) => p.key === (event as CustomEvent<string>).detail);
-      if (wanted && isOpen() && mode !== 'full') activateProperty(wanted, true);
-    });
-    panel.addEventListener('planner:radial-action', (event) => {
-      const action = (event as CustomEvent<string>).detail;
-      if (!compact.matches) {
-        if (!panel.classList.contains('open'))
-          $(design ? 'three-properties' : 'inspector-toggle').click();
-        const tab =
-          action === 'finish'
-            ? 'appearance'
-            : action === 'height'
-              ? 'size'
-              : action === 'rename'
-                ? 'text'
-                : action === 'endpoints'
-                  ? 'position'
-                  : action;
-        requestAnimationFrame(() => {
-          editor.sync(panel.classList.contains('open'), currentContext());
-          panel
-            .querySelector<HTMLButtonElement>('[data-editor-tab="' + CSS.escape(tab) + '"]')
-            ?.click();
-        });
-        return;
-      }
-      if (!isOpen()) return;
-      panel.removeAttribute('data-direct-mode');
-      panel.removeAttribute('data-mini-dismissed');
-      if (action === 'advanced') setMode('full', true);
-      else {
-        const section: DeckSection =
-          action === 'size' || action === 'height'
-            ? 'Size'
-            : action === 'pattern'
-              ? 'Pattern'
-              : action === 'swing'
-                ? 'Swing'
-                : action === 'elevation'
-                  ? 'Elevation'
-                  : action === 'rename'
-                    ? 'Text'
-                    : action === 'endpoints'
-                      ? 'Move'
-                      : 'Finish';
-        const exactKey =
-          action === 'height'
-            ? 'f-height'
-            : action === 'rename'
-              ? 'f-name'
-              : action === 'endpoints'
-                ? 'f-ax'
-                : '';
-        const wanted =
-          items.find((p) => p.key === exactKey) ??
-          defaultQuickProperty(items.filter((p) => deckSection(p) === section));
-        if (wanted) {
-          activateProperty(wanted);
-          if (!panel.hasAttribute('data-deck-inline')) setMode('edit');
-        } else setMode('full', true);
-      }
+      if (wanted) activateProperty(wanted);
     });
     const originalCloseLabel = fullClose.getAttribute('aria-label') ?? 'Close properties';
 
@@ -455,6 +391,7 @@ export function installPropertyPills({
       context = '',
       wasOpen = false,
       signature = '',
+      remembered = '',
       marked: HTMLElement[] = [],
       scheduled = false;
     let gesture: {
@@ -540,7 +477,7 @@ export function installPropertyPills({
     }
     function setMode(next: Mode, focusControl = false) {
       if (mode === next) return;
-      const previous = mode;
+      const before = panel.getBoundingClientRect();
       panel.getAnimations().forEach((animation) => animation.cancel());
       if (mode === 'edit' && body.contains(document.activeElement))
         (document.activeElement as HTMLElement)?.blur();
@@ -551,35 +488,84 @@ export function installPropertyPills({
       clearMarks();
       sync();
       updateInert();
-      if (
-        !matchMedia('(prefers-reduced-motion: reduce)').matches &&
-        (previous === 'full' || next === 'full')
-      ) {
-        panel.animate(
-          [
-            { opacity: 0.85, translate: '0 4px' },
-            { opacity: 1, translate: '0 0' },
-          ],
-          { duration: 180, easing: 'cubic-bezier(.2,.8,.2,1)' },
-        );
-      }
+      if (usesDeck()) grow(before);
       if (focusControl) {
-        if (next === 'full') focus(fullClose);
+        if (usesDeck()) focus(expand);
+        else if (next === 'full') focus(fullClose);
         else if (next === 'picker')
           focus(
             picker.querySelector<HTMLElement>('[aria-pressed=true]') ??
               picker.querySelector<HTMLElement>('button') ??
               choose,
           );
-        else if (next === 'pill') focus(usesDeck() ? choose : value);
+        else if (next === 'pill') focus(value);
       }
     }
+    let entering = false,
+      wasDeck = false;
+    /** Where the element sits on screen, or where it was last touched. */
+    function elementBox() {
+      const r = selectionBounds();
+      if (!r) return touched;
+      const width = clamp(r.right - r.left, 60, 220),
+        height = clamp(r.bottom - r.top, 36, 120);
+      return (touched = new DOMRect(
+        (r.left + r.right - width) / 2,
+        (r.top + r.bottom - height) / 2,
+        width,
+        height,
+      ));
+    }
+    /** The glass travels between two boxes while the content stays in place. */
+    function travel(el: HTMLElement, from: DOMRect, to: DOMRect, leaving = false) {
+      const inset = (r: DOMRect) =>
+        `${r.top - to.top}px ${to.right - r.right}px ${to.bottom - r.bottom}px ${r.left - to.left}px`;
+      const last = leaving ? to : panel.getBoundingClientRect();
+      const box = (r: DOMRect) =>
+        leaving
+          ? `${r.top}px ${innerWidth - r.right}px ${innerHeight - r.bottom}px ${r.left}px`
+          : inset(r);
+      return el.animate(
+        [
+          { inset: box(from), borderRadius: leaving ? '32px' : '16px' },
+          { inset: box(last), ...(leaving ? { borderRadius: '16px' } : {}) },
+        ],
+        { duration: 500, easing: 'cubic-bezier(.3,1.16,.36,1)' },
+      );
+    }
+    const contents = () => ([...panel.children] as HTMLElement[]).filter((el) => el !== glass);
+    function grow(from: DOMRect, fresh = false) {
+      if (reducedMotion() || typeof glass.animate !== 'function') return;
+      const to = panel.getBoundingClientRect();
+      if (!to.width || !from.width) return;
+      travel(glass, from, to);
+      for (const el of contents())
+        el.animate([{ opacity: 0 }, { opacity: 1 }], {
+          duration: 300,
+          delay: fresh ? 120 : 60,
+          fill: 'backwards',
+        });
+    }
+    /** The panel is gone; its glass shrinks back into the element. */
+    function leave() {
+      if (reducedMotion() || !lastBox?.width || typeof glass.animate !== 'function') return;
+      const ghost = document.createElement('span');
+      ghost.className = 'panel-glass panel-ghost';
+      ghost.setAttribute('aria-hidden', 'true');
+      app.append(ghost);
+      travel(ghost, lastBox, elementBox(), true);
+      ghost.animate([{ opacity: 1 }, { opacity: 0 }], {
+        duration: 220,
+        delay: 120,
+        fill: 'both',
+      }).onfinish = () => ghost.remove();
+    }
+    let lastBox: DOMRect | null = null;
     function setText(el: HTMLElement, text: string) {
       if (el.textContent !== text) el.textContent = text;
     }
     function fillPicker() {
-      const choices =
-        usesDeck() && active ? items.filter((p) => deckSection(p) === deckSection(active!)) : items;
+      const choices = items;
       const sig = JSON.stringify([key, choices.map((p) => [p.key, p.label, p.locked])]);
       if (sig === signature) return;
       signature = sig;
@@ -599,12 +585,9 @@ export function installPropertyPills({
             b.append(i);
           }
           b.onclick = () => {
-            if (usesDeck()) activateProperty(p);
-            else {
-              key = p.key;
-              setMode('pill');
-              focus(value);
-            }
+            key = p.key;
+            setMode('pill');
+            focus(value);
           };
           return b;
         }),
@@ -628,6 +611,10 @@ export function installPropertyPills({
       };
     }
     function place() {
+      if (isOpen() && usesDeck()) {
+        lastBox = panel.getBoundingClientRect();
+        elementBox();
+      }
       if (usesDeck() || !isOpen() || gesture || scrub) return;
       const a = app.getBoundingClientRect();
       if (mode === 'full') {
@@ -675,6 +662,7 @@ export function installPropertyPills({
       if (!open) {
         editor.sync(!compact.matches && panel.classList.contains('open'), currentContext());
         if (wasOpen) {
+          if (wasDeck && compact.matches) leave();
           sliders.finish();
           clearMarks();
           mode = 'pill';
@@ -688,9 +676,8 @@ export function installPropertyPills({
         header.hidden = true;
         picker.hidden = true;
         panel.removeAttribute('data-quick-mode');
-        panel.removeAttribute('data-deck-inline');
-        panel.removeAttribute('data-direct-mode');
-        panel.removeAttribute('data-mini-dismissed');
+        panel.removeAttribute('data-quick-selection');
+        panel.removeAttribute('data-deck');
         panel.removeAttribute('data-quick-edge');
         fullClose.setAttribute('aria-label', originalCloseLabel);
         return;
@@ -699,8 +686,10 @@ export function installPropertyPills({
         mode = 'pill';
         key = '';
         context = '';
+        entering = true;
       }
       wasOpen = true;
+      wasDeck = usesDeck();
       const nextContext = currentContext();
       if (nextContext !== context) {
         sliders.finish();
@@ -711,8 +700,6 @@ export function installPropertyPills({
         if (mode !== 'full') mode = 'pill';
         key = '';
         context = nextContext;
-        panel.removeAttribute('data-mini-dismissed');
-        panel.toggleAttribute('data-direct-mode', hasSelection() && mode !== 'full');
         clearMarks();
       }
       items = quickProperties(body);
@@ -724,43 +711,45 @@ export function installPropertyPills({
         );
         if (wanted) {
           key = wanted.key;
-          mode = wanted.key.startsWith('group:') ? 'edit' : 'pill';
+          remembered = key;
+          mode = !usesDeck() && wanted.key.startsWith('group:') ? 'edit' : 'pill';
         }
       }
-      active = items.find((p) => p.key === key) ?? defaultQuickProperty(items);
+      active =
+        items.find((p) => p.key === key) ??
+        (usesDeck() ? items.find((p) => p.key === remembered) : undefined) ??
+        defaultQuickProperty(items);
       key = active?.key ?? '';
       if (usesDeck()) {
         setText(
-          identityName,
+          nameText,
           design
             ? clean(title.textContent) || t('Properties')
             : t($('studio-selection-name').dataset.plan || 'Properties'),
         );
-        identityName.title = design
-          ? t('Locate selected object')
-          : (identityName.textContent ?? '');
+        const detail = $('studio-selection-name').dataset;
+        setText(detailText, t((design ? detail.threePlace : detail.planPlace) ?? ''));
+        identityName.title = design ? t('Locate selected object') : (nameText.textContent ?? '');
         identityName.disabled =
           !design || $('three-selected').hasAttribute('disabled') || !hasSelection();
 
-        const inline =
-          !!active && !active.locked && active.node.matches('.field') && !!active.range;
-        panel.toggleAttribute('data-deck-inline', inline && mode !== 'full');
         if (panel.dataset.deckProperty !== key) panel.dataset.deckProperty = key;
-        syncTabs();
+        syncChips();
       }
-      if (!active && mode !== 'full') mode = 'pill';
+      if (!active && mode !== 'full') mode = usesDeck() ? 'full' : 'pill';
       panel.dataset.quickMode = mode;
+      panel.toggleAttribute('data-deck', usesDeck());
       panel.dataset.quickSelection = String(hasSelection());
       editor.sync(mode === 'full', context, active?.node);
-      header.hidden = mode === 'full';
+      header.hidden = usesDeck() || mode === 'full';
       picker.hidden = mode !== 'picker';
       quickDone.setAttribute('aria-label', t('Done'));
       quickDone.title = t('Done');
-      setText(miniExpand.querySelector('span')!, t('All properties'));
-      miniExpand.setAttribute('aria-label', t('All properties'));
-      expand.title = t('All properties');
+      const expandLabel = t(usesDeck() && mode === 'full' ? 'Show one property' : 'All properties');
+      expand.title = expandLabel;
+      expand.setAttribute('aria-expanded', String(mode === 'full'));
       close.title = t('Close properties');
-      expand.setAttribute('aria-label', t('All properties'));
+      expand.setAttribute('aria-label', expandLabel);
       close.setAttribute('aria-label', t('Close properties'));
       choose.setAttribute(
         'aria-label',
@@ -787,11 +776,8 @@ export function installPropertyPills({
       value.classList.toggle('quick-scrubbable', !!active?.range && !active.locked);
       swatch.hidden = !active?.color;
       swatch.style.backgroundColor = active?.color || '';
-      if (
-        (mode === 'edit' ||
-          (usesDeck() && mode !== 'full' && panel.hasAttribute('data-deck-inline'))) &&
-        active
-      ) {
+      if (active && (mode === 'edit' || (usesDeck() && mode !== 'full'))) {
+        if (body.querySelector('[data-quick-active]') !== active.node) clearMarks();
         if (!active.node.hasAttribute('data-quick-active')) mark(active);
       } else if (marked.length) clearMarks();
       if (mode === 'picker') fillPicker();
@@ -800,6 +786,10 @@ export function installPropertyPills({
         mode === 'full' ? t('Back to quick properties') : originalCloseLabel,
       );
       place();
+      if (entering) {
+        entering = false;
+        if (usesDeck()) grow(elementBox(), true);
+      }
     }
     function schedule() {
       if (scheduled) return;
@@ -811,7 +801,6 @@ export function installPropertyPills({
       });
     }
     choose.onclick = () => {
-      panel.removeAttribute('data-direct-mode');
       if (noChoose) {
         noChoose = false;
         return;
@@ -820,7 +809,6 @@ export function installPropertyPills({
       else setMode(mode === 'picker' ? 'pill' : 'picker', true);
     };
     value.onclick = () => {
-      panel.removeAttribute('data-direct-mode');
       if (noValue) {
         noValue = false;
         return;
@@ -835,32 +823,22 @@ export function installPropertyPills({
         } else setMode(mode === 'edit' ? 'pill' : 'edit');
       }
     };
-    expand.onclick = () => {
-      panel.removeAttribute('data-direct-mode');
-      setMode('full', true);
-    };
+    expand.onclick = () => setMode(usesDeck() && mode === 'full' ? 'pill' : 'full', true);
+    const deselect = () =>
+      id === 'inspector' ? $('clear-selection').click() : $('studio-select').click();
     close.onclick = () => {
-      if (usesDeck() && hasSelection()) {
-        sliders.finish();
-        panel.setAttribute('data-mini-dismissed', '');
-        panel.setAttribute('data-direct-mode', '');
-        setMode('pill');
-      } else fullClose.click();
-      if (!usesDeck()) focus($('mobile-menu'));
-    };
-    quickDone.onclick = () => {
       sliders.finish();
-      close.click();
+      if (usesDeck() && hasSelection()) deselect();
+      else {
+        fullClose.click();
+        if (!usesDeck()) focus($('mobile-menu'));
+      }
     };
+    quickDone.onclick = () => close.click();
     fullDone.onclick = () => {
       sliders.finish();
-      if (isOpen() && mode === 'full') {
-        if (usesDeck() && hasSelection()) {
-          panel.setAttribute('data-mini-dismissed', '');
-          panel.setAttribute('data-direct-mode', '');
-          setMode('pill');
-        } else setMode('pill', true);
-      } else fullClose.click();
+      if (isOpen() && mode === 'full') setMode('pill', true);
+      else fullClose.click();
     };
     fullClose.addEventListener(
       'click',
@@ -868,18 +846,7 @@ export function installPropertyPills({
         if (isOpen() && mode === 'full' && e.isTrusted) {
           e.preventDefault();
           e.stopImmediatePropagation();
-          if (usesDeck() && hasSelection()) {
-            panel.setAttribute('data-mini-dismissed', '');
-            panel.setAttribute('data-direct-mode', '');
-            setMode('pill');
-            requestAnimationFrame(() =>
-              document
-                .querySelector<HTMLElement>(
-                  '.radial-trigger[data-radial-mode=' + (design ? 'three' : 'plan') + ']',
-                )
-                ?.focus({ preventScroll: true }),
-            );
-          } else setMode('pill', true);
+          setMode('pill', true);
         }
       },
       true,
@@ -1057,13 +1024,10 @@ export function installPropertyPills({
       isOpen,
       full: () => isOpen() && mode === 'full',
       selection: hasSelection,
+      context: currentContext,
       escape: () => {
         if (!isOpen()) return false;
-        if (usesDeck() && hasSelection() && !panel.hasAttribute('data-direct-mode')) {
-          sliders.finish();
-          panel.setAttribute('data-direct-mode', '');
-          setMode('pill');
-        } else if (mode !== 'pill') setMode('pill', true);
+        if (mode !== 'pill' && (!usesDeck() || items.length)) setMode('pill', true);
         else if (hasSelection()) {
           if (id === 'inspector') $('clear-selection').click();
           else $('studio-select').click();
@@ -1071,26 +1035,30 @@ export function installPropertyPills({
         return true;
       },
       pickerOutside: (target: Node) => {
-        if (
-          isOpen() &&
-          (mode === 'picker' || (!usesDeck() && mode === 'edit')) &&
-          !panel.contains(target)
-        )
+        if (isOpen() && (mode === 'picker' || mode === 'edit') && !panel.contains(target))
           setMode('pill');
       },
     };
   }
+  const framed = { plan: '', three: '' };
   function updateInert() {
     const planAdaptive = controllers[0].isOpen() && controllers[0].selection();
     const full = controllers[0].full() && !planAdaptive;
     app.classList.toggle('plan-adaptive', planAdaptive);
     app.classList.toggle('plan-focused', planAdaptive && controllers[0].full());
-    const adaptive = controllers[1].isOpen();
-    const focused = controllers[1].full();
+    const adaptive = controllers[1].isOpen(),
+      focused = controllers[1].full();
     app.classList.toggle('three-adaptive', adaptive);
-    if (app.classList.contains('three-focused') !== focused) {
-      app.classList.toggle('three-focused', focused);
-      document.dispatchEvent(new CustomEvent('planner:focus-studio', { detail: focused }));
+    app.classList.toggle('three-focused', focused);
+    // Bring what was selected into the area the panel leaves free.
+    for (const [i, view] of (['plan', 'three'] as const).entries()) {
+      const c = controllers[i],
+        framing = c.isOpen() && c.selection() ? c.context() + (c.full() ? ':full' : '') : '';
+      if (framing === framed[view]) continue;
+      framed[view] = framing;
+      document.dispatchEvent(
+        new CustomEvent('planner:frame-selection', { detail: { view, framed: !!framing } }),
+      );
     }
     workspace.inert = full;
     bar.inert = full;
@@ -1133,6 +1101,14 @@ export function installPropertyPills({
     attributeFilter: ['data-selection-bounds'],
   });
   document.addEventListener('pointerup', placeFrame, true);
+  document.addEventListener(
+    'pointerup',
+    (e) => {
+      if (e.target instanceof Node && workspace.contains(e.target))
+        touched = new DOMRect(e.clientX - 50, e.clientY - 26, 100, 52);
+    },
+    true,
+  );
   compact.addEventListener('change', placeFrame);
   document.addEventListener(
     'pointerdown',

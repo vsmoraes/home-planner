@@ -28,6 +28,8 @@ test('rotation snaps near common 15-degree angles, bypass keeps one degree preci
  const point={x:Math.cos(14*Math.PI/180),y:Math.sin(14*Math.PI/180)};
  assert.equal(rotateObject(o,{x:1,y:0},point,true).rotation,15);
  assert.equal(rotateObject(o,{x:1,y:0},point,false).rotation,14);
+ const near={x:Math.cos(86*Math.PI/180),y:Math.sin(86*Math.PI/180)};
+ assert.equal(rotateObject(o,{x:1,y:0},near,true).rotation,90);
 });
 test('vertical handles clamp elevation and preserve floor mounted rule',()=>{
  assert.deepEqual(verticalObject(obj,-500,{kind:'elevation'}),{elevation:0});

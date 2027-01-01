@@ -52,8 +52,13 @@ export function rotateObject(o: Furnishing, start: Point, point: Point, magnet =
   const before = Math.atan2(start.y - o.y, start.x - o.x),
     after = Math.atan2(point.y - o.y, point.x - o.x);
   let rotation = normalizedRotation(o.rotation + ((after - before) * 180) / Math.PI);
-  const near = Math.round(rotation / 15) * 15;
-  if (magnet && Math.abs(rotation - near) <= 3) rotation = normalizedRotation(near);
+  if (magnet) {
+    // Five-degree steps that settle on right angles.
+    const right = Math.round(rotation / 90) * 90;
+    rotation = normalizedRotation(
+      Math.abs(rotation - right) < 5 ? right : Math.round(rotation / 5) * 5,
+    );
+  }
   return { rotation };
 }
 export function verticalObject(

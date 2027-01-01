@@ -17,7 +17,7 @@ test('wall sliders respect thickness, opening head height and attached opening p
  l.openings.push(M.createOpening(w,'window',3000,1200));
  assert.equal(dimensionRange('length',4000,l,w).min,3600);
  assert.equal(dimensionRange('height',2700,l,w).min,2100);
- assert.equal(dimensionRange('thickness',200,l,w).max,4000);
+ assert.equal(dimensionRange('thickness',200,l,w).max,500);
 });
 test('slider snapping preserves exact boundaries and supports disabled snapping',()=>{
  const l=M.blank().levels[0];
@@ -73,7 +73,13 @@ test('shared field shows one exact number, unit and optional scrubber',()=>{
  assert.match(markup,/aria-label="Width \(m\)"/);
  assert.equal([...markup.matchAll(/type="range"/g)].length,1);
  assert.equal([...markup.matchAll(/data-dimension-step=/g)].length,2);
- assert.doesNotMatch(dimensionFieldMarkup({...options,key:'x'}),/type="range"|data-dimension-step=/);
+ // Positions can be scrubbed like every other number.
+ assert.match(dimensionFieldMarkup({...options,key:'x'}),/type="range"[^]*data-dimension-step=|data-dimension-step=[^]*type="range"/);
+ const between=value=>dimensionFieldMarkup({...options,key:'x',value,extent:{min:500,max:4000},notes:['Against left wall','Against right wall']});
+ assert.match(between(500),/Against left wall/);assert.match(between(4000),/Against right wall/);assert.doesNotMatch(between(1000),/Against/);
+ assert.match(between(1000),/min="500" max="4000"/);assert.match(between(1000),/<span>0\.50?<\/span>/);
+ const held=dimensionFieldMarkup({...options,lockedReason:'Locked in place. Unlock it to change it.'});
+ assert.doesNotMatch(held,/type="range"|data-dimension-step=/);assert.match(held,/ disabled /);assert.match(held,/Locked in place/);
 });
 
 test('pointer track and exact editing use canonical values without display drift',()=>{

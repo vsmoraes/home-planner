@@ -39,7 +39,8 @@ interface DesignOptions {
   unit: () => Unit;
   mutate: (fn: () => unknown) => boolean;
   viewer: () => DesignViewer | null;
-  toast: (message: string) => void;
+  /** Offers a one-tap Undo when the message reports a destructive change. */
+  toast: (message: string, undo?: boolean) => void;
   projectProperties: () => string;
   updateProjectField: (key: string, raw: string, canonical?: number) => boolean | void;
   updateProjectToggle: (key: string) => void;
@@ -80,7 +81,7 @@ import { sheetAction } from './ui/window-chrome.mjs';
 import { bindSheetGrip, sheetLevel, isCompactLayout } from './ui/mobile-layout.mjs';
 import * as F from './domain/furniture.mjs';
 import { furnitureThumbnail } from './rendering/furniture-view.mjs';
-import { dimensionFieldMarkup, patchProperties } from './ui/dimensions.mjs';
+import { dimensionFieldMarkup, patchProperties, previewDimension } from './ui/dimensions.mjs';
 import { previewData } from './ui/inspector-editor.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
@@ -161,6 +162,7 @@ export function createDesign({
     value: unknown,
     type = 'number',
     canonical: number | null = null,
+    bounds: { extent?: { min: number; max: number }; notes?: [string, string] } = {},
   ) => {
     const angle = canonical === null;
     return dimensionFieldMarkup({
@@ -178,6 +180,10 @@ export function createDesign({
       suffix: angle ? '°' : M.unitName(unit()),
       type,
       inputStep: 'any',
+      ...bounds,
+      lockedReason: items().some((o) => o.locked)
+        ? 'Locked in place. Unlock it to change it.'
+        : undefined,
     });
   };
   const sel = (id: string, label: string, value: unknown, options: string[][]) =>
@@ -205,6 +211,27 @@ export function createDesign({
     '<button id="' + id + '" class="button full ' + cls + '">' + label + '</button>';
   const dim = (id: string, label: string, v: number) =>
     field(id, label, M.editableDistance(v, unit()), 'number', v);
+  /** Position sliders travel between the walls on either side of an object. */
+  const placement = (o: Furniture, axis: 'x' | 'y') => {
+    const label = axis === 'x' ? 'Centre X' : 'Centre Y',
+      extent = F.roomSpan(rooms(), o, axis);
+    return field(
+      'furniture-' + axis,
+      label,
+      M.editableDistance(o[axis], unit()),
+      'number',
+      o[axis],
+      extent
+        ? {
+            extent,
+            notes:
+              axis === 'x'
+                ? ['Against left wall', 'Against right wall']
+                : ['Against top wall', 'Against bottom wall'],
+          }
+        : {},
+    );
+  };
   const number = (raw: string) => {
     if (!raw.trim() || !Number.isFinite(Number(raw)))
       throw Error('Enter valid numbers for all dimensions.');
@@ -293,15 +320,16 @@ export function createDesign({
     cancelDismiss(catalogPanel);
     if (!panel.classList.contains('open')) {
       expand(false);
-      if (isCompactLayout() && selection?.kind === 'furniture')
-        panel.dataset.quickIntent =
-          transformMode === 'rotate'
-            ? 'furniture-rotation'
-            : transformMode === 'resize'
-              ? 'furniture-width'
-              : transformMode === 'elevation'
-                ? 'furniture-elevation'
-                : 'furniture-x';
+      if (isCompactLayout() && selection?.kind === 'furniture') {
+        // Otherwise the panel returns to the property used last.
+        const intent = {
+          move: '',
+          rotate: 'furniture-rotation',
+          resize: 'furniture-width',
+          elevation: 'furniture-elevation',
+        }[transformMode];
+        if (intent) panel.dataset.quickIntent = intent;
+      }
     }
     panel.classList.add('open');
     view.classList.add('design-open');
@@ -443,13 +471,7 @@ export function createDesign({
       list = kind === 'furniture' ? ids() : [id];
     clearSelection();
     mutate(() => list.forEach((i) => M.removeElement(level(), i)));
-    toast(
-      'Deleted ' +
-        list.length +
-        ' ' +
-        (list.length === 1 ? 'object' : 'objects') +
-        ' · Undo to restore',
-    );
+    toast('Deleted ' + list.length + ' ' + (list.length === 1 ? 'object' : 'objects'), true);
   }
   function editElevation(id: string, sill: number, snap = 0) {
     const l = level(),
@@ -666,6 +688,21 @@ export function createDesign({
       toast('Added ' + o.name + (hits.length ? ' · Possible overlap: ' + hits.join(', ') : ''));
     } else pendingReveal = null;
   }
+  /** Values follow a handle while it is dragged; releasing commits them. */
+  function previewFurniture(id: string, next: Furniture | null) {
+    if (selection?.id !== id) return;
+    const o = next ?? level().furniture.find((f) => f.id === id);
+    if (!o) return;
+    for (const key of ['x', 'y', 'width', 'depth', 'height', 'rotation', 'elevation'] as const)
+      previewDimension(props, 'furniture-' + key, o[key], unit());
+  }
+  function showProperty(key: string) {
+    if (isCompactLayout())
+      panel.dispatchEvent(new CustomEvent('planner:show-property', { detail: key }));
+  }
+  function unlockSelection() {
+    if (items().some((o) => o.locked)) lockSelection();
+  }
   function transformFurniture(id: string, patch: Partial<Furniture>) {
     if (selection?.kind !== 'furniture' || !ids().includes(id)) return;
     const o = level().furniture.find((f) => f.id === id),
@@ -798,8 +835,8 @@ export function createDesign({
       section(
         'Position',
         '<div class="field-row">' +
-          dim('furniture-x', 'Centre X', o.x) +
-          dim('furniture-y', 'Centre Y', o.y) +
+          placement(o, 'x') +
+          placement(o, 'y') +
           '</div>' +
           field('furniture-rotation', 'Rotation (°)', o.rotation) +
           (F.canElevate(o) ? dim('furniture-elevation', 'Elevation', o.elevation) : ''),
@@ -818,11 +855,13 @@ export function createDesign({
         warning.join(', ') +
         '. Check spacing.</p>') +
       '</div>' +
-      '<div data-studio-section="material">' +
-      section('Material', swatches) +
-      '</div>' +
-      '<div data-studio-section="style">' +
-      section('Color', colors('furniture-color', o.color)) +
+      (o.locked
+        ? '<div data-studio-section="style">'
+        : '<div data-studio-section="material">' +
+          section('Material', swatches) +
+          '</div>' +
+          '<div data-studio-section="style">' +
+          section('Color', colors('furniture-color', o.color))) +
       '<div class="property-section furniture-summary"><img alt="" src="' +
       furnitureThumbnail(p) +
       '"><div><strong>' +
@@ -908,6 +947,14 @@ export function createDesign({
     $('#studio-selection-name').dataset.three = selection
       ? currentName || selection.kind[0].toUpperCase() + selection.kind.slice(1)
       : '';
+    $('#studio-selection-name').dataset.threePlace = currentFurniture
+      ? multiple
+        ? ''
+        : (rooms().find((r) => roomContains(r, { ...currentFurniture, width: 2, depth: 2 }))
+            ?.name ?? 'Selected element')
+      : selection
+        ? 'Selected element'
+        : '';
     $('#studio-selection-detail').dataset.three = currentFurniture
       ? M.formatDistance(currentFurniture.width, unit()) +
         ' × ' +
@@ -986,9 +1033,7 @@ export function createDesign({
                 'Move the selection together or use Precision for alignment, rotation and grouping.',
               ),
             )
-          : f.locked
-            ? section('Locked object', desc('Unlock from Precision to edit this object.'))
-            : furnitureProperties(f);
+          : furnitureProperties(f);
     } else if (r) {
       title = r.name + ' floor';
       const f = I.floorFinish(l, r.id);
@@ -1602,6 +1647,9 @@ export function createDesign({
     showProperties,
     moveFurniture,
     transformFurniture,
+    previewFurniture,
+    showProperty,
+    unlockSelection,
     keyboard,
     updateProperty,
   };

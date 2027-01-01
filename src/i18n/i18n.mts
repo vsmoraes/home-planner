@@ -22,6 +22,21 @@ export function setLocale(value: unknown) {
   return locale;
 }
 const extra: Record<string, [string, string]> = {
+  'Show the whole home': ['Ver toda la vivienda', 'Ver a casa inteira'],
+  'Show one property': ['Ver una propiedad', 'Ver uma propriedade'],
+  'Against left wall': ['Junto a la pared izquierda', 'Encostado à parede esquerda'],
+  'Against right wall': ['Junto a la pared derecha', 'Encostado à parede direita'],
+  'Against top wall': ['Junto a la pared superior', 'Encostado à parede superior'],
+  'Against bottom wall': ['Junto a la pared inferior', 'Encostado à parede inferior'],
+  'Held by the walls it joins. Move one of them to change it.': [
+    'La fijan las paredes que une. Mueve una de ellas para cambiarla.',
+    'Fixada pelas paredes que une. Mova uma delas para alterá-la.',
+  ],
+  'Locked in place. Unlock it to change it.': [
+    'Bloqueado en su sitio. Desbloquéalo para cambiarlo.',
+    'Bloqueado no lugar. Desbloqueie para alterar.',
+  ],
+  'Unlock object': ['Desbloquear objeto', 'Desbloquear objeto'],
   'View navigation': ['Navegación de la vista', 'Navegação da vista'],
   'Property sections': ['Secciones de propiedades', 'Seções de propriedades'],
   'Property preview': ['Vista previa de propiedades', 'Prévia de propriedades'],
@@ -152,12 +167,11 @@ function translate(key: string, lang: Exclude<Locale, 'en'>): string {
   if ((m = key.match(/^Added (.+) · (Possible overlap: .+)$/)))
     return f('Añadido: ', 'Adicionado: ') + t(m[1], lang) + ' · ' + t(m[2], lang);
   if ((m = key.match(/^Added (.+)$/))) return f('Añadido: ', 'Adicionado: ') + t(m[1], lang);
-  if ((m = key.match(/^Deleted (.+?)(?: and (\d+) attached openings?)? · Undo to restore$/)))
+  if ((m = key.match(/^Deleted (.+?)(?: and (\d+) attached openings?)?$/)))
     return (
       f('Eliminado: ', 'Excluído: ') +
       noun(m[1], lang) +
-      (m[2] ? f(' y ', ' e ') + m[2] + f(' huecos asociados', ' aberturas vinculadas') : '') +
-      f(' · Deshacer para restaurar', ' · Desfazer para restaurar')
+      (m[2] ? f(' y ', ' e ') + m[2] + f(' huecos asociados', ' aberturas vinculadas') : '')
     );
   if ((m = key.match(/^Missing (.+)$/))) return f('Falta: ', 'Ausente: ') + noun(m[1], lang);
   const canonical = lowerKeys.get(key.toLowerCase());

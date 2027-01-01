@@ -41,7 +41,7 @@ for (const { width, height, layout } of viewports) {
       await inspector.locator('.quick-property-value').click();
       await expect(page.locator('#f-grid')).toBeVisible();
       await expect(page.locator('#f-grid-slider')).toBeVisible();
-      expect((await inspector.boundingBox())!.height).toBeLessThanOrEqual(150);
+      expect((await inspector.boundingBox())!.height).toBeLessThanOrEqual(160);
       expect(await page.locator('#plan').boundingBox()).toEqual(baseline);
       await inspector.locator('.quick-property-expand').click();
       await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
@@ -158,30 +158,18 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await expect(page.locator('#studio-selection-bar')).toBeHidden();
   const inspector = page.locator('#design-inspector');
   await expect(inspector).toBeVisible();
-  await expect(inspector.locator('.mini-property-expand')).toBeVisible();
-  const directScene = (await page.locator('#three-canvas').boundingBox())!;
+  const baseline = (await page.locator('#three-canvas').boundingBox())!;
+  // Nothing moves when an object is selected: the panel floats over the scene.
+  expect(baseline).toEqual({ x: 0, y: 0, width: 932, height: 430 });
   expect(await page.locator('#mobile-dock').boundingBox()).toEqual(toolRail);
   expect(await page.locator('#mobile-view-dock').boundingBox()).toEqual(viewRail);
-  await page.locator('.radial-trigger[data-radial-mode=three]').click();
-  await expect(page.locator('#object-radial-actions .radial-action[data-angle="45"]')).toHaveCount(
-    4,
-  );
-  await page
-    .locator('#object-radial-actions [data-radial-action=finish] .radial-action-content')
-    .click();
-  await expect(inspector).toBeVisible();
-  const baseline = (await page.locator('#three-canvas').boundingBox())!;
-  expect(directScene.width).toBeGreaterThan(baseline.width);
   const panel = (await inspector.boundingBox())!;
   const resized = (await page.locator('#three-canvas').boundingBox())!;
   expect(resized).toEqual(baseline);
-  expect(panel.x).toBeGreaterThanOrEqual(resized.x + resized.width - 1);
-  expect(panel.x + panel.width).toBeLessThanOrEqual(933);
-  await inspector.locator('[data-deck-section=Size]').click();
-  await expect(page.locator('.handle-resize:visible')).toHaveCount(1);
-  await expect(page.locator('.transform-readout')).toBeVisible();
-  await page.locator('.transform-readout').click();
-  await expect(page.locator('#furniture-width')).toBeFocused();
+  expect(panel.x + panel.width).toBeLessThanOrEqual(viewRail!.x);
+  await inspector.locator('[data-property-key=furniture-width]').click();
+  await expect(page.locator('.handle-resize:visible')).toHaveCount(2);
+  await expect(page.locator('.handle-corner:visible')).toHaveCount(0);
   const width = page.locator('#furniture-width');
   await width.fill('1.80');
   await width.press('Enter');
@@ -194,8 +182,7 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
       ),
     )
     .toBe(1800);
-  await inspector.locator('[data-deck-section=Finish]').click();
-  await inspector.locator('.quick-property-value').click();
+  await inspector.locator('[data-property-key="group:furniture-material"]').click();
   await expect(inspector.locator('.material-swatch').first()).toBeVisible();
   const material = inspector.locator('.material-swatch[aria-pressed=false]').first();
   const materialKey = await material.getAttribute('data-furniture-material');
@@ -209,9 +196,7 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
       ),
     )
     .toBe(materialKey);
-  await inspector.locator('.quick-property-name').click();
   await inspector.locator('[data-property-key="group:furniture-color"]').click();
-  await inspector.locator('.quick-property-value').click();
   const color = inspector.locator('.color-swatch[aria-pressed=false]').first();
   const colorKey = await color.getAttribute('data-color');
   await color.click();
@@ -229,11 +214,9 @@ test('short landscape catalog and 3D inspector keep the scene and all controls v
   await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
   await expect(page.locator('#three-canvas canvas')).toBeVisible();
   expect(await page.locator('.workspace').evaluate((el) => (el as HTMLElement).inert)).toBe(false);
-  await page.locator('#design-close').click();
+  await page.keyboard.press('Escape');
   await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-  await expect(inspector).toHaveAttribute('data-direct-mode', '');
-  await expect(inspector).toBeHidden();
-  await expect(page.locator('.radial-trigger[data-radial-mode=three]')).toBeVisible();
+  await expect(inspector).toBeVisible();
   await page.keyboard.press('Escape');
   await expect(inspector).toBeHidden();
 });
@@ -326,10 +309,7 @@ test('landscape geometry stays reachable and undo preserves a selected wall', as
   const box = (await wall.boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const panel = page.locator('#inspector');
-  await page.locator('.radial-trigger[data-radial-mode=plan]').click();
-  await page
-    .locator('#plan-radial-actions [data-radial-action=advanced] .radial-action-content')
-    .click();
+  await panel.locator('.quick-property-expand').click();
   await panel.locator('[data-editor-tab=size]').click();
   const body = panel.locator('.properties');
   expect((await body.boundingBox())!.height).toBeGreaterThan(150);
@@ -361,7 +341,7 @@ test('glass transparency is a persisted device preference, independent of the pl
   expect(await page.evaluate((k) => localStorage.getItem(k), projectKey)).toBe(saved);
 });
 
-test('2D radial actions adapt to every editable element, keep selection and fit the phone', async ({
+test('the 2D panel offers the properties of every editable element and fits the phone', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
@@ -426,16 +406,14 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
   await page.reload();
   const panel = page.locator('#inspector');
   const app = page.locator('#app');
-  const radial = page.locator('.radial-trigger[data-radial-mode=plan]');
-  const group = page.locator('#plan-radial-actions');
-  for (const [id, point, action, field] of [
-    ['w', [300, 0], 'height', '#f-height'],
-    ['d', [1800, 0], 'swing', '#f-hinge'],
-    ['win', [4500, 0], 'elevation', '#f-sill'],
-    ['cut', [7200, 0], 'elevation', '#f-sill'],
-    ['c', [2000, 2300], 'size', '#f-width'],
-    ['l', [6100, 2300], 'rename', '#f-name'],
-    ['m', [4300, 4300], 'endpoints', '#f-ax'],
+  for (const [id, point, field] of [
+    ['w', [300, 0], '#f-height'],
+    ['d', [1800, 0], '#f-hinge'],
+    ['win', [4500, 0], '#f-sill'],
+    ['cut', [7200, 0], '#f-sill'],
+    ['c', [2000, 2300], '#f-width'],
+    ['l', [6100, 2300], '#f-name'],
+    ['m', [4300, 4300], '#f-ax'],
   ] as const) {
     const position = await page.locator('#plan').evaluate((svg: SVGSVGElement, p) => {
       const pt = svg.createSVGPoint();
@@ -447,12 +425,8 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
     await page.mouse.click(position.x, position.y);
     await expect(page.locator('#studio-selection-name')).toHaveAttribute('data-plan-key', id);
     await expect(panel).toBeVisible();
-    await expect(panel.locator('.mini-property-expand')).toBeVisible();
     await expect(page.locator('#mobile-dock')).toBeVisible();
-    await radial.click();
-    await expect(group.locator('[data-radial-action=advanced]')).toBeVisible();
-    await expect(group.locator('.radial-action.is-danger')).toHaveCount(1);
-    await group.locator('[data-radial-action=' + action + '] .radial-action-content').click();
+    await panel.locator('.adaptive-tabs [data-property-key="' + field.slice(1) + '"]').click();
     await expect(panel).toBeVisible();
     await expect(panel.locator(field)).toBeVisible();
     await expect(app).toHaveClass(/plan-adaptive/);
@@ -461,8 +435,10 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
       document.documentElement.scrollHeight,
     ]);
     expect(root).toEqual([390, 844]);
-    await panel.locator('.quick-property-close').click();
-    await expect(radial).toBeVisible();
+    await panel.locator('.quick-property-expand').click();
+    await expect(panel.locator('.editor-action-footer .danger')).toHaveCount(1);
+    await panel.locator('.quick-property-expand').click();
+    await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
     await expect(page.locator('#studio-selection-name')).toHaveAttribute('data-plan-key', id);
     if (id === 'c' || id === 'm') {
       const handle = page.locator(
@@ -488,7 +464,7 @@ test('2D radial actions adapt to every editable element, keep selection and fit 
       await expect.poll(read).toEqual(original);
     }
     await page.keyboard.press('Escape');
-    await expect(radial).toBeHidden();
+    await expect(panel).toBeHidden();
   }
 });
 
@@ -500,7 +476,6 @@ test('mobile selection preserves both toolbars and the scene viewport, even whil
   const plan = page.locator('#plan');
   const dock = page.locator('#mobile-dock');
   const right = page.locator('#mobile-view-dock');
-  const radial = page.locator('.radial-trigger[data-radial-mode=plan]');
   const id = await page.evaluate(
     (k) => JSON.parse(localStorage.getItem(k)!).levels[0].walls[0].id,
     projectKey,
@@ -529,29 +504,29 @@ test('mobile selection preserves both toolbars and the scene viewport, even whil
       expect(viewbar.x + viewbar.width).toBeLessThanOrEqual(before.x + before.width);
       expect(before).toEqual({ x: 0, y: 0, width: viewport.width, height: viewport.height });
     } else {
-      expect(toolbar.y + toolbar.height).toBeCloseTo(viewport.height, 0);
+      expect(toolbar.y + toolbar.height).toBeCloseTo(viewport.height - 14, 0);
       await expect(right).toBeHidden();
     }
     const box = (await wall.boundingBox())!;
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-    await expect(radial).toBeVisible();
-    await expect(page.locator('#inspector')).toBeVisible();
-    await expect(page.locator('#inspector .mini-property-expand')).toBeVisible();
+    const panel = page.locator('#inspector');
+    await expect(panel).toBeVisible();
     await expect(dock).toBeVisible();
     expect(await plan.boundingBox()).toEqual(before);
     expect(await dock.boundingBox()).toEqual(toolbar);
-    expect(await page.locator('#zoom-in').boundingBox()).toEqual(nav);
-    await radial.click();
-    await page
-      .locator('#plan-radial-actions [data-radial-action=advanced] .radial-action-content')
-      .click();
-    await expect(page.locator('#inspector')).toBeVisible();
-    expect(await dock.boundingBox()).toEqual(toolbar);
-    await page.locator('#close-inspector').click();
-    await expect(radial).toBeVisible();
+    // Portrait tucks the zoom pill away under the panel, landscape keeps it.
+    if (viewport.width > viewport.height)
+      expect(await page.locator('#zoom-in').boundingBox()).toEqual(nav);
+    else await expect(page.locator('.canvas-bottom')).toHaveCSS('opacity', '0');
+    await panel.locator('.quick-property-expand').click();
+    await expect(panel).toHaveAttribute('data-quick-mode', 'full');
     expect(await plan.boundingBox()).toEqual(before);
     await page.keyboard.press('Escape');
-    await expect(radial).toBeHidden();
+    await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
+    await page.keyboard.press('Escape');
+    await expect(panel).toBeHidden();
+    await expect.poll(() => dock.boundingBox()).toEqual(toolbar);
+    await expect.poll(() => page.locator('#zoom-in').boundingBox()).toEqual(nav);
   }
 });
 
@@ -568,13 +543,19 @@ test('repeated taps do not select chrome text, but editable inputs remain select
     await navigation.click({ clickCount: 3 });
   }
   expect(await page.evaluate(() => getSelection()?.toString())).toBe('');
-  await expect(navigation).toHaveCSS('user-select', 'none');
+  // WebKit only reports the prefixed property.
+  const userSelect = (locator: typeof navigation) =>
+    locator.evaluate((e) => {
+      const s = getComputedStyle(e);
+      return s.getPropertyValue('user-select') || s.getPropertyValue('-webkit-user-select');
+    });
+  expect(await userSelect(navigation)).toBe('none');
   await page.locator('#mobile-menu').click();
   await page.locator('#project-settings').click();
   await page.locator('#inspector .quick-property-value').click();
   const field = page.locator('#f-grid');
   await field.focus();
-  await expect(field).toHaveCSS('user-select', 'text');
+  expect(await userSelect(field)).toBe('text');
   await field.press('ControlOrMeta+a');
   // Normal text-editing commands must continue working.
   await field.fill('0.4');

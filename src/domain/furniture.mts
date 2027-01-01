@@ -823,3 +823,34 @@ export const ROLE_COLORS: Record<string, string> = {
   glass: '#a6cbd3',
   green: '#58815b',
 };
+
+/** How far an object's centre can travel along an axis before its footprint
+ * reaches the walls it faces. Null outside a room or when it does not fit. */
+export function roomSpan(
+  rooms: readonly { points: readonly Point[] }[],
+  o: Pick<Furniture, 'x' | 'y' | 'width' | 'depth' | 'rotation'>,
+  axis: 'x' | 'y',
+): { min: number; max: number } | null {
+  const other = axis === 'x' ? 'y' : 'x',
+    r = (o.rotation * Math.PI) / 180,
+    c = Math.abs(Math.cos(r)),
+    s = Math.abs(Math.sin(r)),
+    half = (axis === 'x' ? o.width * c + o.depth * s : o.width * s + o.depth * c) / 2;
+  for (const { points } of rooms) {
+    const crossings = points
+      .flatMap((a, i) => {
+        const b = points[(i + 1) % points.length];
+        return a[other] > o[other] === b[other] > o[other]
+          ? []
+          : [a[axis] + ((o[other] - a[other]) * (b[axis] - a[axis])) / (b[other] - a[other])];
+      })
+      .sort((a, b) => a - b);
+    for (let i = 0; i + 1 < crossings.length; i += 2)
+      if (o[axis] >= crossings[i] && o[axis] <= crossings[i + 1]) {
+        const min = crossings[i] + half,
+          max = crossings[i + 1] - half;
+        return max > min ? { min, max } : null;
+      }
+  }
+  return null;
+}

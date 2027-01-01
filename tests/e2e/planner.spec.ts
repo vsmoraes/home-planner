@@ -128,7 +128,7 @@ test('Precision Studio workspace and drawing keep a compact frame', async ({ pag
   } else {
     const dock = (await page.locator('#mobile-dock').boundingBox())!;
     expect(dock.height).toBeLessThanOrEqual(76);
-    expect(dock.y + dock.height).toBeCloseTo(viewport.height, 0);
+    expect(dock.y + dock.height).toBeCloseTo(viewport.height - 14, 0);
   }
   await testInfo.attach('precision-studio-2d', {
     body: await page.screenshot(),
@@ -152,8 +152,8 @@ test('drawing controls use separate layout slots and the project menu is exclusi
     panel = (await menu.boundingBox())!;
   const mobile = page.viewportSize()!.width <= 900;
   if (mobile) {
-    expect(after.height).toBeLessThan(before.height);
-    expect(after.y + after.height).toBeLessThanOrEqual(panel.y + 1);
+    // Menus float over the plan, which keeps its size and position.
+    expect(after).toEqual(before);
     const dock = (await page.locator('#mobile-dock').boundingBox())!;
     expect(panel.y + panel.height).toBeLessThanOrEqual(dock.y + 1);
     await page.locator('#mobile-menu').click();
@@ -221,22 +221,13 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
   const mobile = page.viewportSize()!.width <= 900;
   const inspector = page.locator('#inspector');
-  const radial = page.locator('.radial-trigger[data-radial-mode=plan]');
-  const advanced = page.locator(
-    '#plan-radial-actions [data-radial-action=advanced] .radial-action-content',
-  );
   if (mobile) {
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
     await expect(inspector).toBeVisible();
-    await expect(inspector.locator('.mini-property-expand')).toBeVisible();
-    await expect(radial).toBeVisible();
-    await radial.click();
-    await expect(page.locator('#plan-radial-actions .radial-action[data-angle="45"]')).toHaveCount(
-      4,
-    );
-    await expect(page.locator('#plan-radial-actions .radial-action.is-danger')).toHaveCount(1);
-    await advanced.click();
+    await expect(page.locator('#inspector [data-property-key]:visible').first()).toBeVisible();
+    await expect(page.locator('.object-handle:visible')).toHaveCount(0);
+    await inspector.locator('.quick-property-expand').click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
     await expect(inspector).toBeVisible();
     await expect(plan).toBeVisible();
@@ -250,13 +241,11 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   await expect(page.locator('#f-ax')).toBeVisible();
   await expect(page.locator('#f-clearLength')).toBeHidden();
   if (mobile) {
-    await page.locator('#close-inspector').click();
+    await inspector.locator('.quick-property-expand').click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
-    await expect(inspector).toBeHidden();
-    await expect(radial).toBeVisible();
-    await radial.click();
-    await advanced.click();
     await expect(inspector).toBeVisible();
+    await inspector.locator('.quick-property-expand').click();
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
   }
   await inspector.locator('.editor-action-footer [data-command=quick-delete]').click();
   expect(
@@ -319,19 +308,20 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   if (mobile) {
     await expect(page.locator('#studio-selection-bar')).toBeHidden();
     await expect(inspector).toBeVisible();
-    await expect(inspector).toHaveAttribute('data-direct-mode', '');
+    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    for (const kind of ['rotate', 'height'])
+      await expect(page.locator('.object-handle.handle-' + kind)).toBeVisible();
+    await expect(page.locator('.object-handle.handle-resize:visible')).toHaveCount(2);
     await expect(page.locator('#app')).toHaveClass(/three-adaptive/);
     await expect(page.locator('#mobile-dock')).toBeVisible();
     const scene = await page.locator('#three-canvas').boundingBox();
     expect(scene).toEqual(idleScene);
     expect(await page.locator('#mobile-dock').boundingBox()).toEqual(idleDock);
-    await page.locator('.radial-trigger[data-radial-mode=three]').click();
-    await page
-      .locator('#object-radial-actions [data-radial-action=advanced] .radial-action-content')
-      .click();
+    await inspector.locator('.quick-property-expand').click();
     await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
     await expect(inspector).toBeVisible();
-    expect((await page.locator('#three-canvas').boundingBox())!.height).toBeLessThan(scene!.height);
+    // The panel floats: the scene keeps running behind it.
+    expect(await page.locator('#three-canvas').boundingBox()).toEqual(scene);
     await expect(page.locator('#three-canvas canvas')).toBeVisible();
   } else {
     if (!(await inspector.isVisible())) await page.locator('#studio-selection-edit').click();
@@ -341,7 +331,7 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   if (mobile) await expect(inspector.locator('.editor-preview')).toBeHidden();
   else await expect(inspector.locator('.editor-preview')).toBeVisible();
   await expect(page.locator('#furniture-width')).toBeVisible();
-  await expect(page.locator('#furniture-width-slider')).toBeHidden();
+  await expect(page.locator('#furniture-width-slider')).toBeVisible();
   await inspector.locator('[data-editor-tab=appearance]').click();
   await expect(inspector.locator('.material-swatch').first()).toBeVisible();
   await testInfo.attach('object-properties', {
