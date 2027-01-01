@@ -1,5 +1,6 @@
 import type * as Three from 'three';
 import type { Level, Point } from '../domain/domain-types';
+import { getProduct } from '../domain/furniture.mjs';
 type Origin = { x: number; z: number };
 type Bounds = Point & { width: number; height: number };
 // A single CPU-baked contact-shadow texture, not a render pass or shadow map.
@@ -33,7 +34,9 @@ export function contactShadowPlan(level: Level, origin: Origin, bounds: Bounds) 
       (f) =>
         f.elevation < 180 &&
         f.height > 80 &&
-        !['rug', 'curtain', 'art', 'pendant', 'ceiling-light'].includes(f.product),
+        f.product !== 'rug' &&
+        !['curtain', 'art'].includes(getProduct(f.product)?.shape ?? '') &&
+        getProduct(f.product)?.mount !== 'ceiling',
     ),
     walls: level.walls,
   };

@@ -7,12 +7,68 @@ interface MaterialProfile {
 }
 import { furnitureParts, ROLE_COLORS } from '../domain/furniture.mjs';
 
+/** The original cabinets and wardrobes predate the modular system. They keep
+ * their saved size, colour and module family, and are drawn with the same real
+ * boards, gaps and handles. `worktop` is the slab they always came with. */
+const door = (cols: number): CabinetLayout['columns'] => [{ rows: [{ front: 'door', cols }] }];
+const drawerDoor = (cols: number): CabinetLayout['columns'] => [
+  {
+    rows: [
+      { front: 'drawer', height: 150, cols },
+      { front: 'door', cols },
+    ],
+  },
+];
+const WARDROBE = { family: 'wardrobe', plinth: 70 } as const;
+const CLASSIC: Record<string, { layout: CabinetLayout; worktop?: number }> = {
+  'cabinet-base': { layout: { family: 'base', plinth: 100, columns: drawerDoor(1) }, worktop: 40 },
+  'cabinet-base-400': {
+    layout: { family: 'base', plinth: 100, columns: drawerDoor(1) },
+    worktop: 40,
+  },
+  'cabinet-base-800': {
+    layout: { family: 'base', plinth: 100, columns: drawerDoor(2) },
+    worktop: 40,
+  },
+  'cabinet-wall': { layout: { family: 'upper', columns: door(1) } },
+  'cabinet-wall-400': { layout: { family: 'upper', columns: door(1) } },
+  'cabinet-wall-800': { layout: { family: 'upper', columns: door(2) } },
+  wardrobe: { layout: { ...WARDROBE, columns: door(2) } },
+  'wardrobe-narrow': { layout: { ...WARDROBE, columns: door(1) } },
+  'wardrobe-wide': { layout: { ...WARDROBE, columns: door(4) } },
+};
+/** Products whose boards keep real thickness, so geometry depends on size. */
+export const isModular = (product: Product) =>
+  !!product.layout || Object.hasOwn(CLASSIC, product.id);
+
 // The same product-specific parts feed both the editor and offline previews.
 // Coordinates remain normalized inside the original millimetre envelope.
 export function visualParts(product: Product) {
   const shape = product.shape,
     id = product.id;
   if (product.layout) return cabinetParts(product as Product & { layout: CabinetLayout });
+  const classic = Object.hasOwn(CLASSIC, id) ? CLASSIC[id] : null;
+  if (classic) {
+    const top = Math.min(classic.worktop ?? 0, product.height / 4),
+      share = (product.height - top) / product.height;
+    const parts = cabinetParts({
+      ...product,
+      height: product.height - top,
+      layout: classic.layout,
+    }).map((a) => ({ ...a, y: a.y * share, h: a.h * share }));
+    if (top)
+      parts.push({
+        x: 0,
+        y: (1 + share) / 2,
+        z: 0,
+        w: 1,
+        h: 1 - share,
+        d: 1,
+        role: 'stone',
+        type: 'box',
+      });
+    return parts;
+  }
   let p = furnitureParts(shape);
   const add = (
     x: number,
@@ -50,21 +106,49 @@ export function visualParts(product: Product) {
   if (shape === 'bed' || shape === 'bunk') {
     // Keep the full-depth frame/headboard. Layer a covered mattress, duvet,
     // turned-back edge, pillows and upholstered seams on top of it.
-    p = p.filter((a) => a.role !== 'accent' && a.role !== 'white');
-    rounded(0, 0.419, 0.14, 0.95, 0.065, 0.7, 'linen');
-    rounded(0, 0.452, -0.155, 0.94, 0.045, 0.095, 'linenEdge');
-    for (const x of id === 'bed-single' || id === 'bunk-bed' ? [0] : [-0.235, 0.235]) {
-      const w = id === 'bed-single' || id === 'bunk-bed' ? 0.75 : 0.43;
-      rounded(x, 0.459, -0.31, w, 0.115, 0.245, 'pillow');
-      rounded(x, 0.505, -0.31, w * 0.85, 0.025, 0.17, 'pillow');
-    }
-    for (const x of [-0.44, 0.44]) rounded(x, 0.405, 0.16, 0.038, 0.045, 0.62, 'linenEdge');
-    rounded(0, 0.395, 0.45, 0.9, 0.09, 0.07, 'linenEdge');
-    // Folded throw, hem and fine tuft lines retain the canonical mattress footprint.
-    rounded(0, 0.455, 0.34, 0.92, 0.035, 0.23, 'linenEdge');
-    for (const x of [-0.4, -0.2, 0, 0.2, 0.4]) rounded(x, 0.477, 0.34, 0.018, 0.012, 0.2, 'linen');
+    const single = product.width < 1250,
+      bunk = shape === 'bunk';
+    if (!bunk) {
+      // Upholstered base on feet, a real mattress, a duvet that falls over its
+      // edge and filled pillows. Proportions follow millimetres, not ratios.
+      p = [];
+      const H = product.height,
+        D = product.depth,
+        board = 70 / D,
+        y = (mm: number) => mm / H;
+      for (const x of [-0.44, 0.44])
+        for (const z of [-0.4, 0.44]) add(x, y(40), z, 90 / product.width, y(80), 70 / D, 'leg');
+      add(0, y(190), board / 2, 1, y(220), 1 - board, 'body', 'panel');
+      add(0, 0.5 + y(20), -0.5 + board / 2, 1, 1 - y(40), board, 'body', 'panel');
+      add(0, y(375), board / 2 - 0.012, 0.93, y(190), 0.965 - board, 'mattress', 'roundbox');
+      const rows = single ? [0] : [-0.235, 0.235],
+        pw = single ? 0.74 : 0.44,
+        pd = 480 / D;
+      for (const x of rows) {
+        add(x, y(530), -0.5 + board + pd * 0.52, pw, y(170), pd, 'pillow', 'pillow');
+        add(x, y(600), -0.5 + board + pd * 0.4, pw * 0.94, y(150), pd * 0.82, 'linen', 'pillow');
+      }
+      const start = -0.5 + board + pd * 1.05,
+        long = 0.5 - start;
+      add(0, y(410), start + long / 2 - 0.004, 0.985, y(260), long - 0.008, 'linen', 'duvet');
+      add(0, y(520), start + 110 / D, 0.95, y(46), 210 / D, 'pillow', 'roundbox');
+      add(0, y(452), 0.5 - 300 / D, 1, y(280), 600 / D, 'throw', 'duvet');
+    } else {
+      p = p.filter((a) => a.role !== 'accent' && a.role !== 'white');
+      rounded(0, 0.419, 0.14, 0.95, 0.065, 0.7, 'linen');
+      rounded(0, 0.452, -0.155, 0.94, 0.045, 0.095, 'linenEdge');
+      for (const x of id === 'bed-single' || id === 'bunk-bed' ? [0] : [-0.235, 0.235]) {
+        const w = id === 'bed-single' || id === 'bunk-bed' ? 0.75 : 0.43;
+        rounded(x, 0.459, -0.31, w, 0.115, 0.245, 'pillow');
+        rounded(x, 0.505, -0.31, w * 0.85, 0.025, 0.17, 'pillow');
+      }
+      for (const x of [-0.44, 0.44]) rounded(x, 0.405, 0.16, 0.038, 0.045, 0.62, 'linenEdge');
+      rounded(0, 0.395, 0.45, 0.9, 0.09, 0.07, 'linenEdge');
+      // Folded throw, hem and fine tuft lines retain the canonical mattress footprint.
+      rounded(0, 0.455, 0.34, 0.92, 0.035, 0.23, 'linenEdge');
+      for (const x of [-0.4, -0.2, 0, 0.2, 0.4])
+        rounded(x, 0.477, 0.34, 0.018, 0.012, 0.2, 'linen');
 
-    if (shape === 'bunk') {
       rounded(0, 0.795, 0.12, 0.92, 0.07, 0.65, 'linen');
       rounded(0, 0.835, -0.29, 0.72, 0.1, 0.24, 'pillow');
       for (const x of [-0.47, 0.47]) add(x, 0.91, 0, 0.03, 0.065, 0.88, 'body');
@@ -101,49 +185,19 @@ export function visualParts(product: Product) {
       rounded(0.3, 0.64, z - 0.17 * d, 0.185, 0.21, 0.17, 'pillow');
     }
   } else if (
-    ['wardrobe', 'cabinet', 'drawers', 'island', 'sink', 'fridge', 'vanity-double'].includes(shape)
+    ['wardrobe', 'cabinet', 'drawers', 'island', 'sink', 'vanity-double'].includes(shape)
   ) {
     // Move handles onto the actual visible panel rather than clipping them
     // into a flat face. Cabinet backs are unmodified for exact wall contact.
     p = p.filter((a) => !(a.role === 'dark' && a.z > 0.47));
     p = p.map((a) => (a.role === 'body' && a.z > 0.4 ? { ...a, z: a.z - 0.016 } : a));
-    const vertical = !['drawers', 'fridge'].includes(shape);
-    if (id === 'wardrobe-narrow' || id === 'cabinet-wall-400') {
-      p = p.filter((a) => !(a.role === 'body' && a.z > 0.4));
-      add(0, 0.5, 0.445, 0.95, 0.9, 0.062, 'body');
-    }
-    if (id === 'wardrobe-wide') {
-      p = p.filter((a) => !(a.role === 'body' && a.z > 0.4));
-      for (const x of [-0.33, 0, 0.33]) add(x, 0.5, 0.445, 0.32, 0.88, 0.062, 'body');
-    }
-    if (shape === 'fridge') {
-      for (const y of [0.27, 0.72]) rounded(-0.33, y, 0.489, 0.028, 0.28, 0.022, 'metal');
-      add(0.23, 0.82, 0.496, 0.14, 0.075, 0.008, 'screen');
-      for (let i = 0; i < 5; i++) add(0, 0.025 + i * 0.009, 0.475, 0.45, 0.004, 0.012, 'dark');
-    } else if (vertical) {
-      for (const x of id === 'wardrobe-wide'
-        ? [-0.4, -0.07, 0.26]
-        : id === 'wardrobe-narrow' || id === 'cabinet-wall-400'
-          ? [0.36]
-          : [-0.16, 0.16])
-        rounded(x, 0.58, 0.491, 0.022, 0.13, 0.018, 'metal');
+    const vertical = shape !== 'drawers';
+    if (vertical) {
+      for (const x of [-0.16, 0.16]) rounded(x, 0.58, 0.491, 0.022, 0.13, 0.018, 'metal');
     } else
       for (let i = 0; i < 4; i++) rounded(0, 0.145 + i * 0.225, 0.491, 0.25, 0.026, 0.018, 'metal');
     if (['cabinet', 'island', 'sink', 'vanity-double'].includes(shape)) {
       add(0, 0.027, 0.455, 0.94, 0.054, 0.045, 'dark');
-      if (['cabinet-base', 'cabinet-base-400', 'cabinet-base-800'].includes(id)) {
-        // Cabinet width variants have proportionate drawer fronts and a recessed finger rail.
-        p = p.filter(
-          (a) => !(a.role === 'body' && a.z > 0.4) && !(a.role === 'metal' && a.z > 0.47),
-        );
-        const n = id === 'cabinet-base-400' ? 1 : 2;
-        for (let i = 0; i < n; i++) {
-          const x = ((i - (n - 1) / 2) * 0.96) / n;
-          rounded(x, 0.5, 0.455, 0.96 / n - 0.012, 0.78, 0.062, 'body');
-          rounded(x, 0.875, 0.455, 0.96 / n - 0.012, 0.11, 0.062, 'body');
-          add(x, 0.802, 0.488, 0.92 / n, 0.016, 0.018, 'dark');
-        }
-      }
       if (shape === 'cabinet' && id !== 'tv-console' && id !== 'sideboard')
         add(0, 0.949, 0.496, 0.98, 0.014, 0.006, 'stone');
       if (shape === 'sink') {
@@ -154,6 +208,39 @@ export function visualParts(product: Product) {
         cyl(0, 0.935, 0.035, 0.075, 0.015, 0.085, 'metal');
       }
     }
+  } else if (shape === 'fridge') {
+    // Carcass, a tall fridge door over a freezer door, and full bar handles.
+    p = [];
+    add(0, 0.515, -0.05, 0.985, 0.97, 0.9, 'body');
+    add(0, 0.02, -0.05, 0.93, 0.04, 0.84, 'dark');
+    add(0, 0.515, 0.405, 0.95, 0.95, 0.02, 'joint');
+    for (const [y, h] of [
+      [0.202, 0.316],
+      [0.683, 0.634],
+    ]) {
+      add(0, y, 0.436, 1, h, 0.056, 'body', 'panel');
+    }
+    for (const [y, h] of [
+      [0.262, 0.15],
+      [0.59, 0.36],
+    ]) {
+      add(-0.43, y, 0.489, 0.024, h, 0.022, 'handle', 'cylinder');
+      for (const e of [-0.42, 0.42]) add(-0.43, y + e * h, 0.472, 0.022, 0.012, 0.03, 'handle');
+    }
+  } else if (shape === 'hood') {
+    // Slim canopy, sloped body and chimney; filters, lights and controls below.
+    p = [];
+    add(0, 0.06, 0, 1, 0.1, 1, 'body', 'panel');
+    add(0, 0.235, 0, 0.99, 0.25, 0.99, 'body', 'taper');
+    add(0, 0.68, -0.24, 0.355, 0.64, 0.515, 'body');
+    for (const x of [-0.235, 0.235]) add(x, 0.008, -0.02, 0.43, 0.012, 0.66, 'dark');
+    for (const x of [-0.36, 0.36]) cyl(x, 0.006, 0.4, 0.07, 0.01, 0.126, 'bulb');
+    for (let i = 0; i < 4; i++)
+      add(-0.06 + i * 0.04, 0.06, 0.4985, 0.016, 0.035, 0.003, 'dark', 'disc');
+  } else if (shape === 'curtain') {
+    p = [];
+    add(0, 0.985, 0, 1, 0.018, 0.22, 'handle', 'roundbox');
+    add(0, 0.487, 0, 0.985, 0.974, 0.98, 'body', 'drape');
   } else if (['oven', 'range', 'washer', 'appliance'].includes(shape)) {
     p = p.filter((a) => !(a.type === 'disc' && a.y > 0.78));
     p = p.map((a) =>
@@ -339,6 +426,8 @@ export function furnitureFinish(o: Pick<Furniture, 'color' | 'material'>, role: 
     leg: ['#504038', 'wood'],
     linen: ['#e4ded2', 'fabric'],
     linenEdge: ['#c4b8a5', 'fabric'],
+    mattress: ['#f1ede4', 'fabric'],
+    throw: ['#a89b88', 'fabric'],
     pillow: ['#f4eee5', 'fabric'],
     pillowAccent: ['#9ca99b', 'fabric'],
     seat: [o.material === 'wood' ? '#d1c1ab' : color, 'fabric'],

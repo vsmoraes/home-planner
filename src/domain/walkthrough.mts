@@ -47,7 +47,8 @@ export function walkWorld(level: WalkLevel): WalkWorld {
     if (
       o.elevation >= 1800 ||
       o.elevation + o.height <= 200 ||
-      ['rug', 'curtain', 'art', 'shower-tray'].includes(o.product)
+      ['curtain', 'art', 'shower-tray'].includes(getProduct(o.product)?.shape ?? '') ||
+      o.product === 'rug'
     )
       continue;
     if (getProduct(o.product)?.mount === 'ceiling') continue;

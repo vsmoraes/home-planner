@@ -21,7 +21,7 @@ interface TextureEntry {
 }
 import { assetPreview } from './realistic-assets.mjs';
 import { getProduct } from '../domain/furniture.mjs';
-import { visualParts, furnitureFinish } from './furniture-visuals.mjs';
+import { visualParts, furnitureFinish, isModular } from './furniture-visuals.mjs';
 import { createFurnitureGeometries, mergePartGeometries } from './furniture-geometry.mjs';
 import { materialTexture } from './textures.mjs';
 
@@ -59,19 +59,22 @@ export function furnitureLayer(
     }
   }
   // Modular cabinets keep real board thickness, so each size has its own geometry.
-  const sizeKey = (o: Furniture) =>
-    getProduct(o.product)?.layout
+  const sizeKey = (o: Furniture) => {
+    const product = getProduct(o.product);
+    return product && isModular(product)
       ? [o.product, o.width, o.depth, o.height].map(String).join('|')
       : o.product;
+  };
   const itemKey = (o: Furniture) => [sizeKey(o), o.material, o.color].join('|');
   function geometryFor(product: Product, o: Furniture) {
     const key = sizeKey(o);
     if (!productGeos.has(key)) {
       const { width, depth, height } = o,
-        sized = product.layout ? { ...product, width, depth, height } : product;
+        modular = isModular(product),
+        sized = modular ? { ...product, width, depth, height } : product;
       productGeos.set(
         key,
-        mergePartGeometries(THREE, geos, visualParts(sized), product.layout ? sized : undefined),
+        mergePartGeometries(THREE, geos, visualParts(sized), modular ? sized : undefined),
       );
     }
     return productGeos.get(key)!;

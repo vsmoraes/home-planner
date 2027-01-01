@@ -51,6 +51,126 @@ export function createFurnitureGeometries(T: typeof Three) {
     g.computeVertexNormals();
     return g;
   }
+  const panel = softenedBox(3, 0.018);
+  /** A closed grid sheet: `at` gives the outer skin for u, v in 0..1 on both sides. */
+  function sheet(
+    nu: number,
+    nv: number,
+    at: (u: number, v: number, side: number) => [number, number, number],
+  ) {
+    const pos: number[] = [],
+      uvs: number[] = [],
+      indices: number[] = [],
+      row = nu + 1,
+      count = row * (nv + 1);
+    for (const side of [1, -1])
+      for (let j = 0; j <= nv; j++)
+        for (let i = 0; i <= nu; i++) {
+          pos.push(...at(i / nu, j / nv, side));
+          uvs.push(i / nu, j / nv);
+        }
+    for (const back of [0, 1])
+      for (let j = 0; j < nv; j++)
+        for (let i = 0; i < nu; i++) {
+          const a = back * count + j * row + i,
+            b = a + 1,
+            c = a + row,
+            d = c + 1;
+          if (back) indices.push(a, c, b, b, c, d);
+          else indices.push(a, b, c, b, d, c);
+        }
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    return g;
+  }
+  // Cloth gathered at the rail: even pleats above, looser and uneven below.
+  const drape = sheet(112, 8, (u, v, side) => {
+    const loose = 1 - v,
+      phase = u * Math.PI * 2 * 7 + loose * 0.55 * Math.sin(u * 17),
+      wave = Math.sin(phase) * (0.3 + 0.1 * loose) + Math.sin(phase * 0.5 + 1) * 0.05 * loose;
+    return [u - 0.5, v - 0.5, wave + side * 0.045];
+  });
+  // A filled pillow: full in the middle, thin at the seam, corners drawn out.
+  const pillow = sheet(18, 14, (u, v, side) => {
+    const x = 2 * u - 1,
+      y = 2 * v - 1,
+      full = Math.pow((1 - x ** 4) * (1 - y ** 4), 0.45),
+      pinch = 1 - 0.07 * (1 - x * x) * y * y,
+      pinchX = 1 - 0.07 * (1 - y * y) * x * x;
+    return [0.5 * x * pinchX, 0.5 * side * full, -0.5 * y * pinch];
+  });
+  // A duvet falling over the mattress edge with a few soft folds.
+  const duvet = sheet(44, 30, (u, v, side) => {
+    const x = 2 * u - 1,
+      z = 1 - 2 * v,
+      edge = Math.max(Math.abs(x) ** 18, Math.max(0, z) ** 24),
+      fold =
+        Math.sin(x * 5 + z * 3) * 0.05 + Math.sin(x * 11 - z * 7) * 0.025 + Math.sin(z * 13) * 0.02,
+      top = 0.38 - edge * 0.82 + fold * (1 - edge);
+    return [0.5 * x, side > 0 ? top : Math.max(-0.5, top - 0.12), 0.5 * z];
+  });
+  // Hood body: full width below, chimney width above, flush with the wall.
+  const taper = (() => {
+    const corner = (x: number, z: number, y: number) =>
+      y < 0 ? [x, -0.5, z] : [x * 0.36, 0.5, z < 0 ? -0.5 : 0.02];
+    const quads = [
+      [
+        [-0.5, 0.5, -1],
+        [0.5, 0.5, -1],
+        [0.5, 0.5, 1],
+        [-0.5, 0.5, 1],
+      ],
+      [
+        [0.5, 0.5, -1],
+        [0.5, -0.5, -1],
+        [0.5, -0.5, 1],
+        [0.5, 0.5, 1],
+      ],
+      [
+        [0.5, -0.5, -1],
+        [-0.5, -0.5, -1],
+        [-0.5, -0.5, 1],
+        [0.5, -0.5, 1],
+      ],
+      [
+        [-0.5, -0.5, -1],
+        [-0.5, 0.5, -1],
+        [-0.5, 0.5, 1],
+        [-0.5, -0.5, 1],
+      ],
+      [
+        [-0.5, 0.5, 1],
+        [0.5, 0.5, 1],
+        [0.5, -0.5, 1],
+        [-0.5, -0.5, 1],
+      ],
+      [
+        [-0.5, -0.5, -1],
+        [0.5, -0.5, -1],
+        [0.5, 0.5, -1],
+        [-0.5, 0.5, -1],
+      ],
+    ];
+    const pos: number[] = [],
+      uvs: number[] = [],
+      indices: number[] = [];
+    quads.forEach((q, i) => {
+      q.forEach(([x, z, y], j) => {
+        pos.push(...corner(x, z, y));
+        uvs.push(j === 1 || j === 2 ? 1 : 0, j > 1 ? 1 : 0);
+      });
+      indices.push(i * 4, i * 4 + 1, i * 4 + 2, i * 4, i * 4 + 2, i * 4 + 3);
+    });
+    const g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
+    g.setAttribute('uv', new T.Float32BufferAttribute(uvs, 2));
+    g.setIndex(indices);
+    g.computeVertexNormals();
+    return g;
+  })();
   const basin = [
     [0.001, -0.48],
     [0.28, -0.48],
@@ -99,6 +219,11 @@ export function createFurnitureGeometries(T: typeof Three) {
     box: new T.BoxGeometry(1, 1, 1),
     roundbox,
     softbox,
+    panel,
+    drape,
+    pillow,
+    duvet,
+    taper,
     cylinder: new T.CylinderGeometry(0.5, 0.5, 1, 28),
     sphere: new T.SphereGeometry(0.5, 16, 12),
     leaf,
