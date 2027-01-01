@@ -32,7 +32,8 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
       else{await page.locator('#more-tools').click();await page.locator('#drawing-extra-grid [data-command="project-settings"]').click();}
     }
     await panel.waitFor({state:'visible'});
-    if(await panel.locator('.quick-property-expand').isVisible())await panel.locator('.quick-property-expand').click();
+    if(await panel.locator('.mini-property-expand').isVisible())await panel.locator('.mini-property-expand').click();
+    else if(await panel.locator('.quick-property-expand').isVisible())await panel.locator('.quick-property-expand').click();
   }
   async function dismissProperties(page,three=false){
     const panel=page.locator(three?'#design-inspector':'#inspector');
