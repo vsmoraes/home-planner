@@ -145,6 +145,38 @@ import { exposedBoxFaces, sceneKey, clipRange } from './rendering/surfaces.mjs';
 import { detectRooms, wallFinish, floorFinish, columnFinish } from './domain/interior.mjs';
 import { materialTexture } from './rendering/textures.mjs';
 
+/** Blur a whole drawing by shrinking and enlarging it in steps. Canvas filters
+ * do not exist in Safari, and cost seconds per shape without a graphics card. */
+function soften(canvas: HTMLCanvasElement, factor: number) {
+  const ctx = canvas.getContext('2d');
+  if (!ctx) return;
+  const { width, height } = canvas,
+    resized = (source: HTMLCanvasElement, w: number, h: number) => {
+      const c = document.createElement('canvas');
+      c.width = Math.max(2, Math.round(w));
+      c.height = Math.max(2, Math.round(h));
+      const g = c.getContext('2d');
+      if (g) {
+        g.imageSmoothingQuality = 'high';
+        g.drawImage(source, 0, 0, c.width, c.height);
+      }
+      return c;
+    };
+  let picture = canvas,
+    step = 1;
+  while (step < factor) {
+    step = Math.min(factor, step * 2);
+    picture = resized(picture, width / step, height / step);
+  }
+  while (step > 2) {
+    step /= 2;
+    picture = resized(picture, width / step, height / step);
+  }
+  ctx.clearRect(0, 0, width, height);
+  ctx.imageSmoothingQuality = 'high';
+  ctx.drawImage(picture, 0, 0, width, height);
+}
+
 /** Browser-only, lazy-loaded renderer. Coordinates are expressed in metres in Three.js. */
 export async function makeViewer(
   host: HTMLElement,
@@ -595,7 +627,6 @@ export async function makeViewer(
           [1, '#f6f8f6'],
         ] as const))
       sky.addColorStop(stop, color);
-    ctx.filter = 'none';
     ctx.fillStyle = sky;
     ctx.fillRect(0, 0, 1024, 262);
     ctx.fillStyle = evening ? '#171c20' : '#cdd5b8';
@@ -603,7 +634,6 @@ export async function makeViewer(
     // Out-of-focus greenery along the horizon, as through a real window.
     let seed = 7;
     const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
-    ctx.filter = 'blur(3px)';
     for (let layer = 0; layer < 3; layer++)
       for (let i = 0; i < 150; i++) {
         const radius = 3 + rand() * (9 - layer * 2);
@@ -614,7 +644,7 @@ export async function makeViewer(
         ctx.arc(rand() * 1024, 259 + layer * 4 - rand() * (8 - layer * 2), radius, 0, 7);
         ctx.fill();
       }
-    ctx.filter = 'none';
+    soften(c, 6);
     map.needsUpdate = true;
     outside.visible = true;
   }
@@ -1208,9 +1238,9 @@ export async function makeViewer(
       shadowCanvas.width = shadowCanvas.height = 256;
       const ctx = shadowCanvas.getContext('2d');
       if (ctx) {
-        ctx.filter = 'blur(15px)';
         ctx.fillStyle = 'rgba(24,22,20,0.28)';
         ctx.fillRect(36, 36, 184, 184);
+        soften(shadowCanvas, 32);
         const map = new THREE.CanvasTexture(shadowCanvas);
         const material = new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false });
         dynamic.push(material);
