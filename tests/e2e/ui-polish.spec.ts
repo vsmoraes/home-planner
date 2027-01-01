@@ -345,6 +345,7 @@ test('the 2D panel offers the properties of every editable element and fits the 
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
   await page.evaluate((k) => {
     const p = JSON.parse(localStorage.getItem(k)!);
@@ -444,7 +445,14 @@ test('the 2D panel offers the properties of every editable element and fits the 
       const handle = page.locator(
         '#plan [data-id=' + id + '][data-handle=' + (id === 'c' ? 'rotate' : 'b') + ']',
       );
-      const box = (await handle.boundingBox())!;
+      // Framing the selection may still be moving the plan on a slow machine.
+      let box = (await handle.boundingBox())!;
+      await expect(async () => {
+        const previous = box;
+        await page.evaluate(() => new Promise((r) => setTimeout(r, 120)));
+        box = (await handle.boundingBox())!;
+        expect(box).toEqual(previous);
+      }).toPass();
       const center = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
       const read = () =>
         page.evaluate(

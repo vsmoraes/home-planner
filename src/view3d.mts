@@ -504,9 +504,19 @@ export async function makeViewer(
   // The framing a selection replaced. It is only restored while the person has
   // not moved the camera themselves.
   let resting: { target: Three.Vector3; position: Three.Vector3 } | null = null;
+  const grabbed = { target: new THREE.Vector3(), position: new THREE.Vector3() };
   controls.addEventListener('start', () => {
     cancelFocus();
-    resting = null;
+    grabbed.target.copy(controls.target);
+    grabbed.position.copy(camera.position);
+  });
+  // A tap, or dragging an object, also starts and ends a gesture here.
+  controls.addEventListener('end', () => {
+    if (
+      grabbed.target.distanceTo(controls.target) > 1e-4 ||
+      grabbed.position.distanceTo(camera.position) > 1e-4
+    )
+      resting = null;
   });
   function moveFocus(
     target: Three.Vector3,
@@ -1784,6 +1794,9 @@ export async function makeViewer(
   }
   function focusSelection({ frame = false, markNew = false, duration = 220 } = {}) {
     if (!active || !last || !selection) return;
+    // However the element was reached, remember the view it was reached from.
+    if (frame && compactLayout())
+      resting ??= { target: controls.target.clone(), position: camera.position.clone() };
     const o = selectedObject();
     if (!o) {
       const object = outline.visible ? outline : specialOutline;
@@ -1844,11 +1857,7 @@ export async function makeViewer(
   function setInspectorFocus(focused: boolean) {
     if (!active || walking) return;
     if (focused) {
-      const before = resting ?? {
-        target: controls.target.clone(),
-        position: camera.position.clone(),
-      };
-      if (focusSelection({ frame: true, duration: 650 })) resting = before;
+      focusSelection({ frame: true, duration: 650 });
     } else if (resting) {
       const saved = resting;
       resting = null;

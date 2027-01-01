@@ -2482,6 +2482,12 @@ function onTap(p: Point, e: PointerEvent, target: SVGElement | null) {
 function startDrag(e: PointerEvent) {
   if (viewMode === '3d' || e.button === 2) return;
   e.preventDefault();
+  // What is under the finger must stay there: a touch ends any camera flight.
+  if (flying) {
+    cancelAnimationFrame(cameraTween);
+    flying = false;
+    framedCamera = { ...camera };
+  }
   const p = world(e),
     sp = screen(e);
   pointers.set(e.pointerId, sp);

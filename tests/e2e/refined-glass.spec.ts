@@ -84,6 +84,8 @@ test('an object is rotated, resized, moved and unlocked on its outline', async (
       key,
     );
   const original = await sofa();
+  const camera = () => page.locator('#three-canvas').getAttribute('data-camera-matrix');
+  const home = await camera();
   await page.locator('#adaptive-rooms').click();
   await page.locator('#precision-object').selectOption(original.id);
   const panel = page.locator('#design-inspector');
@@ -130,6 +132,18 @@ test('an object is rotated, resized, moved and unlocked on its outline', async (
   expect((await sofa()).width).toBe(original.width);
   await page.locator('#undo').click();
   await expect.poll(async () => (await sofa()).x).toBe(original.x);
+  // Tapping the empty area deselects and returns to the previous view.
+  expect(await camera()).not.toBe(home);
+  await page.mouse.click(195, 95);
+  await expect(panel).toBeHidden();
+  const near = (a: string | null, b: string | null) => {
+    const [x, y] = [a, b].map((m) => JSON.parse(m!) as number[]);
+    return Math.max(...x.map((v, i) => Math.abs(v - y[i])));
+  };
+  await expect.poll(async () => near(await camera(), home)).toBeLessThan(0.01);
+  await page.locator('#adaptive-rooms').click();
+  await page.locator('#precision-object').selectOption(original.id);
+  await expect(panel).toBeVisible();
   // A locked object shows a single badge that unlocks it.
   await panel.locator('.quick-property-expand').click();
   await panel.locator('.editor-action-footer [data-command=precision-lock]').click();
