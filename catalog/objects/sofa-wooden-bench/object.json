@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sofa-wooden-bench",
+  "name": "Painted wooden sofa",
+  "category": "Living room",
+  "shape": "sofa",
+  "dimensions": {
+    "width": 2450,
+    "depth": 790,
+    "height": 1280
+  },
+  "material": "wood",
+  "color": "#7a8790",
+  "tags": ["couch", "settle"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/painted_wooden_sofa",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

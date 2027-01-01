@@ -1,0 +1,32 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-oven-600",
+  "name": "Oven base unit 60 cm",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet", "oven", "cooker"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "height": 600,
+            "front": "oven"
+          },
+          {
+            "front": "drawer"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "garden-bench",
+  "name": "Garden bench",
+  "category": "Decoration",
+  "shape": "bench",
+  "dimensions": {
+    "width": 1700,
+    "depth": 830,
+    "height": 1070
+  },
+  "material": "wood",
+  "color": "#c79a68",
+  "tags": ["outdoor", "balcony", "park"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/park-bench",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

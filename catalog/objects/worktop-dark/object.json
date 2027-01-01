@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "worktop-dark",
+  "name": "Dark stone worktop 180 cm",
+  "category": "Kitchen",
+  "shape": "slab",
+  "dimensions": {
+    "width": 1800,
+    "depth": 620,
+    "height": 40
+  },
+  "material": "stone",
+  "color": "#4a4b4c",
+  "mount": "countertop",
+  "elevation": 900,
+  "tags": ["countertop", "black", "granite"]
+}

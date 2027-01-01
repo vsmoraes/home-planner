@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "towel-radiator",
+  "name": "Heated towel radiator",
+  "category": "Bathroom",
+  "shape": "radiator",
+  "dimensions": {
+    "width": 630,
+    "depth": 200,
+    "height": 1200
+  },
+  "material": "metal",
+  "color": "#b7bdc6",
+  "mount": "wall",
+  "elevation": 600,
+  "tags": ["towel rail", "heating"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/heated-towel-radiator",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

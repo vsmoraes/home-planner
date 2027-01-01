@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "air-conditioner",
+  "name": "Wall air conditioner",
+  "category": "Decoration",
+  "shape": "radiator",
+  "dimensions": {
+    "width": 850,
+    "depth": 270,
+    "height": 320
+  },
+  "material": "plastic",
+  "color": "#f2f4f6",
+  "mount": "wall",
+  "elevation": 2150,
+  "tags": ["cooling", "climate"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/wall-air-conditioner",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

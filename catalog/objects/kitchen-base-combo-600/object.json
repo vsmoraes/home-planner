@@ -1,0 +1,32 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-combo-600",
+  "name": "Base unit 60 cm, drawer and door",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "height": 200,
+            "front": "drawer"
+          },
+          {
+            "front": "door"
+          }
+        ]
+      }
+    ]
+  }
+}

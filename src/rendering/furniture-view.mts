@@ -58,10 +58,23 @@ export function furnitureLayer(
       textures.delete(texture);
     }
   }
-  function geometryFor(product: Product) {
-    if (!productGeos.has(product.id))
-      productGeos.set(product.id, mergePartGeometries(THREE, geos, visualParts(product)));
-    return productGeos.get(product.id)!;
+  // Modular cabinets keep real board thickness, so each size has its own geometry.
+  const sizeKey = (o: Furniture) =>
+    getProduct(o.product)?.layout
+      ? [o.product, o.width, o.depth, o.height].map(String).join('|')
+      : o.product;
+  const itemKey = (o: Furniture) => [sizeKey(o), o.material, o.color].join('|');
+  function geometryFor(product: Product, o: Furniture) {
+    const key = sizeKey(o);
+    if (!productGeos.has(key)) {
+      const { width, depth, height } = o,
+        sized = product.layout ? { ...product, width, depth, height } : product;
+      productGeos.set(
+        key,
+        mergePartGeometries(THREE, geos, visualParts(sized), product.layout ? sized : undefined),
+      );
+    }
+    return productGeos.get(key)!;
   }
   function disposeMaterials(entry: ItemEntry) {
     for (const mat of entry.materials) {
@@ -79,7 +92,7 @@ export function furnitureLayer(
       meshes: Three.Mesh[] = [],
       product = getProduct(o.product);
     if (!product) throw Error('Unknown furniture product: ' + o.product);
-    for (const [role, geometry] of geometryFor(product)) {
+    for (const [role, geometry] of geometryFor(product, o)) {
       const finish = furnitureFinish(o, role),
         map = acquireMap(finish.texture);
       const physical =
@@ -126,7 +139,7 @@ export function furnitureLayer(
       group,
       materials,
       meshes,
-      key: [o.product, o.material, o.color].join('|'),
+      key: itemKey(o),
     };
     const swap = () => {
       if (items.get(o.id) !== entry) return;
@@ -163,7 +176,7 @@ export function furnitureLayer(
       }
     for (const o of list) {
       let e = items.get(o.id);
-      const key = [o.product, o.material, o.color].join('|');
+      const key = itemKey(o);
       if (e?.key !== key) {
         if (e) disposeItem(e);
         e = make(o);
@@ -172,7 +185,7 @@ export function furnitureLayer(
       position(e, o, origin);
     }
     // Product geometry is bounded by the current project, including after delete.
-    const active = new Set(list.map((o) => o.product));
+    const active = new Set(list.map(sizeKey));
     for (const [id, byRole] of productGeos)
       if (!active.has(id)) {
         for (const g of byRole.values()) g.dispose();

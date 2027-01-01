@@ -1,0 +1,33 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-sink-800",
+  "name": "Sink base unit 80 cm",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 800,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet", "sink"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "height": 200,
+            "front": "blank"
+          },
+          {
+            "front": "door",
+            "cols": 2
+          }
+        ]
+      }
+    ]
+  }
+}

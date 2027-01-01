@@ -16,8 +16,10 @@
     "file": "sofa_03.glb",
     "preview": "sofa_03-preview.jpg",
     "shared": true,
+    "author": "Fran Calvente",
     "source": "https://polyhaven.com/a/sofa_03",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

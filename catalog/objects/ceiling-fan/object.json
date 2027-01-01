@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "ceiling-fan",
+  "name": "Ceiling fan",
+  "category": "Lighting",
+  "shape": "pendant",
+  "dimensions": {
+    "width": 1460,
+    "depth": 1460,
+    "height": 520
+  },
+  "material": "metal",
+  "color": "#33363a",
+  "mount": "ceiling",
+  "elevation": 2180,
+  "tags": ["cooling"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/ceiling_fan",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -758,3 +758,40 @@ test('3D glass islands remain distinct through theme changes and rotation', asyn
   await page.locator('#walk-exit').click();
   await expect(objects).toBeVisible();
 });
+
+test('project settings open a licences window that credits every model and fits the screen', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const compact = (await page.locator('#app').getAttribute('data-layout')) !== 'desktop';
+  if (compact) {
+    await page.locator('#mobile-menu').click();
+    await page.locator('#project-settings').click();
+    await page.locator('#inspector .quick-property-value').click();
+    await page.locator('#inspector .quick-property-expand').click();
+  } else {
+    await page.locator('#more-tools').click();
+    await page.locator('#drawing-extra-grid [data-command=project-settings]').click();
+  }
+  await page.locator('#inspector [data-open-licences]').click();
+  const modal = page.locator('#modal');
+  await expect(modal.getByRole('heading', { name: 'Licences and credits' })).toBeVisible();
+  await expect(modal).toContainText('MIT');
+  await expect(modal).toContainText('not affiliated with or endorsed by IKEA');
+  const group = modal.locator('details', { hasText: 'Poly Haven' }).first();
+  await group.locator('summary').click();
+  const first = group.locator('li').first();
+  await expect(first).toBeVisible();
+  await expect(first.locator('a').first()).toHaveAttribute(
+    'href',
+    /^https:\/\/polyhaven\.com\/a\//,
+  );
+  expect(await modal.locator('li').count()).toBeGreaterThanOrEqual(90);
+  const box = (await modal.boundingBox())!,
+    view = page.viewportSize()!;
+  expect(box.x).toBeGreaterThanOrEqual(0);
+  expect(box.x + box.width).toBeLessThanOrEqual(view.width);
+  expect(box.y + box.height).toBeLessThanOrEqual(view.height + 1);
+  await modal.locator('#help-close').click();
+  await expect(modal).toBeHidden();
+});

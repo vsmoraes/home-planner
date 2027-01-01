@@ -12,4 +12,6 @@ package-lock.json
 tmp/
 
 src/catalog/generated.mts
+src/catalog/generated-credits.mts
+CREDITS.md
 public/assets/catalog/

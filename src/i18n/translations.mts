@@ -588,8 +588,150 @@ Performance|Rendimiento|Desempenho
 Balanced|Equilibrada|Equilibrada
 Ultra|Ultra|Ultra
 `;
+const licences = `
+Licences and credits|Licencias y créditos|Licenças e créditos
+App|Aplicación|Aplicativo
+Home Planner is open source under the MIT licence.|Home Planner es código abierto con licencia MIT.|O Home Planner é código aberto sob a licença MIT.
+MIT licence|Licencia MIT|Licença MIT
+3D models|Modelos 3D|Modelos 3D
+Models belong to their authors, who shared them under open licences.|Los modelos pertenecen a sus autores, que los compartieron con licencias abiertas.|Os modelos pertencem aos seus autores, que os compartilharam sob licenças abertas.
+Textures and lighting|Texturas e iluminación|Texturas e iluminação
+Software|Software|Software
+Simplified and textures resized|Simplificado y con texturas reducidas|Simplificado e com texturas reduzidas
+Home Planner is not affiliated with or endorsed by IKEA, any other furniture brand, or the authors listed here.|Home Planner no está afiliado a IKEA, a ninguna otra marca de muebles ni a los autores aquí citados, ni cuenta con su respaldo.|O Home Planner não é afiliado à IKEA, a nenhuma outra marca de móveis nem aos autores aqui citados, nem conta com o seu endosso.
+`;
+const openModels = `
+Tall cube shelf with boxes|Estantería alta de cubos con cajas|Estante alta de nichos com caixas
+Steel-frame shelving, wide|Estantería de acero ancha|Estante de aço larga
+Steel-frame shelving, narrow|Estantería de acero estrecha|Estante de aço estreita
+Steel-frame room divider|Estantería separadora de acero|Estante divisória de aço
+Open shelf with drawers|Estantería abierta con cajones|Estante aberta com gavetas
+Painted tall bookcase|Librería alta pintada|Estante alta pintada
+Panelled two-door wardrobe|Armario de dos puertas con paneles|Guarda-roupa de duas portas almofadadas
+Fridge with top freezer|Frigorífico con congelador superior|Geladeira com freezer superior
+Front-loading washing machine|Lavadora de carga frontal|Máquina de lavar com abertura frontal
+Close-coupled toilet|Inodoro con cisterna|Vaso sanitário com caixa acoplada
+Pedestal washbasin with tap|Lavabo de pedestal con grifo|Pia com coluna e torneira
+Kitchen sink with drainer and tap|Fregadero con escurridor y grifo|Pia de cozinha com escorredor e torneira
+Clawfoot bathtub|Bañera con patas|Banheira vitoriana com pés
+Oval freestanding bathtub|Bañera exenta ovalada|Banheira oval independente
+Monitor on stand|Monitor con soporte|Monitor com suporte
+Metal desk with drawers|Escritorio metálico con cajones|Escrivaninha de metal com gavetas
+High-back office chair|Silla de oficina de respaldo alto|Cadeira de escritório de encosto alto
+Adjustable arm desk lamp|Flexo de brazo articulado|Luminária de mesa articulada
+Drum-shade floor lamp|Lámpara de pie con pantalla cilíndrica|Luminária de piso com cúpula cilíndrica
+Heated towel radiator|Radiador toallero|Toalheiro aquecido
+Ivy in a terracotta urn|Hiedra en maceta de terracota|Hera em vaso de terracota
+Leafy plant in a round pot|Planta frondosa en maceta redonda|Planta folhosa em vaso redondo
+Small succulent|Suculenta pequeña|Suculenta pequena
+Lucky bamboo|Bambú de la suerte|Bambu-da-sorte
+Flatweave rug with diamonds|Alfombra plana con rombos|Tapete liso com losangos
+Patterned red rug|Alfombra roja estampada|Tapete vermelho estampado
+Arched gilded mirror|Espejo dorado en arco|Espelho dourado em arco
+Leather ottoman|Puf de cuero|Pufe de couro
+Leather lounge chair|Butaca de cuero|Poltrona de couro
+Round coffee table|Mesa de centro redonda|Mesa de centro redonda
+Lattice-top coffee table|Mesa de centro con celosía|Mesa de centro com treliça
+Industrial side table|Mesa auxiliar industrial|Mesa lateral industrial
+Tall pedestal table|Mesa pedestal alta|Mesa pedestal alta
+Low console with shelf|Consola baja con balda|Aparador baixo com prateleira
+Wooden low-back bar stool|Taburete alto de madera con respaldo bajo|Banqueta alta de madeira com encosto baixo
+Padded metal bar stool|Taburete alto metálico acolchado|Banqueta alta de metal estofada
+Metal stool with wooden seat|Taburete metálico con asiento de madera|Banco de metal com assento de madeira
+Turned-leg wooden stool|Taburete de madera con patas torneadas|Banco de madeira com pés torneados
+Painted wooden chair|Silla de madera pintada|Cadeira de madeira pintada
+Trestle dining table|Mesa de comedor de caballete|Mesa de jantar com cavaletes
+Painted kitchen sideboard|Aparador de cocina pintado|Aparador de cozinha pintado
+Stackable garden chair|Silla de jardín apilable|Cadeira de jardim empilhável
+Folding bistro set|Conjunto plegable de mesa y sillas|Conjunto bistrô dobrável
+Classic two-seat sofa|Sofá clásico de dos plazas|Sofá clássico de dois lugares
+Painted wooden sofa|Sofá de madera pintada|Sofá de madeira pintada
+Classic carved armchair|Sillón clásico tallado|Poltrona clássica entalhada
+Rocking chair|Mecedora|Cadeira de balanço
+Carved wooden bed|Cama de madera tallada|Cama de madeira entalhada
+Day bed with cushions|Diván con cojines|Sofá-cama divã com almofadas
+Painted bedside table|Mesita de noche pintada|Mesa de cabeceira pintada
+Hall bench with shelf|Banco de recibidor con balda|Banco de entrada com prateleira
+Blender|Batidora de vaso|Liquidificador
+Toaster|Tostadora|Torradeira
+Wicker tray basket|Cesta bandeja de mimbre|Cesto bandeja de vime
+Tied-back curtains|Cortinas recogidas|Cortinas com amarração
+Industrial pendant light|Lámpara colgante industrial|Pendente industrial
+Chandelier|Lámpara de araña|Lustre
+Caged wall lamp|Aplique con rejilla|Arandela com grade
+Metal table lamp|Lámpara de mesa metálica|Abajur de metal
+Ceiling fan|Ventilador de techo|Ventilador de teto
+Wall air conditioner|Aire acondicionado de pared|Ar-condicionado de parede
+Wall clock|Reloj de pared|Relógio de parede
+Framed landscape painting|Cuadro de paisaje enmarcado|Quadro de paisagem emoldurado
+Stack of books|Pila de libros|Pilha de livros
+Pair of cushions|Par de cojines|Par de almofadas
+Inkjet printer|Impresora de inyección de tinta|Impressora a jato de tinta
+Stone fireplace|Chimenea de piedra|Lareira de pedra
+Grand piano|Piano de cola|Piano de cauda
+Wooden easel|Caballete de madera|Cavalete de madeira
+Grandfather clock|Reloj de pie|Relógio de pêndulo
+Wooden planter box|Jardinera de madera|Floreira de madeira
+Wheeled bin|Cubo de basura con ruedas|Lixeira com rodas
+Parasol|Sombrilla|Guarda-sol
+Kettle barbecue|Barbacoa de carbón|Churrasqueira a carvão
+Garden bench|Banco de jardín|Banco de jardim
+Open wardrobe 50 cm, hanging rail|Armario abierto 50 cm, barra|Guarda-roupa aberto 50 cm, cabideiro
+Open wardrobe 100 cm, rail and drawers|Armario abierto 100 cm, barra y cajones|Guarda-roupa aberto 100 cm, cabideiro e gavetas
+Open wardrobe 100 cm, two rails|Armario abierto 100 cm, dos barras|Guarda-roupa aberto 100 cm, dois cabideiros
+Open wardrobe 50 cm, shelves|Armario abierto 50 cm, baldas|Guarda-roupa aberto 50 cm, prateleiras
+Open wardrobe 50 cm, shelves and drawers|Armario abierto 50 cm, baldas y cajones|Guarda-roupa aberto 50 cm, prateleiras e gavetas
+Open wardrobe 75 cm, shoe shelves|Armario abierto 75 cm, zapatero|Guarda-roupa aberto 75 cm, sapateira
+Open wardrobe set 175 cm|Conjunto de armario abierto 175 cm|Conjunto de guarda-roupa aberto 175 cm
+Open corner wardrobe|Armario abierto de esquina|Guarda-roupa aberto de canto
+Wardrobe 50 cm, one door|Armario 50 cm, una puerta|Guarda-roupa 50 cm, uma porta
+Wardrobe 100 cm, two doors|Armario 100 cm, dos puertas|Guarda-roupa 100 cm, duas portas
+Wardrobe 150 cm, three doors|Armario 150 cm, tres puertas|Guarda-roupa 150 cm, três portas
+Wardrobe 200 cm, four doors|Armario 200 cm, cuatro puertas|Guarda-roupa 200 cm, quatro portas
+Wardrobe 100 cm, framed doors|Armario 100 cm, puertas con marco|Guarda-roupa 100 cm, portas com moldura
+Wardrobe 100 cm, framed doors and drawers|Armario 100 cm, puertas con marco y cajones|Guarda-roupa 100 cm, portas com moldura e gavetas
+Wardrobe 50 cm, mirror door|Armario 50 cm, puerta con espejo|Guarda-roupa 50 cm, porta com espelho
+Wardrobe 100 cm, mirror doors|Armario 100 cm, puertas con espejo|Guarda-roupa 100 cm, portas com espelho
+Wardrobe 100 cm, glass doors|Armario 100 cm, puertas de vidrio|Guarda-roupa 100 cm, portas de vidro
+Sliding wardrobe 150 cm|Armario corredero 150 cm|Guarda-roupa de correr 150 cm
+Sliding wardrobe 200 cm|Armario corredero 200 cm|Guarda-roupa de correr 200 cm
+Sliding wardrobe 200 cm, mirror|Armario corredero 200 cm, espejo|Guarda-roupa de correr 200 cm, espelho
+Sliding wardrobe 300 cm, mirror|Armario corredero 300 cm, espejo|Guarda-roupa de correr 300 cm, espelho
+Base unit 40 cm, door|Módulo bajo 40 cm, puerta|Módulo inferior 40 cm, porta
+Base unit 60 cm, door|Módulo bajo 60 cm, puerta|Módulo inferior 60 cm, porta
+Base unit 80 cm, two doors|Módulo bajo 80 cm, dos puertas|Módulo inferior 80 cm, duas portas
+Base unit 40 cm, drawers|Módulo bajo 40 cm, cajones|Módulo inferior 40 cm, gavetas
+Base unit 60 cm, drawers|Módulo bajo 60 cm, cajones|Módulo inferior 60 cm, gavetas
+Base unit 80 cm, drawers|Módulo bajo 80 cm, cajones|Módulo inferior 80 cm, gavetas
+Base unit 60 cm, drawer and door|Módulo bajo 60 cm, cajón y puerta|Módulo inferior 60 cm, gaveta e porta
+Base unit 30 cm, pull-out|Módulo bajo 30 cm, extraíble|Módulo inferior 30 cm, extraível
+Base unit 40 cm, open shelves|Módulo bajo 40 cm, baldas abiertas|Módulo inferior 40 cm, prateleiras abertas
+Sink base unit 60 cm|Módulo bajo para fregadero 60 cm|Módulo inferior para pia 60 cm
+Sink base unit 80 cm|Módulo bajo para fregadero 80 cm|Módulo inferior para pia 80 cm
+Oven base unit 60 cm|Módulo bajo para horno 60 cm|Módulo inferior para forno 60 cm
+Integrated dishwasher 60 cm|Lavavajillas integrado 60 cm|Lava-louças integrada 60 cm
+Corner base unit|Módulo bajo de esquina|Módulo inferior de canto
+Wall unit 40 cm, door|Módulo alto 40 cm, puerta|Módulo superior 40 cm, porta
+Wall unit 60 cm, door|Módulo alto 60 cm, puerta|Módulo superior 60 cm, porta
+Wall unit 80 cm, two doors|Módulo alto 80 cm, dos puertas|Módulo superior 80 cm, duas portas
+Wall unit 40 cm, glass door|Módulo alto 40 cm, puerta de vidrio|Módulo superior 40 cm, porta de vidro
+Wall unit 80 cm, glass doors|Módulo alto 80 cm, puertas de vidrio|Módulo superior 80 cm, portas de vidro
+Wall unit 40 cm, open shelves|Módulo alto 40 cm, baldas abiertas|Módulo superior 40 cm, prateleiras abertas
+Wall unit 80 cm, open shelves|Módulo alto 80 cm, baldas abiertas|Módulo superior 80 cm, prateleiras abertas
+Wall unit 80 cm, lift-up door|Módulo alto 80 cm, puerta abatible|Módulo superior 80 cm, porta basculante
+Bridge unit 60 cm, above the fridge|Módulo puente 60 cm, sobre el frigorífico|Módulo ponte 60 cm, sobre a geladeira
+Wall unit 60 cm, built-in hood|Módulo alto 60 cm, campana integrada|Módulo superior 60 cm, coifa embutida
+Corner wall unit|Módulo alto de esquina|Módulo superior de canto
+Tall unit 40 cm, pantry|Columna 40 cm, despensero|Torre 40 cm, despensa
+Tall unit 60 cm, pantry|Columna 60 cm, despensero|Torre 60 cm, despensa
+Tall unit 80 cm, pantry|Columna 80 cm, despensero|Torre 80 cm, despensa
+Tall unit 60 cm, oven and microwave|Columna 60 cm, horno y microondas|Torre 60 cm, forno e micro-ondas
+Tall unit 60 cm, integrated fridge|Columna 60 cm, frigorífico integrado|Torre 60 cm, geladeira embutida
+Wooden worktop 180 cm|Encimera de madera 180 cm|Bancada de madeira 180 cm
+Dark stone worktop 180 cm|Encimera de piedra oscura 180 cm|Bancada de pedra escura 180 cm
+`;
 export const translations = Object.fromEntries(
-  [messages, feedback, products, version2, precisionStudio]
+  [messages, feedback, products, version2, precisionStudio, licences, openModels]
     .join('\n')
     .trim()
     .split('\n')

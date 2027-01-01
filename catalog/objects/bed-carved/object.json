@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bed-carved",
+  "name": "Carved wooden bed",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1490,
+    "depth": 2040,
+    "height": 1530
+  },
+  "material": "wood",
+  "color": "#4a2219",
+  "tags": ["double bed", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/GothicBed_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

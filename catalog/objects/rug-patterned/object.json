@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "rug-patterned",
+  "name": "Patterned red rug",
+  "category": "Decoration",
+  "shape": "slab",
+  "dimensions": {
+    "width": 2520,
+    "depth": 1600,
+    "height": 14
+  },
+  "material": "fabric",
+  "color": "#8b3a32",
+  "tags": ["carpet", "persian", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Anvol",
+    "source": "https://github.com/ChrisWu132/real-3d-models/blob/main/own.mjs",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

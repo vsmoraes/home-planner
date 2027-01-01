@@ -15,8 +15,10 @@
     "file": "modern_wooden_cabinet.glb",
     "preview": "modern_wooden_cabinet-preview.jpg",
     "shared": true,
+    "author": "Patrik Pangerl",
     "source": "https://polyhaven.com/a/modern_wooden_cabinet",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

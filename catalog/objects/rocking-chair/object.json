@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "rocking-chair",
+  "name": "Rocking chair",
+  "category": "Living room",
+  "shape": "chair",
+  "dimensions": {
+    "width": 710,
+    "depth": 830,
+    "height": 1000
+  },
+  "material": "wood",
+  "color": "#5b2c1b",
+  "tags": ["easy chair", "wooden"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Jorge Camacho",
+    "source": "https://polyhaven.com/a/Rockingchair_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

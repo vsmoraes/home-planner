@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "nightstand-painted",
+  "name": "Painted bedside table",
+  "category": "Bedroom",
+  "shape": "table",
+  "dimensions": {
+    "width": 500,
+    "depth": 510,
+    "height": 620
+  },
+  "material": "wood",
+  "color": "#5a6a78",
+  "tags": ["side table", "drawer"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/painted_wooden_nightstand",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

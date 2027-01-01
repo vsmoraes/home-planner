@@ -2,6 +2,7 @@
   "name": "home-planner",
   "version": "3.0.0",
   "private": true,
+  "license": "MIT",
   "type": "module",
   "description": "Mobile-first scale-accurate floor plan editor",
   "scripts": {

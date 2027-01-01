@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bath-clawfoot",
+  "name": "Clawfoot bathtub",
+  "category": "Bathroom",
+  "shape": "bath-oval",
+  "dimensions": {
+    "width": 1700,
+    "depth": 1030,
+    "height": 770
+  },
+  "material": "ceramic",
+  "color": "#f0f2f5",
+  "tags": ["bathtub", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/clawfoot-bathtub",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

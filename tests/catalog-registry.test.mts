@@ -5,12 +5,14 @@ import { createHash } from 'node:crypto';
 import {
   collectCatalog,
   generateCatalog,
+  renderCredits,
   validateGlb,
   imageDimensions,
 } from '../scripts/catalog-registry.mjs';
 import { CATALOG, createFurniture, getProduct, searchCatalog } from '../src/domain/furniture.mjs';
 import { REALISTIC_ASSETS } from '../src/rendering/asset-manifest.mjs';
 import { visualParts } from '../src/rendering/furniture-visuals.mjs';
+import { creditGroups, licencesBody } from '../src/ui/licences.mjs';
 import type { ObjectDefinition } from '../src/catalog/types';
 
 const root = process.cwd();
@@ -84,7 +86,12 @@ test('a single new JSON definition produces a catalog product and procedural geo
 test('custom GLB is validated and copied to a product-specific local asset path; preview is optional', async () => {
   const dir = await add({
     ...definition,
-    model: { file: 'model.glb', source: 'https://example.com/fixture', license: 'CC0-1.0' },
+    model: {
+      file: 'model.glb',
+      author: 'Fixture',
+      source: 'https://example.com/fixture',
+      license: 'CC0-1.0',
+    },
   });
   await copyFile(join(root, 'public/assets', originalModel), join(dir, 'model.glb'));
   const r = await generateCatalog(fixture);
@@ -118,16 +125,36 @@ test('duplicate/mismatched IDs and removal of permanent IDs fail validation', as
 });
 test('custom models must have valid licensing metadata, local paths and embedded asset bytes', async () => {
   for (const model of [
-    { file: '../model.glb', source: 'https://example.com/model', license: 'CC0-1.0' },
-    { file: 'model.glb', source: 'https://example.com/model', license: 'unknown' },
-    { file: 'model.glb', source: 'http://example.com/model', license: 'CC0-1.0' },
+    {
+      file: '../model.glb',
+      author: 'Fixture',
+      source: 'https://example.com/model',
+      license: 'CC0-1.0',
+    },
+    {
+      file: 'model.glb',
+      author: 'Fixture',
+      source: 'https://example.com/model',
+      license: 'unknown',
+    },
+    {
+      file: 'model.glb',
+      author: 'Fixture',
+      source: 'http://example.com/model',
+      license: 'CC0-1.0',
+    },
   ]) {
     await add({ ...definition, model });
     await expect(collectCatalog(fixture)).rejects.toThrow(definition.id);
   }
   const dir = await add({
     ...definition,
-    model: { file: 'model.glb', source: 'https://example.com/model', license: 'CC0-1.0' },
+    model: {
+      file: 'model.glb',
+      author: 'Fixture',
+      source: 'https://example.com/model',
+      license: 'CC0-1.0',
+    },
   });
   await expect(collectCatalog(fixture)).rejects.toThrow('model.glb');
   await writeFile(join(dir, 'model.glb'), 'not a model');
@@ -144,4 +171,49 @@ test('GLB checks reject oversized and corrupted header; preview dimensions recog
     imageDimensions(await readFile(join(root, 'public/assets/wooden_table_02-preview.jpg'))),
   ).toEqual({ width: 288, height: 208 });
   expect(() => imageDimensions(Buffer.alloc(128))).toThrow('PNG or JPEG');
+});
+test('models name their author; CC BY also needs the original title and the changes made', async () => {
+  const model = { file: 'model.glb', source: 'https://example.com/model', license: 'CC-BY-4.0' };
+  const full = { ...model, title: 'Cube <shelf>', author: 'A. Maker', changes: 'Simplified' };
+  for (const bad of [
+    { ...model, license: 'CC0-1.0' },
+    { ...full, author: undefined },
+    { ...full, title: undefined },
+    { ...full, changes: undefined },
+    { ...full, license: 'CC-BY-NC-4.0' },
+    { ...full, license: 'CC-BY-SA-4.0' },
+  ]) {
+    await add({ ...definition, model: bad });
+    await expect(collectCatalog(fixture)).rejects.toThrow(definition.id);
+  }
+  const dir = await add({ ...definition, model: full });
+  await copyFile(join(root, 'public/assets', originalModel), join(dir, 'model.glb'));
+  const { credits } = await generateCatalog(fixture);
+  expect(credits).toEqual([
+    {
+      id: definition.id,
+      name: definition.name,
+      title: 'Cube <shelf>',
+      author: 'A. Maker',
+      source: 'https://example.com/model',
+      license: 'CC-BY-4.0',
+      changes: 'Simplified',
+    },
+  ]);
+  expect(await readFile(join(fixture, 'CREDITS.md'), 'utf8')).toContain('by A. Maker, [CC-BY-4.0]');
+});
+test('every model in the app is credited in CREDITS.md and in the licences window', async () => {
+  const { credits } = await collectCatalog();
+  expect(credits.map((c) => c.id).sort()).toEqual(Object.keys(REALISTIC_ASSETS.models).sort());
+  expect(await readFile(join(root, 'CREDITS.md'), 'utf8')).toBe(renderCredits(credits));
+  const escape = (v: string) => v.replace(/</g, '&lt;');
+  const all = licencesBody(escape);
+  for (const c of credits) expect(all).toContain(c.source);
+  expect(creditGroups()[0][0]).toBe('Poly Haven');
+  const by = licencesBody(escape, [
+    { ...credits[0], title: 'Cube <shelf>', author: 'A. Maker', license: 'CC-BY-4.0' },
+  ]);
+  expect(by).toContain('Cube &lt;shelf>');
+  expect(by).toContain('A. Maker');
+  expect(by).toContain('https://creativecommons.org/licenses/by/4.0/');
 });

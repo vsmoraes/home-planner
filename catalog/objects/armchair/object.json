@@ -15,8 +15,10 @@
     "file": "modern_arm_chair_01.glb",
     "preview": "modern_arm_chair_01-preview.jpg",
     "shared": true,
+    "author": "Vibrant Nordic",
     "source": "https://polyhaven.com/a/modern_arm_chair_01",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

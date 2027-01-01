@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "cushions-pair",
+  "name": "Pair of cushions",
+  "category": "Decoration",
+  "shape": "slab",
+  "dimensions": {
+    "width": 940,
+    "depth": 450,
+    "height": 450
+  },
+  "material": "fabric",
+  "color": "#b5562f",
+  "mount": "countertop",
+  "elevation": 450,
+  "tags": ["throw pillows"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Serhii Khromov",
+    "source": "https://polyhaven.com/a/throw_pillows_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

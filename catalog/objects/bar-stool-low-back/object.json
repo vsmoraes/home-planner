@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bar-stool-low-back",
+  "name": "Wooden low-back bar stool",
+  "category": "Dining room",
+  "shape": "stool",
+  "dimensions": {
+    "width": 480,
+    "depth": 490,
+    "height": 750
+  },
+  "material": "wood",
+  "color": "#4f2b1e",
+  "tags": ["counter stool"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Dairon Sanchez",
+    "source": "https://polyhaven.com/a/bar_chair_round_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

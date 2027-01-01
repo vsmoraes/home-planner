@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "basin-pedestal-tap",
+  "name": "Pedestal washbasin with tap",
+  "category": "Bathroom",
+  "shape": "pedestal",
+  "dimensions": {
+    "width": 630,
+    "depth": 430,
+    "height": 1000
+  },
+  "material": "ceramic",
+  "color": "#f0f2f5",
+  "tags": ["sink", "faucet"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/pedestal-bathroom-sink",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "table-lamp-metal",
+  "name": "Metal table lamp",
+  "category": "Lighting",
+  "shape": "lamp",
+  "dimensions": {
+    "width": 180,
+    "depth": 260,
+    "height": 360
+  },
+  "material": "metal",
+  "color": "#6a6a6a",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["work lamp", "industrial"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mateusz Sadek",
+    "source": "https://polyhaven.com/a/industrial_pipe_lamp",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

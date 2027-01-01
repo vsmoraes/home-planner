@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "desk-lamp-arm",
+  "name": "Adjustable arm desk lamp",
+  "category": "Lighting",
+  "shape": "lamp",
+  "dimensions": {
+    "width": 200,
+    "depth": 610,
+    "height": 890
+  },
+  "material": "metal",
+  "color": "#d9642a",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["work lamp", "reading", "orange"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen, Yann Kervran",
+    "source": "https://polyhaven.com/a/desk_lamp_arm_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

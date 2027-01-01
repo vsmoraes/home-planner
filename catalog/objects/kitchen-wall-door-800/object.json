@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-wall-door-800",
+  "name": "Wall unit 80 cm, two doors",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 800,
+    "depth": 370,
+    "height": 800
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "mount": "wall",
+  "elevation": 1450,
+  "tags": ["kitchen unit", "modular", "system", "wall cabinet"],
+  "layout": {
+    "family": "upper",
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door",
+            "cols": 2
+          }
+        ]
+      }
+    ]
+  }
+}

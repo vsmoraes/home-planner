@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema.json",
+  "id": "curtain-pair",
+  "name": "Tied-back curtains",
+  "category": "Decoration",
+  "shape": "curtain",
+  "dimensions": {
+    "width": 2180,
+    "depth": 390,
+    "height": 2400
+  },
+  "material": "fabric",
+  "color": "#f0f0f2",
+  "mount": "wall",
+  "tags": ["drapes", "window"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/window-curtains",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

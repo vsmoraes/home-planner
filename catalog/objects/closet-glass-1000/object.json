@@ -1,0 +1,34 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-glass-1000",
+  "name": "Wardrobe 100 cm, glass doors",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1000,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#4b4a47",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "glass",
+            "cols": 2,
+            "rail": true
+          },
+          {
+            "height": 560,
+            "front": "drawer"
+          }
+        ]
+      }
+    ]
+  }
+}

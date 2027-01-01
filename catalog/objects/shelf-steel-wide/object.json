@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shelf-steel-wide",
+  "name": "Steel-frame shelving, wide",
+  "category": "Living room",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 1100,
+    "depth": 500,
+    "height": 2140
+  },
+  "material": "wood",
+  "color": "#d9b88a",
+  "tags": ["bookcase", "metal", "industrial"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/steel_frame_shelves_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

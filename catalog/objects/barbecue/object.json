@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "barbecue",
+  "name": "Kettle barbecue",
+  "category": "Decoration",
+  "shape": "stool",
+  "dimensions": {
+    "width": 640,
+    "depth": 710,
+    "height": 1000
+  },
+  "material": "metal",
+  "color": "#2c2f33",
+  "tags": ["outdoor", "grill", "garden"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/charcoal-kettle-grill",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

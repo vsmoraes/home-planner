@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "office-chair-high-back",
+  "name": "High-back office chair",
+  "category": "Home office",
+  "shape": "officechair",
+  "dimensions": {
+    "width": 720,
+    "depth": 640,
+    "height": 1100
+  },
+  "material": "leather",
+  "color": "#59626d",
+  "tags": ["desk chair", "gaming"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/office-desk-chair",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

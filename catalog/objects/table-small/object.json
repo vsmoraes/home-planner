@@ -15,8 +15,10 @@
     "file": "wooden_table_02.glb",
     "preview": "wooden_table_02-preview.jpg",
     "shared": true,
+    "author": "Serhii Khromov",
     "source": "https://polyhaven.com/a/wooden_table_02",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

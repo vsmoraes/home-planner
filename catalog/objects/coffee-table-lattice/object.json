@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "coffee-table-lattice",
+  "name": "Lattice-top coffee table",
+  "category": "Living room",
+  "shape": "table",
+  "dimensions": {
+    "width": 1200,
+    "depth": 1200,
+    "height": 370
+  },
+  "material": "wood",
+  "color": "#5a2f1f",
+  "tags": ["modern", "square"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Amin",
+    "source": "https://polyhaven.com/a/modern_coffee_table_02",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

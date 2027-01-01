@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "toilet-close-coupled",
+  "name": "Close-coupled toilet",
+  "category": "Bathroom",
+  "shape": "toilet",
+  "dimensions": {
+    "width": 380,
+    "depth": 680,
+    "height": 780
+  },
+  "material": "ceramic",
+  "color": "#f0f2f5",
+  "tags": ["wc"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/white-porcelain-toilet",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

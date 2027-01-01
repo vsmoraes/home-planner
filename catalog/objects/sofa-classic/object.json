@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sofa-classic",
+  "name": "Classic two-seat sofa",
+  "category": "Living room",
+  "shape": "sofa",
+  "dimensions": {
+    "width": 1570,
+    "depth": 660,
+    "height": 800
+  },
+  "material": "fabric",
+  "color": "#d3cabd",
+  "tags": ["couch", "carved"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/Sofa_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

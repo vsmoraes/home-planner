@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-corner-900",
+  "name": "Corner base unit",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 900,
+    "depth": 900,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet", "corner"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "corner": 600,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,30 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-wall-corner-650",
+  "name": "Corner wall unit",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 650,
+    "depth": 650,
+    "height": 800
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "mount": "wall",
+  "elevation": 1450,
+  "tags": ["kitchen unit", "modular", "system", "wall cabinet", "corner"],
+  "layout": {
+    "family": "upper",
+    "corner": 370,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "basket-wicker",
+  "name": "Wicker tray basket",
+  "category": "Decoration",
+  "shape": "basket",
+  "dimensions": {
+    "width": 380,
+    "depth": 300,
+    "height": 120
+  },
+  "material": "wood",
+  "color": "#7b6144",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["storage"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/wicker_basket_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

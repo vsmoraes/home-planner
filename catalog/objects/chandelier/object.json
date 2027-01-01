@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "chandelier",
+  "name": "Chandelier",
+  "category": "Lighting",
+  "shape": "pendant",
+  "dimensions": {
+    "width": 780,
+    "depth": 780,
+    "height": 1040
+  },
+  "material": "metal",
+  "color": "#8a6a3c",
+  "mount": "ceiling",
+  "elevation": 1660,
+  "tags": ["ceiling lamp", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/Chandelier_03",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

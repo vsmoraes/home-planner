@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "fireplace-stone",
+  "name": "Stone fireplace",
+  "category": "Living room",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 2150,
+    "depth": 1260,
+    "height": 2200
+  },
+  "material": "stone",
+  "color": "#55575b",
+  "tags": ["hearth", "heating"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/stone-fireplace",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

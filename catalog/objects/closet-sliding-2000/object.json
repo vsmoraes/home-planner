@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-sliding-2000",
+  "name": "Sliding wardrobe 200 cm",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 2000,
+    "depth": 660,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "sliding": 2,
+    "columns": [
+      {
+        "rows": [{}]
+      },
+      {
+        "rows": [{}]
+      }
+    ]
+  }
+}

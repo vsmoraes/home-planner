@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "day-bed",
+  "name": "Day bed with cushions",
+  "category": "Bedroom",
+  "shape": "bed",
+  "dimensions": {
+    "width": 1970,
+    "depth": 860,
+    "height": 1130
+  },
+  "material": "wood",
+  "color": "#b58a55",
+  "tags": ["single bed", "couch"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Aron Łyczek",
+    "source": "https://polyhaven.com/a/vintage_day_bed",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

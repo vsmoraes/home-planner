@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bath-oval-modern",
+  "name": "Oval freestanding bathtub",
+  "category": "Bathroom",
+  "shape": "bath-oval",
+  "dimensions": {
+    "width": 1700,
+    "depth": 860,
+    "height": 620
+  },
+  "material": "ceramic",
+  "color": "#e6eef4",
+  "tags": ["bathtub", "modern"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/modern-freestanding-bathtub",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

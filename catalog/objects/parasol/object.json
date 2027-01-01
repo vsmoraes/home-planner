@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "parasol",
+  "name": "Parasol",
+  "category": "Decoration",
+  "shape": "lamp",
+  "dimensions": {
+    "width": 2440,
+    "depth": 2380,
+    "height": 2500
+  },
+  "material": "fabric",
+  "color": "#ece6da",
+  "tags": ["outdoor", "balcony", "garden", "umbrella"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/patio-umbrella",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

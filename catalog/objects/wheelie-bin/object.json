@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wheelie-bin",
+  "name": "Wheeled bin",
+  "category": "Decoration",
+  "shape": "basket",
+  "dimensions": {
+    "width": 640,
+    "depth": 740,
+    "height": 1070
+  },
+  "material": "plastic",
+  "color": "#2f6a44",
+  "tags": ["rubbish", "outdoor", "recycling"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/wheeled-trash-bin",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

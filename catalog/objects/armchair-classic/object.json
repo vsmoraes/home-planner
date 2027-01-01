@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "armchair-classic",
+  "name": "Classic carved armchair",
+  "category": "Living room",
+  "shape": "armchair",
+  "dimensions": {
+    "width": 850,
+    "depth": 770,
+    "height": 1060
+  },
+  "material": "fabric",
+  "color": "#dad8d4",
+  "tags": ["easy chair"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/ArmChair_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

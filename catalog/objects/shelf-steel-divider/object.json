@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shelf-steel-divider",
+  "name": "Steel-frame room divider",
+  "category": "Living room",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 2350,
+    "depth": 720,
+    "height": 2310
+  },
+  "material": "wood",
+  "color": "#8a5b3c",
+  "tags": ["bookcase", "metal", "industrial"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/steel_frame_shelves_03",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}
