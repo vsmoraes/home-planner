@@ -60,17 +60,7 @@ test('walks with WASD, arrow keys and a tap on the floor', async ({ page }) => {
     )
     .toBeGreaterThan(200);
   // Dragging only looks around.
-  await expect
-    .poll(
-      async () => {
-        const a = await position(page);
-        await page.waitForTimeout(300);
-        const b = await position(page);
-        return Math.hypot(a.x - b.x, a.y - b.y);
-      },
-      { timeout: 20000 },
-    )
-    .toBe(0);
+  await expect(host(page)).toHaveAttribute('data-route', 'false', { timeout: 30000 });
   const still = await position(page);
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.down();
@@ -80,6 +70,12 @@ test('walks with WASD, arrow keys and a tap on the floor', async ({ page }) => {
 });
 
 test('one clock moves the sun and turns the lamps on', async ({ page }) => {
+  // A small window: every pixel is drawn on the processor here.
+  if (page.viewportSize()!.width > 700) await page.setViewportSize({ width: 680, height: 480 });
+  // Automatic picks the light profile without a graphics card, as on CI.
+  await page.evaluate(() => localStorage.setItem('home-planner.graphics.v1', 'balanced'));
+  await page.reload();
+  await expect(host(page).locator('canvas')).toHaveCount(1, { timeout: 20000 });
   await enter(page);
   const time = page.locator('#walk-time');
   await time.fill('20');

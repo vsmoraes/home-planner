@@ -116,6 +116,7 @@ import {
 import {
   qualityProfile,
   normalizeQuality,
+  softwareRendering,
   createAssetLibrary,
   createDetailLibrary,
 } from './rendering/realistic-assets.mjs';
@@ -173,7 +174,9 @@ export async function makeViewer(
   try {
     preference = normalizeQuality(localStorage.getItem('home-planner.graphics.v1'));
   } catch {}
+  const software = softwareRendering();
   const quality = qualityProfile({
+    software,
     preference,
     coarse: matchMedia('(pointer:coarse)').matches,
     memory:
@@ -744,6 +747,8 @@ export async function makeViewer(
     host.dataset.density = String(density);
   }
   function keepPace() {
+    // Without a graphics card, resizing costs more than it saves.
+    if (software) return;
     const now = performance.now(),
       gap = now - lastFrame;
     lastFrame = now;
@@ -760,7 +765,7 @@ export async function makeViewer(
         setDensity(1);
         lastFrame = 0;
         render();
-      }, 350);
+      }, 600);
   }
   // One render per animation frame regardless of how many pointer/resize events arrive.
   function render() {
@@ -2895,6 +2900,7 @@ export async function makeViewer(
   let route: Point[] = [];
   function endRoute() {
     route = [];
+    host.dataset.route = 'false';
     spot.visible = false;
   }
   /** Tap a place to walk there. Walls and furniture count as "over there". */
@@ -2927,6 +2933,7 @@ export async function makeViewer(
       return;
     }
     route = path;
+    host.dataset.route = 'true';
     spot.position.set((end.x - last.origin.x) / 1000, 0.02, (end.y - last.origin.z) / 1000);
     spot.visible = true;
     if (!walkFrame) {

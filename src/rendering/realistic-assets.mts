@@ -37,8 +37,22 @@ export const qualityPreferences = ['auto', 'performance', 'balanced', 'ultra'] a
 export type QualityPreference = (typeof qualityPreferences)[number];
 export const normalizeQuality = (value: unknown): QualityPreference =>
   value === 'performance' || value === 'balanced' || value === 'ultra' ? value : 'auto';
+/** True when the browser draws 3D on the processor, without a graphics card. */
+export function softwareRendering() {
+  try {
+    const gl = document.createElement('canvas').getContext('webgl2');
+    if (!gl) return false;
+    const info = gl.getExtension('WEBGL_debug_renderer_info'),
+      name = String(gl.getParameter(info ? info.UNMASKED_RENDERER_WEBGL : gl.RENDERER));
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return /swiftshader|llvmpipe|software|basic render/i.test(name);
+  } catch {
+    return false;
+  }
+}
 export function qualityProfile({
   coarse = false,
+  software = false,
   memory = 8,
   dpr = 1,
   preference = 'auto' as QualityPreference,
@@ -75,7 +89,7 @@ export function qualityProfile({
     };
   // Safari caps the reported core count on every iPhone and gives no memory
   // figure, so a low core count says nothing about a phone's graphics.
-  const low = coarse && memory <= 3;
+  const low = software || (coarse && memory <= 3);
   return {
     name: low ? 'economy' : coarse ? 'mobile' : 'desktop',
     textureSize: low ? 384 : coarse ? 512 : 1024,

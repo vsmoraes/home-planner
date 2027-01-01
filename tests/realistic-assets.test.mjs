@@ -39,3 +39,7 @@ test('explicit quality levels provide bounded progressive budgets',()=>{
  const performance=qualityProfile({preference:'performance',dpr:3}),balanced=qualityProfile({preference:'balanced',dpr:3}),ultra=qualityProfile({preference:'ultra',dpr:3});
  assert.equal(performance.shadows,false);assert.ok(balanced.textureSize>performance.textureSize);assert.ok(ultra.textureSize>balanced.textureSize);assert.ok(ultra.shadowSize>balanced.shadowSize);assert.ok(ultra.pixelRatio<=2);
 });
+test('without a graphics card the light profile is used unless another is chosen',()=>{
+ const auto=qualityProfile({software:true}),chosen=qualityProfile({software:true,preference:'balanced'});
+ assert.equal(auto.name,'economy');assert.equal(auto.shadows,false);assert.equal(chosen.name,'balanced');assert.equal(chosen.physical,true);
+});
