@@ -19,6 +19,7 @@
     "tests/e2e/**/*.ts",
     "tests/browser/**/*.ts",
     "scripts/catalog-registry.mts",
+    "scripts/optimize-dist.mts",
     "tests/catalog-registry.test.mts"
   ],
   "exclude": ["src/vendor", "node_modules", "dist"]

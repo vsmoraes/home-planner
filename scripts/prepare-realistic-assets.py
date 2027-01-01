@@ -1,4 +1,5 @@
 """One-time developer asset preparation. The deployed editor never calls the asset API.
+The published textures were converted to WebP and the environment halved afterwards: do the same after a rerun.
 Uses selected CC0 Poly Haven models and textures; retains provenance and local bytes.
 """
 from pathlib import Path

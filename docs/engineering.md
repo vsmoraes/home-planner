@@ -42,6 +42,16 @@ Use actual browser screenshots at 1440×900 and 390×844, with and without a sel
 
 The editor uses a single WebGL renderer with device-aware limits. Performance disables expensive lighting and shadows, Balanced prioritizes responsive editing, and Ultra increases asset and shadow-map budgets and optionally enables screen-space ambient occlusion. The renderer falls back to direct rendering if the postprocessing pipeline cannot run. Graphics preferences are local device settings, separate from project JSON.
 
+## Daylight and walkthrough
+
+`src/domain/light-volume.mts` bakes bounced light into a coarse grid of probes from the same boxes the 3D view is built from, without Three.js or the DOM. `src/rendering/light-worker.mts` runs it off the main thread, first as a quick draft and then in full, and `src/rendering/bounced-light.mts` replaces the constant ambient term of the standard materials with a lookup in that grid. Only physical quality profiles use it. Windows, sun patches and lamps are sampled directly, because evenly spread rays miss them and leave blotches.
+
+`src/domain/sun.mts` places the sun from the time of day and the optional project field `sun` (`north`, and `hemisphere` when southern). It assumes a mid-season day at a middle latitude and is not a solar study. The time of day is a device preference. The dollhouse keeps an overhead studio sun. `walkPath` in `src/domain/walkthrough.mts` plans the route to a tapped spot; keys always take over from it.
+
+## Build-time model compression
+
+`scripts/optimize-dist.mts` runs after Vite and compresses the models in `dist/` with meshopt and WebP. Sources stay plain glTF, which the catalog validator requires.
+
 ## Regression evidence and remaining work
 
 - Strict application compilation and ESLint pass. After the community catalog migration, 154/154 Vitest tests passed across 29 files, with 70.49% lines, 68.36% statements, 71.42% functions and 55.62% branches. The 99 legacy IDs and 15 original model mappings passed compatibility checks; new contribution validation exercises JSON-only objects, embedded models, bad inputs and size limits. Coverage includes the editor, 3D controller and historical Photo Studio composition preview (removed in v3.0). Minimum enforced coverage is 68% lines, 65% statements, 69% functions and 53% branches. Further accessibility, GPU and edge-case tests are planned.

@@ -159,11 +159,15 @@ export function createAssetLibrary(
     | Promise<import('three/examples/jsm/loaders/GLTFLoader.js').GLTFLoader>
     | undefined;
   const loader = () =>
-    (loaderPromise ??= (
+    (loaderPromise ??= Promise.all([
       import('../vendor/loaders/GLTFLoader.js') as Promise<
         Pick<typeof import('three/examples/jsm/loaders/GLTFLoader.js'), 'GLTFLoader'>
-      >
-    ).then(({ GLTFLoader }) => new GLTFLoader()));
+      >,
+      import('../vendor/loaders/meshopt_decoder.module.js'),
+      // The build compresses model geometry; plain models load the same way.
+    ]).then(([{ GLTFLoader }, { MeshoptDecoder }]) =>
+      new GLTFLoader().setMeshoptDecoder(MeshoptDecoder),
+    ));
   function pump() {
     while (!stopped && running < (quality?.concurrency || 2) && queue.length) {
       const task = queue.shift()!;

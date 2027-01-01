@@ -8,6 +8,7 @@ for(const [source,dest] of [
   ['node_modules/three/examples/jsm/loaders/GLTFLoader.js','loaders/GLTFLoader.js'],
   ['node_modules/three/examples/jsm/loaders/RGBELoader.js','loaders/RGBELoader.js'],
   ['node_modules/three/examples/jsm/utils/BufferGeometryUtils.js','utils/BufferGeometryUtils.js'],
+  ['node_modules/three/examples/jsm/libs/meshopt_decoder.module.js','loaders/meshopt_decoder.module.js'],
   ['node_modules/three/LICENSE','THREE-LICENSE.txt']
 ]) await copyFile(new URL(source,root),new URL(dest,vendor));
 const licenses=new URL('public/vendor-licenses/',root);

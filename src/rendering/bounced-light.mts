@@ -1,4 +1,5 @@
 import type * as Three from 'three';
+import type { LightJob } from './light-worker.mjs';
 import type { LightScene, LightVolume } from '../domain/light-volume.mjs';
 /** Replaces the constant ambient term of every standard material with light
  * looked up in the baked volume. Nothing is baked per object, so furniture can
@@ -9,7 +10,7 @@ export function createBouncedLight(
     rays = 128,
     spacing = 0.3,
     onReady = () => {},
-  }: { rays?: number; spacing?: number; onReady?: (ms: number) => void } = {},
+  }: { rays?: number; spacing?: number; onReady?: (ms: number, draft: boolean) => void } = {},
 ) {
   const uniforms = {
     giOn: { value: 0 },
@@ -23,6 +24,7 @@ export function createBouncedLight(
   const patched = new WeakSet<Three.Material>();
   let worker: Worker | null = null,
     request = 0,
+    timer: ReturnType<typeof setTimeout> | undefined,
     wanted = '',
     volume: LightVolume | null = null;
   function patch(material: Three.Material) {
@@ -102,31 +104,43 @@ export function createBouncedLight(
       const key = JSON.stringify(scene);
       if (key === wanted) return;
       wanted = key;
-      worker?.terminate();
-      worker = new Worker(new URL('./light-worker.mts', import.meta.url), { type: 'module' });
-      worker.onmessage = ({
-        data,
-      }: MessageEvent<{ id: number; volume: LightVolume | null; ms: number }>) => {
-        if (data.id !== request) return;
-        free();
-        volume = data.volume;
-        if (volume) {
-          const { channels, size, min, cell } = volume;
-          [uniforms.giR, uniforms.giG, uniforms.giB].forEach(
-            (u, i) => (u.value = texture(channels[i], size)),
-          );
-          uniforms.giMin.value.set(...min);
-          uniforms.giCell.value.set(...cell);
-          uniforms.giSize.value.set(size[0] * cell[0], size[1] * cell[1], size[2] * cell[2]);
-        }
-        uniforms.giOn.value = volume ? 1 : 0;
-        onReady(data.ms);
-      };
-      worker.postMessage({ id: ++request, scene, rays, spacing });
+      const id = ++request;
+      clearTimeout(timer);
+      // Dragging the sun or an object asks many times: only the last one counts.
+      timer = setTimeout(() => {
+        worker?.terminate();
+        worker = new Worker(new URL('./light-worker.mts', import.meta.url), { type: 'module' });
+        worker.onmessage = ({
+          data,
+        }: MessageEvent<{
+          id: number;
+          volume: LightVolume | null;
+          ms: number;
+          draft: boolean;
+        }>) => {
+          if (data.id !== request) return;
+          free();
+          volume = data.volume;
+          if (volume) {
+            const { channels, size, min, cell } = volume;
+            [uniforms.giR, uniforms.giG, uniforms.giB].forEach(
+              (u, i) => (u.value = texture(channels[i], size)),
+            );
+            uniforms.giMin.value.set(...min);
+            uniforms.giCell.value.set(...cell);
+            uniforms.giSize.value.set(size[0] * cell[0], size[1] * cell[1], size[2] * cell[2]);
+          }
+          uniforms.giOn.value = volume ? 1 : 0;
+          onReady(data.ms, data.draft);
+        };
+        worker.postMessage({ id, scene, rays, spacing } satisfies LightJob);
+      }, 120);
     },
     active: () => uniforms.giOn.value > 0,
     volume: () => volume,
     dispose() {
+      clearTimeout(timer);
+      request++;
       worker?.terminate();
       free();
     },

@@ -6,7 +6,9 @@ Home Planner is a browser-based, mobile-first floor plan and interior design app
 
 - Precision 2D plans with architectural furniture silhouettes: walls, openings, columns, dimensions, multiple levels, snapping, undo/redo and metric/imperial units.
 - Precision Studio responsive interface with a compact tool rail and property inspector, shaded 3D dollhouse, floor and wall materials, furniture and configurable objects.
-- Alternative layouts, walkthroughs and adaptive real-time graphics quality.
+- Walkthroughs with real daylight: light bounces between rooms, follows the time of day and the plan's north, and lamps come on in the evening. Move by tapping the floor, with WASD or arrow keys, or with the on-screen pad.
+- Save any 3D view as an image.
+- Alternative layouts and adaptive real-time graphics quality.
 - Local autosave, portable JSON project import/export, SVG and print output.
 - Responsive desktop and touch controls; WebGL features depend on device capabilities.
 
@@ -23,7 +25,7 @@ Open the URL printed by Vite. No API credentials are required. Generated vendor 
 
 ## Graphics quality
 
-In the 3D editor, choose **View → Graphics quality**. Automatic adapts to your device; Performance reduces rendering cost; Balanced enables physical materials and shadows; Ultra uses higher texture/shadow budgets and optional ambient occlusion. The Reference grid setting is independent of the 2D plan and off by default. Rendering remains local.
+In the 3D editor, choose **View → Graphics quality**. Automatic adapts to your device; Performance reduces rendering cost; Balanced enables physical materials and shadows; Ultra uses higher texture/shadow budgets and optional ambient occlusion. The Reference grid setting is independent of the 2D plan and off by default. Rendering remains local. While you move, slow devices lower the resolution for a moment; the picture sharpens when you stop.
 
 ## Contribute an object
 

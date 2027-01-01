@@ -136,3 +136,90 @@ export function walkDelta(yaw: number, forward: number, strafe: number, seconds:
     y: (-Math.cos(yaw) * forward + Math.sin(yaw) * strafe) * d,
   };
 }
+
+/** A walkable route to a tapped spot, through doorways and around furniture.
+ * When the spot itself is blocked, it ends at the closest place to stand. */
+export function walkPath(world: WalkWorld, from: Point, to: Point, step = 150): Point[] {
+  const { bounds: b } = world,
+    nx = Math.ceil(b.width / step) + 1,
+    ny = Math.ceil(b.height / step) + 1;
+  if (nx * ny > 60000) step *= Math.sqrt((nx * ny) / 60000);
+  const w = Math.ceil(b.width / step) + 1,
+    h = Math.ceil(b.height / step) + 1,
+    at = (k: number) => ({ x: b.x + (k % w) * step, y: b.y + Math.floor(k / w) * step }),
+    clear = new Int8Array(w * h);
+  const open = (k: number) => {
+    if (!clear[k]) clear[k] = walkClear(world, at(k)) ? 1 : -1;
+    return clear[k] > 0;
+  };
+  // A straight line needs no search.
+  const visible = (p: Point, q: Point) => {
+    const n = Math.max(1, Math.ceil(Math.hypot(q.x - p.x, q.y - p.y) / 25));
+    for (let i = 1; i <= n; i++)
+      if (!walkClear(world, { x: p.x + ((q.x - p.x) * i) / n, y: p.y + ((q.y - p.y) * i) / n }))
+        return false;
+    return true;
+  };
+  if (visible(from, to)) return [to];
+  const cost = new Float32Array(w * h).fill(Infinity),
+    parent = new Int32Array(w * h).fill(-1),
+    done = new Uint8Array(w * h),
+    buckets: number[][] = [[]];
+  const push = (k: number, c: number) => {
+    const i = Math.round(c * 2);
+    (buckets[i] ??= []).push(k);
+  };
+  const sx = Math.round((from.x - b.x) / step),
+    sy = Math.round((from.y - b.y) / step);
+  for (let j = -2; j <= 2; j++)
+    for (let i = -2; i <= 2; i++) {
+      const x = sx + i,
+        y = sy + j,
+        k = y * w + x;
+      if (x < 0 || y < 0 || x >= w || y >= h || !open(k) || !visible(from, at(k))) continue;
+      cost[k] = Math.hypot(i, j);
+      push(k, cost[k]);
+    }
+  let best = -1,
+    nearest = Math.hypot(to.x - from.x, to.y - from.y);
+  for (let i = 0; i < buckets.length; i++)
+    for (const k of buckets[i] ?? []) {
+      if (done[k]) continue;
+      done[k] = 1;
+      const p = at(k),
+        gap = Math.hypot(to.x - p.x, to.y - p.y);
+      if (gap < nearest - 1) {
+        nearest = gap;
+        best = k;
+      }
+      const cx = k % w,
+        cy = Math.floor(k / w);
+      for (let dy = -1; dy <= 1; dy++)
+        for (let dx = -1; dx <= 1; dx++) {
+          const x = cx + dx,
+            y = cy + dy,
+            m = y * w + x;
+          if ((!dx && !dy) || x < 0 || y < 0 || x >= w || y >= h || done[m]) continue;
+          const c = cost[k] + Math.hypot(dx, dy);
+          if (c >= cost[m] || !open(m)) continue;
+          cost[m] = c;
+          parent[m] = k;
+          push(m, c);
+        }
+    }
+  if (best < 0) return [];
+  const route: Point[] = [];
+  for (let k = best; k >= 0; k = parent[k]) route.unshift(at(k));
+  if (visible(route[route.length - 1], to)) route.push(to);
+  // Pull the route straight wherever the next corner is already in sight.
+  const out: Point[] = [];
+  let here = from;
+  for (let i = 0; i < route.length; ) {
+    let j = route.length - 1;
+    while (j > i && !visible(here, route[j])) j--;
+    here = route[j];
+    out.push(here);
+    i = j + 1;
+  }
+  return out;
+}

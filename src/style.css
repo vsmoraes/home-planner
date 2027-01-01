@@ -721,6 +721,14 @@ button:focus-visible,input:focus-visible,select:focus-visible{outline-color:var(
 .walk-pad [data-walk=left]{grid-column:1;grid-row:2}
 .walk-pad [data-walk=back]{grid-column:2;grid-row:2}
 .walk-pad [data-walk=right]{grid-column:3;grid-row:2}
+.sun-row{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:10px;min-height:44px}
+.sun-row input{width:100%;min-width:0;min-height:44px;margin:0;accent-color:var(--accent)}
+.sun-row output{font-size:13px;font-weight:650;font-variant-numeric:tabular-nums;min-width:44px;text-align:right}
+.sun-compass{display:inline-flex;align-items:center;justify-content:flex-end;gap:6px}
+.sun-compass i{font-style:normal;display:inline-block}
+.walk-sun{position:absolute;right:6px;bottom:12px;width:min(300px,calc(100% - 196px));grid-template-columns:auto minmax(0,1fr) auto;gap:8px;padding:0 12px;background:var(--panel);color:var(--ink);border:1px solid var(--line);border-radius:22px;box-shadow:var(--shadow);pointer-events:auto;box-sizing:border-box}
+.walk-header .walk-save{margin-left:auto;width:44px;padding:0;display:grid;place-items:center}.walk-save svg{width:20px;height:20px}
+.walk-sun svg{width:18px;height:18px;display:block}
 .immersive-exit{position:absolute;top:12px;left:12px;z-index:12}
 @media(width > 900px) and (height > 600px), (width > 1100px){.walk-pad{opacity:.68}.walk-pad:hover{opacity:1}}
 @media(max-height:500px) and (orientation:landscape){.walk-pad{grid-template-columns:repeat(3,44px);grid-template-rows:repeat(2,44px);margin-bottom:3px}.walk-toolbar{inset:6px}.walk-hint{top:48px}}

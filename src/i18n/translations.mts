@@ -547,7 +547,16 @@ Exit walkthrough|Salir del recorrido|Sair do passeio
 Daylight|Luz de día|Luz do dia
 Evening|Atardecer|Anoitecer
 Go to room|Ir a habitación|Ir para cômodo
-Drag to look around · WASD / arrow keys to walk|Arrastra para mirar · WASD / flechas para caminar|Arraste para olhar · WASD / setas para caminhar
+Drag to look · Tap to walk · WASD / arrow keys|Arrastra para mirar · Toca para caminar · WASD / flechas|Arraste para olhar · Toque para andar · WASD / setas
+Time of day|Hora del día|Hora do dia
+Time of day in the walkthrough|Hora del día en el recorrido|Hora do dia no passeio
+North on the plan|Norte en el plano|Norte na planta
+Hemisphere|Hemisferio|Hemisfério
+Northern|Norte|Norte
+Southern|Sur|Sul
+Save image|Guardar imagen|Salvar imagem
+Image saved|Imagen guardada|Imagem salva
+The image could not be saved.|No se pudo guardar la imagen.|Não foi possível salvar a imagem.
 Walk controls|Controles del recorrido|Controles do passeio
 Walk forward|Caminar hacia delante|Andar para frente
 Walk backward|Caminar hacia atrás|Andar para trás

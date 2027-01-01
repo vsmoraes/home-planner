@@ -97,6 +97,7 @@ function isGridHelper(o: Three.Object3D): o is Three.GridHelper {
 import { skirtingFaces } from './rendering/render-detail.mjs';
 import {
   walkClear,
+  walkPath,
   walkWorld,
   walkSpawn,
   walkMove,
@@ -121,6 +122,7 @@ import {
 import { REALISTIC_ASSETS } from './rendering/asset-manifest.mjs';
 import { createBouncedLight } from './rendering/bounced-light.mjs';
 import { brightnessAt, type LightBox, type Vec3 } from './domain/light-volume.mjs';
+import { DEFAULT_SUN, sunVector, type SunSettings } from './domain/sun.mjs';
 import { createContactShadows } from './rendering/contact-shadows.mjs';
 import {
   resizeObject,
@@ -198,7 +200,8 @@ export async function makeViewer(
     ? createBouncedLight(THREE, {
         rays: quality.name === 'ultra' ? 192 : 96,
         spacing: quality.name === 'ultra' ? 0.25 : 0.32,
-        onReady: (ms) => {
+        onReady: (ms, draft) => {
+          host.dataset.light = draft ? 'draft' : 'ready';
           host.dataset.lightBakeMs = String(Math.round(ms));
           applyLighting();
           render();
@@ -277,6 +280,7 @@ export async function makeViewer(
     walking: WalkState | null = null,
     walkFrame = 0,
     walkPointer: PointerRecord | null = null,
+    walkTap: Point | null = null,
     lighting = 'day',
     lightFixtures: { position: Three.Vector3; power: Vec3 }[] = [],
     walkClock = 0;
@@ -312,24 +316,29 @@ export async function makeViewer(
   function dirtyShadows() {
     renderer.shadowMap.needsUpdate = true;
   }
-  /** Indoors the sun comes in low through the largest windows; the dollhouse
-   * keeps its overhead studio sun. */
+  let hour = 15,
+    facing: SunSettings = DEFAULT_SUN;
+  /** Indoors the sun follows the time and the plan's north; the dollhouse keeps
+   * its overhead studio sun, which shows every room equally. */
   function sunDirection() {
-    if (!walking || !currentLevel || !last) return new THREE.Vector3(0.3, 1, 0.22).normalize();
-    let x = 0,
-      z = 0;
-    for (const o of currentLevel.openings) {
-      const w = o.kind === 'window' && currentLevel.walls.find((w) => w.id === o.wallId);
-      if (!w) continue;
-      const p = at(w, o.offset),
-        a = angle(w),
-        n = { x: -Math.sin(a), y: Math.cos(a) },
-        outward = (p.x - last.origin.x) * n.x + (p.y - last.origin.z) * n.y > 0 ? 1 : -1;
-      x += n.x * outward * o.width * o.height;
-      z += n.y * outward * o.width * o.height;
-    }
-    const heading = (x || z ? Math.atan2(z, x) : 0.6) - 0.5;
-    return new THREE.Vector3(Math.cos(heading), 0.72, Math.sin(heading)).normalize();
+    if (!walking) return new THREE.Vector3(0.3, 1, 0.22).normalize();
+    const { x, y, z } = sunVector(hour, facing);
+    return new THREE.Vector3(x, Math.max(0.04, y), z).normalize();
+  }
+  /** 0 on the horizon, 1 once the sun is well up. */
+  function sunHeight() {
+    return THREE.MathUtils.smoothstep(sunVector(hour, facing).y, 0, 0.5);
+  }
+  function setSun(time: number, settings: SunSettings) {
+    if (time === hour && JSON.stringify(settings) === JSON.stringify(facing)) return;
+    hour = time;
+    facing = settings;
+    host.dataset.sunHour = String(time);
+    if (!walking) return;
+    shadowBounds();
+    applyLighting();
+    bakeLight();
+    render();
   }
   function shadowBounds() {
     sun.position.copy(sunDirection()).multiplyScalar(extent * 1.5);
@@ -408,7 +417,10 @@ export async function makeViewer(
   }
   function sunColour(): Vec3 {
     if (lighting === 'evening') return walking ? [0, 0, 0] : [0.5, 0.36, 0.26];
-    return walking ? [9, 7.9, 6.3] : [2.6, 2.4, 2.1];
+    if (!walking) return [2.6, 2.4, 2.1];
+    const k = sunHeight(),
+      strength = THREE.MathUtils.smoothstep(sunVector(hour, facing).y, 0.005, 0.2);
+    return [9 * strength, (5.4 + 2.5 * k) * strength, (2.6 + 3.7 * k) * strength];
   }
   /** Eyes adapt when stepping from a bright living room into a dim hall. */
   function adaptExposure() {
@@ -539,7 +551,7 @@ export async function makeViewer(
           ? [0.03, 0.045, 0.09]
           : [0.26, 0.27, 0.34]
         : walking
-          ? [2.5, 2.9, 3.4]
+          ? ([2.5, 2.9, 3.4].map((v) => v * (0.4 + 0.6 * sunHeight())) as Vec3)
           : [0.98, 1.0, 1.04],
       roof: !!walking,
     });
@@ -639,8 +651,16 @@ export async function makeViewer(
   }
 
   const materials = {
-    wall: new THREE.MeshStandardMaterial({ color: 0xe9e6db, roughness: 0.92 }),
-    wallCap: new THREE.MeshStandardMaterial({ color: 0x37363a, roughness: 0.88 }),
+    wall: new THREE.MeshStandardMaterial({
+      color: 0xe9e6db,
+      roughness: 0.92,
+      shadowSide: THREE.DoubleSide,
+    }),
+    wallCap: new THREE.MeshStandardMaterial({
+      color: 0x37363a,
+      roughness: 0.88,
+      shadowSide: THREE.DoubleSide,
+    }),
     column: new THREE.MeshStandardMaterial({ color: 0x7d9196, roughness: 0.83 }),
     frame: new THREE.MeshStandardMaterial({ color: 0x514b43, roughness: 0.58, metalness: 0.18 }),
     glass: new THREE.MeshStandardMaterial({
@@ -711,6 +731,37 @@ export async function makeViewer(
         render();
       });
   }
+  // Moving must stay fluid on any phone: when frames run late the resolution
+  // drops a step, and the picture sharpens again as soon as movement stops.
+  let density = 1,
+    pace = 20,
+    lastFrame = 0,
+    settle: ReturnType<typeof setTimeout> | undefined;
+  function setDensity(value: number) {
+    density = value;
+    renderer.setPixelRatio(quality.pixelRatio * density);
+    composer?.setPixelRatio(quality.pixelRatio * density);
+    host.dataset.density = String(density);
+  }
+  function keepPace() {
+    const now = performance.now(),
+      gap = now - lastFrame;
+    lastFrame = now;
+    // A long pause is not a slow frame.
+    pace = gap < 400 ? pace * 0.85 + gap * 0.15 : 20;
+    if (pace > 42 && density > 0.6) {
+      setDensity(Math.max(0.55, density - 0.15));
+      pace = 25;
+    }
+    clearTimeout(settle);
+    if (density < 1)
+      settle = setTimeout(() => {
+        if (disposed || !active) return;
+        setDensity(1);
+        lastFrame = 0;
+        render();
+      }, 350);
+  }
   // One render per animation frame regardless of how many pointer/resize events arrive.
   function render() {
     if (!active || frame) return;
@@ -736,6 +787,7 @@ export async function makeViewer(
         renderer.setSize(lastWidth, lastHeight, false);
         composer?.setSize(lastWidth, lastHeight);
       }
+      keepPace();
       updateCutaway();
       updateRoomLights();
       bounced?.patch(scene);
@@ -940,6 +992,9 @@ export async function makeViewer(
       map,
       roughness: f.material === 'satin' ? 0.35 : f.material === 'marble' ? 0.42 : 0.88,
       side: wall ? THREE.FrontSide : THREE.DoubleSide,
+      // Hidden joints are removed from the mesh, so both sides must cast shadow
+      // or the sun slips through the corners.
+      shadowSide: THREE.DoubleSide,
     });
     const key = (
       {
@@ -2472,6 +2527,7 @@ export async function makeViewer(
         e.stopImmediatePropagation();
         if (e.button === 0) {
           walkPointer = { id: e.pointerId, x: e.clientX, y: e.clientY };
+          walkTap = { x: e.clientX, y: e.clientY };
           canvas.setPointerCapture(e.pointerId);
         }
         return;
@@ -2566,6 +2622,8 @@ export async function makeViewer(
         if (walkPointer?.id === e.pointerId) {
           e.preventDefault();
           e.stopImmediatePropagation();
+          if (walkTap && Math.hypot(e.clientX - walkTap.x, e.clientY - walkTap.y) > 8)
+            walkTap = null;
           walking.yaw += (e.clientX - walkPointer.x) * 0.004;
           walking.pitch = THREE.MathUtils.clamp(
             walking.pitch + (e.clientY - walkPointer.y) * 0.003,
@@ -2720,7 +2778,9 @@ export async function makeViewer(
     'pointerup',
     (e) => {
       if (walking) {
+        if (walkPointer?.id === e.pointerId && walkTap) walkTo(e);
         walkPointer = null;
+        walkTap = null;
         return;
       }
       if (furnitureDrag?.pid === e.pointerId) {
@@ -2819,8 +2879,93 @@ export async function makeViewer(
     host.dataset.walkPosition = JSON.stringify(p);
     render();
   }
+  const spot = new THREE.Mesh(
+    new THREE.RingGeometry(0.13, 0.17, 40),
+    new THREE.MeshBasicMaterial({
+      color: 0xffffff,
+      transparent: true,
+      opacity: 0.85,
+      depthWrite: false,
+      toneMapped: false,
+    }),
+  );
+  spot.rotation.x = -Math.PI / 2;
+  spot.visible = false;
+  scene.add(spot);
+  let route: Point[] = [];
+  function endRoute() {
+    route = [];
+    spot.visible = false;
+  }
+  /** Tap a place to walk there. Walls and furniture count as "over there". */
+  function walkTo(e: PointerEvent) {
+    if (!walking || !last) return;
+    const rect = canvas.getBoundingClientRect();
+    camera.updateMatrixWorld();
+    ray.setFromCamera(
+      new THREE.Vector2(
+        ((e.clientX - rect.left) / rect.width) * 2 - 1,
+        -((e.clientY - rect.top) / rect.height) * 2 + 1,
+      ),
+      camera,
+    );
+    const hit = ray.intersectObjects(
+      [...pickables.filter((m) => m.visible && !m.userData.proxy), ...furniture.pickables()],
+      false,
+    )[0];
+    if (!hit) return;
+    const target = {
+      x: hit.point.x * 1000 + last.origin.x,
+      y: hit.point.z * 1000 + last.origin.z,
+    };
+    const path = walkPath(walking.world, walking.position, target);
+    if (!path.length) return;
+    const end = path[path.length - 1];
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      walking.position = end;
+      pointWalkCamera();
+      return;
+    }
+    route = path;
+    spot.position.set((end.x - last.origin.x) / 1000, 0.02, (end.y - last.origin.z) / 1000);
+    spot.visible = true;
+    if (!walkFrame) {
+      walkClock = 0;
+      walkFrame = requestAnimationFrame(walkTick);
+    }
+    render();
+  }
+  function followRoute(now: number) {
+    if (!walking) return;
+    let left = 2.1 * Math.min(100, walkClock ? now - walkClock : 16);
+    walkClock = now;
+    while (route.length && left > 0) {
+      const next = route[0],
+        dx = next.x - walking.position.x,
+        dy = next.y - walking.position.y,
+        d = Math.hypot(dx, dy);
+      if (d <= left) {
+        walking.position = { ...next };
+        route.shift();
+        left -= d;
+      } else {
+        walking.position = {
+          x: walking.position.x + (dx / d) * left,
+          y: walking.position.y + (dy / d) * left,
+        };
+        left = 0;
+      }
+    }
+    if (!route.length) endRoute();
+    pointWalkCamera();
+    if (route.length) walkFrame = requestAnimationFrame(walkTick);
+  }
   function walkTick(now: number) {
     walkFrame = 0;
+    if (walking && !walkKeys.size && route.length) {
+      followRoute(now);
+      return;
+    }
     if (!walking || !walkKeys.size) return;
     const forward = Number(walkKeys.has('forward')) - Number(walkKeys.has('back')),
       strafe = Number(walkKeys.has('right')) - Number(walkKeys.has('left'));
@@ -2837,6 +2982,8 @@ export async function makeViewer(
   }
   function walkInput(direction: Direction, down: boolean) {
     if (!walking) return;
+    // The keys always win over a tapped route.
+    endRoute();
     if (down) walkKeys.add(direction);
     else walkKeys.delete(direction);
     if (walkKeys.size && !walkFrame) {
@@ -2892,6 +3039,9 @@ export async function makeViewer(
     });
     host.dataset.walking = 'true';
     setIndoors(true);
+    const room = world.rooms.find((r) => insideRoom(position, r.points)),
+      view = room && bestView(world, room);
+    if (view) Object.assign(walking, { position: view.p, yaw: view.yaw, pitch: 0.1 });
     pointWalkCamera();
     onWalkChange?.(true);
     return true;
@@ -2900,6 +3050,7 @@ export async function makeViewer(
     if (!walking) return;
     const { saved } = walking;
     walking = null;
+    endRoute();
     walkKeys.clear();
     walkPointer = null;
     if (walkFrame) cancelAnimationFrame(walkFrame);
@@ -2962,6 +3113,7 @@ export async function makeViewer(
     if (!walking) return false;
     const room = walking.world.rooms.find((r) => r.id === id);
     if (!room) return false;
+    endRoute();
     const center = {
       x: room.points.reduce((n, p) => n + p.x, 0) / room.points.length,
       y: room.points.reduce((n, p) => n + p.y, 0) / room.points.length,
@@ -2982,6 +3134,33 @@ export async function makeViewer(
     walking.pitch = 0;
     pointWalkCamera();
     return true;
+  }
+  /** The current view as a sharp PNG, without any of the app's controls. */
+  async function capture(longest = 2560) {
+    if (!active || !lastWidth || !lastHeight) return null;
+    clearTimeout(settle);
+    const previous = quality.pixelRatio,
+      limit = Math.min(longest, renderer.capabilities.maxTextureSize),
+      ratio = Math.max(previous, limit / Math.max(lastWidth, lastHeight)),
+      marker = spot.visible;
+    spot.visible = false;
+    renderer.setPixelRatio(ratio);
+    composer?.setPixelRatio(ratio);
+    try {
+      bounced?.patch(scene);
+      if (composer) composer.render();
+      else renderer.render(scene, camera);
+      // Copy in the same task: the drawing buffer is not kept afterwards.
+      const copy = document.createElement('canvas');
+      copy.width = canvas.width;
+      copy.height = canvas.height;
+      copy.getContext('2d')?.drawImage(canvas, 0, 0);
+      return await new Promise<Blob | null>((done) => copy.toBlob(done, 'image/png'));
+    } finally {
+      spot.visible = marker;
+      setDensity(1);
+      render();
+    }
   }
   function setPresentation(value: boolean) {
     presentation = !!value;
@@ -3019,11 +3198,14 @@ export async function makeViewer(
   }
   function dispose() {
     disposed = true;
+    clearTimeout(settle);
     hostEvents.abort();
     cancelAnimationFrame(spinFrame);
     disposeEffects();
     hide();
     bounced?.dispose();
+    spot.geometry.dispose();
+    spot.material.dispose();
     outside?.material.map?.dispose();
     outside?.material.dispose();
     outside?.geometry.dispose();
@@ -3067,6 +3249,8 @@ export async function makeViewer(
     walkKeyboard,
     stopWalkingInput,
     setLighting,
+    setSun,
+    capture,
     goWalkRoom,
     setPresentation,
   };

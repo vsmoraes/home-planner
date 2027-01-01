@@ -1,3 +1,4 @@
+import type { SunSettings } from './sun.mjs';
 /** Domain coordinates and lengths use canonical millimetres. */
 export interface Point {
   x: number;
@@ -115,6 +116,8 @@ export interface Project extends ProjectIdentity {
   defaultHeight: number;
   levels: Level[];
   activeLevel: number;
+  /** Which way the plan faces. Absent in older files: north is up. */
+  sun?: SunSettings;
 }
 export interface RoomSegment extends Segment {
   u: Point;

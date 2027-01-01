@@ -1,3 +1,4 @@
+import { clampHour, DEFAULT_SUN, formatHour, isEvening } from './domain/sun.mjs';
 import { canvasControlBounds } from './ui/canvas-controls.mjs';
 import type {
   Project,
@@ -154,6 +155,8 @@ const $ = required,
   catalogKey = 'custom-home.catalog.v1';
 const icons: Record<string, string> = {
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
+  camera: '<path d="M4 7h4l2-3h4l2 3h4v13H4V7Z"/><circle cx="12" cy="13" r="4"/>',
+  sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
   walk: '<circle cx="13" cy="4" r="2"/><path d="m8 21 3-7 3 2 3 5M5 11l5-3 3 4 5 1M10 8l1 6"/>',
   vertical: '<path d="M12 3v18M8 7l4-4 4 4m-8 10 4 4 4-4"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -312,9 +315,13 @@ let viewMode: '2d' | '3d' = '2d',
   walking = false,
   immersive = false;
 
-let lighting = 'day';
+let lighting = 'day',
+  sunHour = 15;
 try {
   lighting = localStorage.getItem('home-planner.lighting.v1') === 'evening' ? 'evening' : 'day';
+  const saved = localStorage.getItem('home-planner.hour.v1');
+  sunHour = clampHour(saved === null ? NaN : Number(saved));
+  if (isEvening(sunHour) !== (lighting === 'evening')) sunHour = lighting === 'evening' ? 20 : 15;
 } catch {}
 const updateMobileLayout = installMobileLayout({ getMode: () => viewMode });
 const systemAppearance = matchMedia('(prefers-color-scheme: dark)');
@@ -481,6 +488,7 @@ async function setView(mode: unknown) {
   }
   viewer.setAppearance(resolvedAppearance);
   viewer.setLighting(lighting);
+  renderSun();
   viewer.show();
   viewer.model(level());
   design.render();
@@ -584,14 +592,76 @@ function renderLighting() {
 $$('[data-lighting]').forEach(
   (b) =>
     (b.onclick = () => {
-      lighting = b.dataset.lighting ?? 'day';
-      try {
-        localStorage.setItem('home-planner.lighting.v1', lighting);
-      } catch {}
-      renderLighting();
+      const evening = b.dataset.lighting === 'evening';
+      if (isEvening(sunHour) !== evening) sunHour = evening ? 20 : 15;
+      setHour(sunHour);
     }),
 );
+/** One clock drives everything: lamps come on when the sun is down. */
+function setHour(value: number) {
+  sunHour = clampHour(value);
+  const next = isEvening(sunHour) ? 'evening' : 'day',
+    changed = next !== lighting;
+  lighting = next;
+  try {
+    localStorage.setItem('home-planner.lighting.v1', lighting);
+    localStorage.setItem('home-planner.hour.v1', String(sunHour));
+  } catch {}
+  renderSun();
+  if (changed) renderLighting();
+}
+function renderSun() {
+  const sun = project.sun ?? DEFAULT_SUN;
+  for (const id of ['#sun-time', '#walk-time']) fieldControl(id).value = String(sunHour);
+  for (const o of $$('[data-sun-time]')) o.textContent = formatHour(sunHour);
+  fieldControl('#sun-north').value = String(sun.north);
+  $('#sun-north-value').textContent = sun.north + '°';
+  $('.sun-compass i').style.transform = 'rotate(' + sun.north + 'deg)';
+  fieldControl('#sun-hemisphere').value = sun.hemisphere === 'south' ? 'south' : 'north';
+  viewer?.setSun(sunHour, sun);
+}
+for (const id of ['#sun-time', '#walk-time'])
+  $(id).addEventListener('input', () => setHour(Number(fieldControl(id).value)));
+// The compass turns while dragging; the plan changes once, on release.
+$('#sun-north').addEventListener('input', () => {
+  const north = Number(fieldControl('#sun-north').value);
+  $('#sun-north-value').textContent = north + '°';
+  $('.sun-compass i').style.transform = 'rotate(' + north + 'deg)';
+});
+for (const id of ['#sun-north', '#sun-hemisphere'])
+  $(id).addEventListener('change', () => {
+    const south = fieldControl('#sun-hemisphere').value === 'south',
+      north = Number(fieldControl('#sun-north').value) % 360;
+    mutate(() => (project.sun = { north, ...(south && { hemisphere: 'south' as const }) }));
+    renderSun();
+  });
+async function saveImage() {
+  const blob = await viewer?.capture().catch(() => null);
+  if (!blob) {
+    toast('The image could not be saved.');
+    return;
+  }
+  const file = new File([blob], filename() + '.png', { type: 'image/png' });
+  // Phones get the share sheet, which includes Photos; desktops a download.
+  if (matchMedia('(pointer: coarse)').matches && navigator.canShare?.({ files: [file] })) {
+    try {
+      await navigator.share({ files: [file] });
+      return;
+    } catch (error) {
+      if (error instanceof DOMException && error.name === 'AbortError') return;
+    }
+  }
+  const url = URL.createObjectURL(blob),
+    a = document.createElement('a');
+  a.href = url;
+  a.download = file.name;
+  a.click();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  toast('Image saved');
+}
+$$('[data-save-image]').forEach((b) => (b.onclick = () => void saveImage()));
 renderLighting();
+renderSun();
 function walkChanged(value: boolean) {
   walking = value;
   $('#app').classList.toggle('walking', value);
@@ -1049,6 +1119,7 @@ function current() {
 }
 function renderAll() {
   if (selected && !current()) selected = null;
+  renderSun();
   $('#project-name').textContent = project.name;
   $<HTMLButtonElement>('#undo').disabled = !undoStack.length;
   $<HTMLButtonElement>('#redo').disabled = !redoStack.length;

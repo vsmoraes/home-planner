@@ -1,3 +1,4 @@
+import { validSun } from './sun.mjs';
 import type {
   Point,
   Segment,
@@ -478,6 +479,7 @@ export function validateProject(raw: unknown): Project {
     (typeof p.variationOf !== 'string' || !p.variationOf || p.variationOf === p.id)
   )
     throw Error('Invalid variation reference.');
+  if (p.sun !== undefined && !validSun(p.sun)) throw Error('Invalid sun direction.');
   if (!positive(p.defaultWallThickness) || !positive(p.defaultHeight))
     throw Error('Invalid project defaults.');
   const l = p.levels[0];
