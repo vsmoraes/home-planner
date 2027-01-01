@@ -95,7 +95,14 @@ function isGridHelper(o: Three.Object3D): o is Three.GridHelper {
   return 'isGridHelper' in o && o.isGridHelper === true;
 }
 import { skirtingFaces } from './rendering/render-detail.mjs';
-import { walkWorld, walkSpawn, walkMove, walkDelta, EYE_HEIGHT } from './domain/walkthrough.mjs';
+import {
+  walkClear,
+  walkWorld,
+  walkSpawn,
+  walkMove,
+  walkDelta,
+  EYE_HEIGHT,
+} from './domain/walkthrough.mjs';
 import { modularSnap } from './domain/modular.mjs';
 import {
   clearanceGuides,
@@ -112,6 +119,8 @@ import {
   createDetailLibrary,
 } from './rendering/realistic-assets.mjs';
 import { REALISTIC_ASSETS } from './rendering/asset-manifest.mjs';
+import { createBouncedLight } from './rendering/bounced-light.mjs';
+import { brightnessAt, type LightBox, type Vec3 } from './domain/light-volume.mjs';
 import { createContactShadows } from './rendering/contact-shadows.mjs';
 import {
   resizeObject,
@@ -119,7 +128,7 @@ import {
   verticalObject,
   objectFocusDistance,
 } from './rendering/object-transform.mjs';
-import { canElevate, furniturePatch } from './domain/furniture.mjs';
+import { canElevate, furniturePatch, getProduct, insideRoom } from './domain/furniture.mjs';
 import { formatDistance } from './domain/model.mjs';
 import { palettes } from './ui/appearance.mjs';
 import { moveOpening } from './domain/precision.mjs';
@@ -169,7 +178,6 @@ export async function makeViewer(
       'deviceMemory' in navigator && typeof navigator.deviceMemory === 'number'
         ? navigator.deviceMemory
         : 8,
-    cores: navigator.hardwareConcurrency ?? 8,
     dpr: window.devicePixelRatio || 1,
   });
   host.dataset.quality = quality.name;
@@ -186,6 +194,20 @@ export async function makeViewer(
     },
   });
   const contactShadows = createContactShadows(THREE, scene);
+  const bounced = quality.physical
+    ? createBouncedLight(THREE, {
+        rays: quality.name === 'ultra' ? 192 : 96,
+        spacing: quality.name === 'ultra' ? 0.25 : 0.32,
+        onReady: (ms) => {
+          host.dataset.lightBakeMs = String(Math.round(ms));
+          applyLighting();
+          render();
+        },
+      })
+    : null;
+  const ceilings = new THREE.Group();
+  ceilings.visible = false;
+  let outside: Three.Mesh<Three.SphereGeometry, Three.MeshBasicMaterial> | null = null;
   let contactShadowsEnabled = true;
   let referenceGrid = false;
   try {
@@ -256,7 +278,7 @@ export async function makeViewer(
     walkFrame = 0,
     walkPointer: PointerRecord | null = null,
     lighting = 'day',
-    lightFixtures: { position: Three.Vector3 }[] = [],
+    lightFixtures: { position: Three.Vector3; power: Vec3 }[] = [],
     walkClock = 0;
   const cutawayBases = new Map<string, Three.Mesh[]>();
   let active = true,
@@ -290,11 +312,27 @@ export async function makeViewer(
   function dirtyShadows() {
     renderer.shadowMap.needsUpdate = true;
   }
+  /** Indoors the sun comes in low through the largest windows; the dollhouse
+   * keeps its overhead studio sun. */
+  function sunDirection() {
+    if (!walking || !currentLevel || !last) return new THREE.Vector3(0.3, 1, 0.22).normalize();
+    let x = 0,
+      z = 0;
+    for (const o of currentLevel.openings) {
+      const w = o.kind === 'window' && currentLevel.walls.find((w) => w.id === o.wallId);
+      if (!w) continue;
+      const p = at(w, o.offset),
+        a = angle(w),
+        n = { x: -Math.sin(a), y: Math.cos(a) },
+        outward = (p.x - last.origin.x) * n.x + (p.y - last.origin.z) * n.y > 0 ? 1 : -1;
+      x += n.x * outward * o.width * o.height;
+      z += n.y * outward * o.width * o.height;
+    }
+    const heading = (x || z ? Math.atan2(z, x) : 0.6) - 0.5;
+    return new THREE.Vector3(Math.cos(heading), 0.72, Math.sin(heading)).normalize();
+  }
   function shadowBounds() {
-    sun.position
-      .set(0.3, 1, 0.22)
-      .normalize()
-      .multiplyScalar(extent * 1.5);
+    sun.position.copy(sunDirection()).multiplyScalar(extent * 1.5);
     const c = sun.shadow.camera,
       r = extent * 0.73;
     Object.assign(c, { left: -r, right: r, top: r, bottom: -r, near: 0.1, far: extent * 3 });
@@ -357,9 +395,229 @@ export async function makeViewer(
     fill.color.set(evening ? 0xc0c8ff : 0xe4eeff);
     fill.intensity = evening ? 0.42 : 0.78;
     renderer.toneMappingExposure = evening ? 1.15 : 1.0;
+    if (bounced?.active()) {
+      // Every ambient trick above is now measured light.
+      fill.intensity = 0;
+      roomLights.forEach((l) => (l.intensity = 0));
+      const sunlight = sunColour();
+      sun.color.setRGB(...sunlight);
+      sun.intensity = 1;
+      adaptExposure();
+    }
     dirtyShadows();
   }
+  function sunColour(): Vec3 {
+    if (lighting === 'evening') return walking ? [0, 0, 0] : [0.5, 0.36, 0.26];
+    return walking ? [9, 7.9, 6.3] : [2.6, 2.4, 2.1];
+  }
+  /** Eyes adapt when stepping from a bright living room into a dim hall. */
+  function adaptExposure() {
+    const volume = bounced?.volume();
+    if (!volume) return;
+    if (!walking) {
+      renderer.toneMappingExposure = lighting === 'evening' ? 1.5 : 1.0;
+      return;
+    }
+    const { x, y, z } = camera.position,
+      level = brightnessAt(volume, x, y, z) / Math.PI;
+    renderer.toneMappingExposure = Math.min(
+      4,
+      Math.max(0.45, (lighting === 'evening' ? 0.66 : 0.98) / Math.pow(level + 0.03, 0.62)),
+    );
+  }
+  const linear = (hex: string): Vec3 => {
+    const c = new THREE.Color(hex);
+    return [c.r, c.g, c.b];
+  };
+  function bakeLight() {
+    if (!bounced || !last || !currentLevel) return;
+    const level = currentLevel,
+      { origin, geometry } = last,
+      place = (o: Box): Omit<LightBox, 'color'> => ({
+        x: (o.x - origin.x) / 1000,
+        y: o.y / 1000,
+        z: (o.z - origin.z) / 1000,
+        width: o.width / 1000,
+        height: o.height / 1000,
+        depth: o.depth / 1000,
+        rotation: o.rotation,
+      });
+    const boxes: LightBox[] = geometry
+      .filter((o) => o.kind !== 'glass' && (!walking ? o.kind !== 'frame' : true))
+      .map((o) => {
+        const wall = o.kind === 'wall' && level.walls.find((w) => w.id === o.id);
+        return {
+          ...place(o),
+          color: linear(
+            wall ? wallFinish(wall, 'left').color : o.kind === 'door' ? '#e7d9c4' : '#8c857a',
+          ),
+        };
+      });
+    for (const o of level.furniture) {
+      const product = getProduct(o.product);
+      if (!product || o.height < 90 || product.mount === 'ceiling') continue;
+      if (
+        [
+          'curtain',
+          'art',
+          'lamp',
+          'mirror',
+          'plant',
+          'vase',
+          'shower-screen',
+          'shower-walkin',
+        ].includes(product.shape)
+      )
+        continue;
+      // Legs barely block light: only the top of a table or seat does.
+      const open = [
+          'table',
+          'roundtable',
+          'desk',
+          'chair',
+          'stool',
+          'officechair',
+          'bench',
+        ].includes(product.shape),
+        height = open ? Math.min(120, o.height) : o.height * 0.94,
+        seat = product.shape.includes('chair') || product.shape === 'stool' ? 480 : o.height;
+      boxes.push({
+        ...place({
+          kind: 'furniture',
+          id: o.id,
+          x: o.x,
+          z: o.y,
+          y: o.elevation + (open ? Math.min(seat, o.height) - height / 2 : height / 2),
+          width: o.width * 0.94,
+          height,
+          depth: o.depth * 0.94,
+          rotation: (-o.rotation * Math.PI) / 180,
+        }),
+        color: linear(o.color),
+      });
+    }
+    const evening = lighting === 'evening',
+      s = sunDirection();
+    bounced.request({
+      boxes,
+      rooms: modelRooms.map((r) => ({
+        points: r.centrelinePoints.map((p) => ({
+          x: (p.x - origin.x) / 1000,
+          y: (p.y - origin.z) / 1000,
+        })),
+        height: last!.height / 1000,
+        color: linear(floorFinish(level, r.id).color),
+      })),
+      lamps: evening
+        ? lightFixtures.map((f) => ({
+            x: f.position.x,
+            y: f.position.y,
+            z: f.position.z,
+            power: f.power,
+          }))
+        : [],
+      portals: level.openings.flatMap((o) => {
+        const w = level.walls.find((w) => w.id === o.wallId);
+        if (!w || o.width < 200 || o.height < 200) return [];
+        const p = at(w, o.offset),
+          rim = o.kind === 'window' ? 96 : 0;
+        return [
+          {
+            x: (p.x - origin.x) / 1000,
+            y: (o.sill + o.height / 2) / 1000,
+            z: (p.y - origin.z) / 1000,
+            width: (o.width - rim) / 1000,
+            height: (o.height - rim) / 1000,
+            rotation: -angle(w),
+          },
+        ];
+      }),
+      sun: [s.x, s.y, s.z],
+      sunColor: sunColour(),
+      sky: evening
+        ? walking
+          ? [0.03, 0.045, 0.09]
+          : [0.26, 0.27, 0.34]
+        : walking
+          ? [2.5, 2.9, 3.4]
+          : [0.98, 1.0, 1.04],
+      roof: !!walking,
+    });
+  }
+  /** What the windows look out on. A drawn gradient: no location is implied. */
+  function showOutside() {
+    if (!outside) {
+      const c = document.createElement('canvas');
+      c.width = 1024;
+      c.height = 512;
+      const mesh = new THREE.Mesh(
+        new THREE.SphereGeometry(24, 48, 24),
+        new THREE.MeshBasicMaterial({ side: THREE.BackSide, depthWrite: false, toneMapped: false }),
+      );
+      mesh.material.map = new THREE.CanvasTexture(c);
+      mesh.material.map.colorSpace = THREE.SRGBColorSpace;
+      mesh.renderOrder = -10;
+      mesh.frustumCulled = false;
+      outside = mesh;
+      scene.add(mesh);
+    }
+    const map = outside.material.map as Three.CanvasTexture,
+      c = map.image as HTMLCanvasElement,
+      ctx = c.getContext('2d');
+    if (!ctx) return;
+    const evening = lighting === 'evening',
+      sky = ctx.createLinearGradient(0, 0, 0, 262);
+    for (const [stop, color] of evening
+      ? ([
+          [0, '#0d1630'],
+          [0.7, '#2c3a63'],
+          [0.93, '#8a6a78'],
+          [1, '#d09a78'],
+        ] as const)
+      : ([
+          [0, '#8fbbe6'],
+          [0.6, '#cfe2f3'],
+          [1, '#f6f8f6'],
+        ] as const))
+      sky.addColorStop(stop, color);
+    ctx.filter = 'none';
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, 1024, 262);
+    ctx.fillStyle = evening ? '#171c20' : '#cdd5b8';
+    ctx.fillRect(0, 262, 1024, 250);
+    // Out-of-focus greenery along the horizon, as through a real window.
+    let seed = 7;
+    const rand = () => (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296;
+    ctx.filter = 'blur(3px)';
+    for (let layer = 0; layer < 3; layer++)
+      for (let i = 0; i < 150; i++) {
+        const radius = 3 + rand() * (9 - layer * 2);
+        ctx.fillStyle = evening
+          ? ['#39405a', '#232b3b', '#151b22'][layer]
+          : ['#dfe8e2', '#cbd9c6', '#b4c8a8'][layer];
+        ctx.beginPath();
+        ctx.arc(rand() * 1024, 259 + layer * 4 - rand() * (8 - layer * 2), radius, 0, 7);
+        ctx.fill();
+      }
+    ctx.filter = 'none';
+    map.needsUpdate = true;
+    outside.visible = true;
+  }
+  /** Walking adds a ceiling and a view; the dollhouse stays open. */
+  function setIndoors(on: boolean) {
+    ceilings.visible = on && !!bounced;
+    if (on && bounced) showOutside();
+    else if (outside) outside.visible = false;
+    materials.glass.opacity = on && bounced ? 0.07 : 0.25;
+    shadowBounds();
+    applyLighting();
+    bakeLight();
+  }
   function updateRoomLights() {
+    if (bounced?.active()) {
+      adaptExposure();
+      return;
+    }
     if (lighting !== 'evening' || !quality.physical) return;
     const target = walking ? camera.position : controls.target,
       near = [...lightFixtures].sort(
@@ -375,6 +633,8 @@ export async function makeViewer(
     lighting = value === 'evening' ? 'evening' : 'day';
     host.dataset.lighting = lighting;
     applyLighting();
+    if (walking && bounced) showOutside();
+    bakeLight();
     render();
   }
 
@@ -394,6 +654,12 @@ export async function makeViewer(
     trim: new THREE.MeshStandardMaterial({ color: 0xf0ede5, roughness: 0.56 }),
     door: new THREE.MeshStandardMaterial({ color: 0xe7d9c4, roughness: 0.72 }),
     base: new THREE.MeshStandardMaterial({ color: 0xdedbd4, roughness: 1 }),
+    ceiling: new THREE.MeshStandardMaterial({
+      color: 0xf1efea,
+      roughness: 1,
+      side: THREE.DoubleSide,
+      shadowSide: THREE.DoubleSide,
+    }),
   };
   // Ultra uses screen-space ambient occlusion, without a separate renderer.
   // Limit the postprocessing pixel ratio and fall back to direct rendering if
@@ -422,8 +688,13 @@ export async function makeViewer(
     ])
       .then(([{ EffectComposer }, { RenderPass }, { GTAOPass }, { OutputPass }]) => {
         if (disposed || renderer.capabilities.isWebGL2 !== true) return;
-        composer = new EffectComposer(renderer);
-        composer.setPixelRatio(1);
+        // The composer draws off screen, where the canvas antialiasing does not
+        // apply: give it samples of its own and the same pixel density.
+        composer = new EffectComposer(
+          renderer,
+          new THREE.WebGLRenderTarget(1, 1, { type: THREE.HalfFloatType, samples: 4 }),
+        );
+        composer.setPixelRatio(quality.pixelRatio);
         aoPass = new GTAOPass(scene, camera);
         aoPass.blendIntensity = 0.6;
         aoPass.updateGtaoMaterial({ radius: 0.25, samples: 8 });
@@ -467,6 +738,8 @@ export async function makeViewer(
       }
       updateCutaway();
       updateRoomLights();
+      bounced?.patch(scene);
+      outside?.position.copy(camera.position);
       try {
         if (composer) composer.render();
         else renderer.render(scene, camera);
@@ -683,6 +956,7 @@ export async function makeViewer(
       } as Record<string, string>
     )[f.material];
     if (key && !painted) details.apply(m, key, f.color, [repeatX, repeatY], true);
+    if (key && painted && wall && quality.physical) details.relief(m, key, [repeatX, repeatY]);
     dynamic.push(m);
     return m;
   }
@@ -842,6 +1116,32 @@ export async function makeViewer(
         modelGroup.add(mesh);
       }
       geometry.forEach((box, i) => addBox(box, surfaces[i]));
+      ceilings.clear();
+      for (const room of rooms) {
+        const mesh = new THREE.Mesh(
+          new THREE.ShapeGeometry(
+            new THREE.Shape(
+              room.centrelinePoints.map(
+                (p) => new THREE.Vector2((p.x - origin.x) / 1000, (p.y - origin.z) / 1000),
+              ),
+            ),
+          ),
+          materials.ceiling,
+        );
+        mesh.rotation.x = Math.PI / 2;
+        mesh.position.y = height / 1000;
+        mesh.castShadow = mesh.receiveShadow = true;
+        ceilings.add(mesh);
+      }
+      // The slab above, wider than the walls, so no sun slips in along the edge.
+      const slab = new THREE.Mesh(
+        new THREE.BoxGeometry((b.width + 300) / 1000, 0.2, (b.height + 300) / 1000),
+        materials.ceiling,
+      );
+      slab.position.y = height / 1000 + 0.11;
+      slab.castShadow = true;
+      ceilings.add(slab);
+      modelGroup.add(ceilings);
       // Broad, soft studio grounding, independent of GPU shadow resolution.
       // This is a generated gradient, not a baked image of the project.
       const shadowCanvas = document.createElement('canvas');
@@ -975,7 +1275,7 @@ export async function makeViewer(
         (o) =>
           (!roomFocus || roomContains(roomFocus, o)) &&
           (!roofless ||
-            !['pendant', 'ceiling-light'].includes(o.product) ||
+            getProduct(o.product)?.mount !== 'ceiling' ||
             o.elevation < 1800 ||
             selection?.id === o.id),
       )
@@ -1084,9 +1384,13 @@ export async function makeViewer(
   function syncFurniture(level: Level) {
     if (!last) return;
     const origin = last.origin;
+    // By category, so every lamp in the catalogue lights up, contributed ones too.
     lightFixtures = level.furniture
-      .filter((o) => ['pendant', 'ceiling-light', 'floor-lamp', 'table-lamp'].includes(o.product))
+      .filter((o) => getProduct(o.product)?.category === 'Lighting')
       .map((o) => ({
+        power: (getProduct(o.product)?.mount === 'ceiling'
+          ? [5.2, 4.25, 3.15]
+          : [2.7, 2.0, 1.25]) as Vec3,
         position: new THREE.Vector3(
           (o.x - origin.x) / 1000,
           (o.elevation + o.height * 0.65) / 1000,
@@ -1123,6 +1427,7 @@ export async function makeViewer(
     );
     applyRoomVisibility();
     shadowBounds();
+    bakeLight();
     render();
   }
   function clearSpecial() {
@@ -2586,6 +2891,7 @@ export async function makeViewer(
       if (isGridHelper(o)) o.visible = false;
     });
     host.dataset.walking = 'true';
+    setIndoors(true);
     pointWalkCamera();
     onWalkChange?.(true);
     return true;
@@ -2608,9 +2914,49 @@ export async function makeViewer(
       if (isGridHelper(o)) o.visible = referenceGrid && !roomFocus;
     });
     host.dataset.walking = 'false';
+    setIndoors(false);
     delete host.dataset.walkPosition;
     onWalkChange?.(false);
     render();
+  }
+  /** Stand where the room opens up, looking across it, not nose to a wall. */
+  function bestView(world: WalkWorld, room: WalkWorld['rooms'][number]) {
+    const xs = room.points.map((p) => p.x),
+      ys = room.points.map((p) => p.y),
+      box = { x: Math.min(...xs), y: Math.min(...ys), r: Math.max(...xs), b: Math.max(...ys) },
+      centre = { x: (box.x + box.r) / 2, y: (box.y + box.b) / 2 };
+    const windows = (currentLevel?.openings ?? []).flatMap((o) => {
+      const w = o.kind === 'window' && currentLevel?.walls.find((w) => w.id === o.wallId);
+      if (!w) return [];
+      const p = at(w, o.offset);
+      return p.x > box.x - 300 && p.x < box.r + 300 && p.y > box.y - 300 && p.y < box.b + 300
+        ? [p]
+        : [];
+    });
+    let best: { p: Point; yaw: number; score: number } | null = null;
+    for (let i = 0; i <= 12; i++)
+      for (let j = 0; j <= 12; j++) {
+        const p = {
+          x: box.x + 300 + ((box.r - box.x - 600) * i) / 12,
+          y: box.y + 300 + ((box.b - box.y - 600) * j) / 12,
+        };
+        if (!insideRoom(p, room.points) || !walkClear(world, p, 260)) continue;
+        const dx = centre.x - p.x,
+          dy = centre.y - p.y,
+          reach = Math.hypot(dx, dy);
+        if (reach < 200) continue;
+        // Prefer a long view with the windows ahead and a clear line to the middle.
+        let score = reach / 1000;
+        for (const w of windows)
+          score +=
+            (0.5 * ((w.x - p.x) * dx + (w.y - p.y) * dy)) /
+            (reach * Math.hypot(w.x - p.x, w.y - p.y) || 1);
+        for (let k = 1; k <= 4; k++)
+          if (!walkClear(world, { x: p.x + (dx * k) / 8, y: p.y + (dy * k) / 8 }, 60))
+            score -= 0.35;
+        if (!best || score > best.score) best = { p, yaw: Math.atan2(dx, -dy), score };
+      }
+    return best;
   }
   function goWalkRoom(id: string) {
     if (!walking) return false;
@@ -2620,6 +2966,12 @@ export async function makeViewer(
       x: room.points.reduce((n, p) => n + p.x, 0) / room.points.length,
       y: room.points.reduce((n, p) => n + p.y, 0) / room.points.length,
     };
+    const view = bestView(walking.world, room);
+    if (view) {
+      Object.assign(walking, { position: view.p, yaw: view.yaw, pitch: 0.1 });
+      pointWalkCamera();
+      return true;
+    }
     const p = walkSpawn({ ...walking.world, rooms: [room] }, center);
     if (!p) return false;
     walking.position = p;
@@ -2671,6 +3023,10 @@ export async function makeViewer(
     cancelAnimationFrame(spinFrame);
     disposeEffects();
     hide();
+    bounced?.dispose();
+    outside?.material.map?.dispose();
+    outside?.material.dispose();
+    outside?.geometry.dispose();
     ro.disconnect();
     controls.dispose();
     furniture.dispose();

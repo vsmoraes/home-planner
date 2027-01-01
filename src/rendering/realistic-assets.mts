@@ -40,7 +40,6 @@ export const normalizeQuality = (value: unknown): QualityPreference =>
 export function qualityProfile({
   coarse = false,
   memory = 8,
-  cores = 8,
   dpr = 1,
   preference = 'auto' as QualityPreference,
 } = {}) {
@@ -74,7 +73,9 @@ export function qualityProfile({
       physical: true,
       concurrency: 3,
     };
-  const low = coarse && (memory <= 3 || cores <= 4);
+  // Safari caps the reported core count on every iPhone and gives no memory
+  // figure, so a low core count says nothing about a phone's graphics.
+  const low = coarse && memory <= 3;
   return {
     name: low ? 'economy' : coarse ? 'mobile' : 'desktop',
     textureSize: low ? 384 : coarse ? 512 : 1024,
@@ -356,8 +357,28 @@ export function createDetailLibrary(T: typeof Three, { quality, onReady }: Detai
       })
       .catch(() => {});
   }
+  /** Surface relief only: the chosen paint colour stays exact. */
+  function relief(material: Three.MeshStandardMaterial, key: string, repeat: [number, number]) {
+    let alive = true,
+      owned: Three.Texture | null = null;
+    material.addEventListener('dispose', () => {
+      alive = false;
+      owned?.dispose();
+    });
+    void get(key)?.then((maps) => {
+      if (!alive || stopped || !maps.normal) return;
+      owned = maps.normal.clone();
+      owned.repeat.set(...repeat);
+      owned.needsUpdate = true;
+      material.normalMap = owned;
+      material.normalScale.set(0.22, 0.22);
+      material.needsUpdate = true;
+      onReady?.();
+    });
+  }
   return {
     apply,
+    relief,
     ready: () => Promise.all([...cache.values()]),
     dispose() {
       stopped = true;
