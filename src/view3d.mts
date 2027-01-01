@@ -484,7 +484,6 @@ export async function makeViewer(
         scene.environment = null;
         renderer.render(scene, camera);
       }
-      dbg('drawn');
       host.dataset.triangles = String(renderer.info.render.triangles);
       camera.updateMatrixWorld();
       host.dataset.cameraMatrix = JSON.stringify(
@@ -505,24 +504,11 @@ export async function makeViewer(
   // The framing a selection replaced. It is only restored while the person has
   // not moved the camera themselves.
   let resting: { target: Three.Vector3; position: Three.Vector3 } | null = null;
-  const dbg = (m: string) => {
-    const w = window as unknown as { DBG?: string[] };
-    (w.DBG ??= []).push(
-      Math.round(performance.now()) +
-        ' ' +
-        m +
-        ' rest=' +
-        !!resting +
-        ' cam=' +
-        camera.position.toArray().map((v) => v.toFixed(4)),
-    );
-  };
   const grabbed = { target: new THREE.Vector3(), position: new THREE.Vector3() };
   controls.addEventListener('start', () => {
     cancelFocus();
     grabbed.target.copy(controls.target);
     grabbed.position.copy(camera.position);
-    dbg('start');
   });
   // Framing can land while a finger is down. That move is not the person's.
   function placeCamera(target: Three.Vector3, position: Three.Vector3) {
@@ -535,14 +521,6 @@ export async function makeViewer(
   }
   // A tap, or dragging an object, also starts and ends a gesture here.
   controls.addEventListener('end', () => {
-    dbg(
-      'end grabbed=' +
-        grabbed.position.toArray().map((v) => v.toFixed(4)) +
-        ' dt=' +
-        grabbed.target.distanceTo(controls.target) +
-        ' dp=' +
-        grabbed.position.distanceTo(camera.position),
-    );
     if (
       grabbed.target.distanceTo(controls.target) > 1e-4 ||
       grabbed.position.distanceTo(camera.position) > 1e-4
@@ -618,7 +596,6 @@ export async function makeViewer(
     scene.add(modelGroup);
   }
   function reset(top = false) {
-    dbg('reset');
     if (!last || walking) return;
     cancelFocus();
     resting = null;
@@ -1217,7 +1194,6 @@ export async function makeViewer(
     }
   }
   function highlight(sel: Selection | null) {
-    dbg('highlight ' + sel?.id);
     if (sel?.id !== selection?.id) cancelFocus();
     if (handleDrag && sel?.id !== handleDrag.original.id) stopHandle(true);
     if (sel?.id !== newObjectId) newObjectId = null;
@@ -1822,11 +1798,7 @@ export async function makeViewer(
       max: controls.maxDistance,
     };
   }
-  function focusSelection(o: { frame?: boolean; markNew?: boolean; duration?: number } = {}) {
-    dbg('focusSelection ' + JSON.stringify(o) + ' sel=' + !!selection);
-    return focusSelection2(o);
-  }
-  function focusSelection2({ frame = false, markNew = false, duration = 220 } = {}) {
+  function focusSelection({ frame = false, markNew = false, duration = 220 } = {}) {
     if (!active || !last || !selection) return;
     // However the element was reached, remember the view it was reached from.
     if (frame && compactLayout())
@@ -1889,7 +1861,6 @@ export async function makeViewer(
   /** Selecting brings an element into the free area above the panel, closing
    * the panel returns to where the person was. Their own camera moves win. */
   function setInspectorFocus(focused: boolean) {
-    dbg('inspectorFocus ' + focused + ' active=' + active);
     if (!active || walking) return;
     if (focused) {
       focusSelection({ frame: true, duration: 650 });
