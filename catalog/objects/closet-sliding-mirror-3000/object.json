@@ -1,0 +1,32 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-sliding-mirror-3000",
+  "name": "Sliding wardrobe 300 cm, mirror",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 3000,
+    "depth": 660,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "sliding": 3,
+    "mirror": true,
+    "columns": [
+      {
+        "rows": [{}]
+      },
+      {
+        "rows": [{}]
+      },
+      {
+        "rows": [{}]
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sink-drainer",
+  "name": "Kitchen sink with drainer and tap",
+  "category": "Kitchen",
+  "shape": "sink-double",
+  "dimensions": {
+    "width": 860,
+    "depth": 510,
+    "height": 570
+  },
+  "material": "metal",
+  "color": "#a9b0b8",
+  "mount": "inset",
+  "elevation": 700,
+  "tags": ["steel", "faucet"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/stainless-steel-kitchen-sink",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

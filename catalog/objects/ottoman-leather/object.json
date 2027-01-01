@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "ottoman-leather",
+  "name": "Leather ottoman",
+  "category": "Living room",
+  "shape": "bench",
+  "dimensions": {
+    "width": 880,
+    "depth": 620,
+    "height": 620
+  },
+  "material": "leather",
+  "color": "#3c2e29",
+  "tags": ["footstool", "pouf"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Caspian Fortune",
+    "source": "https://polyhaven.com/a/Ottoman_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

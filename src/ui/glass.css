@@ -589,3 +589,24 @@ body :is(input:not([type=button],[type=submit],[type=reset],[type=range],[type=c
 /* The compact identity belongs only to a selected quick editor. Standalone
    project settings and desktop inspectors already have a window header. */
 #app :is(.window-header,.modal-header)[hidden] {display:none!important}
+
+/* Licences and credits */
+.measurement-settings .licences-open {width:100%;min-height:44px;margin-top:10px;justify-content:center}
+.licences {display:flex;flex-direction:column;gap:8px;font-size:13px;line-height:1.5}
+.licences p {margin:0;color:var(--muted)}
+.licences .section-title {margin:10px 0 0}
+.licences .section-title:first-child {margin-top:0}
+.licences a {color:var(--accent);font-weight:600;text-underline-offset:3px;overflow-wrap:anywhere}
+.licences details {border-radius:16px;background:var(--glass-control)}
+.licences summary {display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:44px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none;border-radius:16px}
+.licences summary::-webkit-details-marker {display:none}
+.licences summary::after {content:"";width:7px;height:7px;margin-left:2px;border:solid currentColor;border-width:0 1.6px 1.6px 0;transform:translateY(-2px) rotate(45deg);transition:transform 200ms var(--glass-ease);flex:none}
+.licences summary > small {margin-left:auto;color:var(--muted);font-weight:500}
+.licences details[open] > summary::after {transform:translateY(2px) rotate(225deg)}
+.licences summary:focus-visible {outline:2px solid var(--accent);outline-offset:2px}
+.licences ul {margin:0;padding:0 16px 12px;list-style:none;display:flex;flex-direction:column;gap:10px}
+.licences li {display:flex;flex-direction:column;gap:1px}
+.licences li small {color:var(--muted);font-size:12px}
+.licences li small a {font-weight:500}
+.licences pre {margin:0;padding:0 16px 14px;white-space:pre-wrap;font:11px/1.55 ui-monospace,SFMono-Regular,Menlo,monospace;color:var(--muted)}
+.licences .licences-note {margin-top:8px;font-size:12px}

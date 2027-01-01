@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "plant-succulent",
+  "name": "Small succulent",
+  "category": "Decoration",
+  "shape": "plant",
+  "dimensions": {
+    "width": 170,
+    "depth": 180,
+    "height": 270
+  },
+  "material": "ceramic",
+  "color": "#c9cbc2",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["houseplant", "desk plant"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/potted_plant_04",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bookcase-painted",
+  "name": "Painted tall bookcase",
+  "category": "Living room",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 1000,
+    "depth": 260,
+    "height": 2080
+  },
+  "material": "wood",
+  "color": "#e2e0da",
+  "tags": ["bookshelf", "white"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Gabriel Radić",
+    "source": "https://polyhaven.com/a/Shelf_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

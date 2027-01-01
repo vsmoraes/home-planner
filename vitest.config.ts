@@ -36,6 +36,7 @@ export default defineConfig({
       exclude: [
         'src/vendor/**',
         'src/catalog/generated.mts',
+        'src/catalog/generated-credits.mts',
         'src/i18n/translations.mts',
         'src/**/*.d.ts',
       ],

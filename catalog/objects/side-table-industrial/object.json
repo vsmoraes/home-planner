@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "side-table-industrial",
+  "name": "Industrial side table",
+  "category": "Living room",
+  "shape": "table",
+  "dimensions": {
+    "width": 770,
+    "depth": 750,
+    "height": 640
+  },
+  "material": "wood",
+  "color": "#6b3d28",
+  "tags": ["metal", "square"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/industrial_coffee_table",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -15,4 +15,5 @@ public/vendor-licenses/
 tmp/
 
 src/catalog/generated.mts
+src/catalog/generated-credits.mts
 public/assets/catalog/

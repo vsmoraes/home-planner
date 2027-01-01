@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "garden-chair",
+  "name": "Stackable garden chair",
+  "category": "Dining room",
+  "shape": "chair",
+  "dimensions": {
+    "width": 640,
+    "depth": 630,
+    "height": 880
+  },
+  "material": "plastic",
+  "color": "#eef0f0",
+  "tags": ["outdoor", "balcony", "white"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/plastic_monobloc_chair_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

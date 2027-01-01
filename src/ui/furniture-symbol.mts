@@ -21,7 +21,11 @@ export function planFurnitureSymbol(
   const soft = dark ? '#41516a' : '#ece9e3';
   const line = dark ? '#aabbd2' : '#72716b';
   const detail = dark ? '#526581' : '#dedbd5';
-  const parts = (product ? visualParts(product) : []).filter((p) => p.w > 0 && p.d > 0);
+  const parts = (
+    product
+      ? visualParts({ ...product, width: item.width, depth: item.depth, height: item.height })
+      : []
+  ).filter((p) => p.w > 0 && p.d > 0);
   const sorted = [...parts].sort((a, b) => a.y + a.h / 2 - b.y - b.h / 2);
   const fill = (role: string) =>
     /leaf/.test(role)

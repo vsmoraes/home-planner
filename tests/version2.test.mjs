@@ -1,7 +1,7 @@
 import { test } from 'vitest';
 import assert from 'node:assert/strict';
 import * as M from '../src/domain/model.mjs';
-import {getProduct,createFurniture,collisions} from '../src/domain/furniture.mjs';
+import {CATALOG,getProduct,createFurniture,collisions} from '../src/domain/furniture.mjs';
 import {walkWorld,walkSpawn,walkClear,walkMove,walkDelta} from '../src/domain/walkthrough.mjs';
 import {moduleProducts,adjacentModule,modularSnap,extendModule,countertopForRun} from '../src/domain/modular.mjs';
 import {createVariation,relatedVariations} from '../src/domain/variations.mjs';
@@ -47,3 +47,31 @@ test('skirting lies just above the floor on exposed wall faces, not across openi
  assert.equal(skirtingFaces({...box,y:2000,height:300},faces).length,0);
 });
 
+
+test('modular cabinets keep board thickness when resized and stay inside their footprint',async()=>{
+ const {cabinetParts}=await import('../src/rendering/cabinet-parts.mjs');
+ for(const p of CATALOG.filter(p=>p.layout))for(const s of [.6,1,1.7]){
+  const sized={...p,width:p.width*s,depth:p.depth,height:p.height*s},parts=cabinetParts(sized);
+  assert.ok(parts.length>4,p.id);
+  for(const a of parts){assert.ok([a.x,a.y,a.z,a.w,a.h,a.d].every(Number.isFinite),p.id);
+   for(const [c,half,lo,hi] of [[a.x,a.w/2,-.5,.5],[a.y,a.h/2,0,1],[a.z,a.d/2,-.5,.5]])assert.ok(c-half>=lo-1e-6&&c+half<=hi+1e-6,p.id+' '+a.role+' '+s);}
+  const side=parts.find(a=>a.role==='body'&&Math.abs(a.x-a.w/2+.5)<1e-6&&a.h>.9);
+  if(!p.layout.corner)assert.ok(Math.abs(side.w*sized.width-18)<1e-6,p.id);
+ }
+});
+test('a corner unit turns the run both ways and one worktop covers each run',()=>{
+ const level={walls:[],openings:[],columns:[],furniture:[]},at=(id,x,y)=>createFurniture(getProduct(id),x,y,id+x);
+ for(const r of [0,90,180,270]){
+  level.furniture=[];
+  const corner={...at('kitchen-base-corner-900',5000,5000),rotation:r};level.furniture.push(corner);
+  const right=extendModule(level,corner,'kitchen-base-door-600','right','r');assert.ok(right);level.furniture.push(right);
+  const left=extendModule(level,corner,'kitchen-base-drawers-800','left','l');assert.ok(left);level.furniture.push(left);
+  assert.equal(right.rotation,r);assert.equal(left.rotation,(r+270)%360);
+  // Adding the corner from the other run lands on exactly the same place.
+  const back=adjacentModule(left,{...corner,x:0,y:0,rotation:0},'right');
+  assert.ok(Math.hypot(back.x-corner.x,back.y-corner.y)<1e-6);assert.equal(back.rotation,r);
+  const first=countertopForRun(level,[corner,right],'t1');assert.ok(Math.abs(first.width-1500)<1e-6&&Math.abs(first.depth-600)<1e-6);level.furniture.push(first);
+  const second=countertopForRun(level,[left,corner],'t2');assert.ok(second,'second top at '+r);
+  assert.ok(Math.abs(second.width-1100)<1e-6&&Math.abs(second.depth-600)<1e-6);
+ }
+});

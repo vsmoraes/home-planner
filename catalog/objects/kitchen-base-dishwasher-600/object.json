@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-dishwasher-600",
+  "name": "Integrated dishwasher 60 cm",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet", "dishwasher", "appliance"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "pull"
+          }
+        ]
+      }
+    ]
+  }
+}

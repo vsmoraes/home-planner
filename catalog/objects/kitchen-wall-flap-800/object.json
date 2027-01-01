@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-wall-flap-800",
+  "name": "Wall unit 80 cm, lift-up door",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 800,
+    "depth": 370,
+    "height": 400
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "mount": "wall",
+  "elevation": 1850,
+  "tags": ["kitchen unit", "modular", "system", "wall cabinet"],
+  "layout": {
+    "family": "upper",
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "flap"
+          }
+        ]
+      }
+    ]
+  }
+}

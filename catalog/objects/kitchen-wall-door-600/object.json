@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-wall-door-600",
+  "name": "Wall unit 60 cm, door",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 600,
+    "depth": 370,
+    "height": 800
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "mount": "wall",
+  "elevation": 1450,
+  "tags": ["kitchen unit", "modular", "system", "wall cabinet"],
+  "layout": {
+    "family": "upper",
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door"
+          }
+        ]
+      }
+    ]
+  }
+}

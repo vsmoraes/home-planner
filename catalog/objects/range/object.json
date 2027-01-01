@@ -15,8 +15,10 @@
     "file": "electric_stove.glb",
     "preview": "electric_stove-preview.jpg",
     "shared": true,
+    "author": "Kuutti Siitonen",
     "source": "https://polyhaven.com/a/electric_stove",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

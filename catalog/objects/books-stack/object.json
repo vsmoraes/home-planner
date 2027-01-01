@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema.json",
+  "id": "books-stack",
+  "name": "Stack of books",
+  "category": "Decoration",
+  "shape": "slab",
+  "dimensions": {
+    "width": 340,
+    "depth": 240,
+    "height": 250
+  },
+  "material": "plastic",
+  "color": "#8a3a34",
+  "mount": "countertop",
+  "elevation": 750,
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/stack-of-books",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -133,6 +133,42 @@ export interface Room {
   segments: RoomSegment[];
   walls: RoomWall[];
 }
+/** One compartment of a modular cabinet, listed from top to bottom. */
+export interface CabinetCell {
+  /** Millimetres; cells without a height share what is left. */
+  height?: number;
+  cols?: number;
+  front?:
+    | 'open'
+    | 'door'
+    | 'drawer'
+    | 'glass'
+    | 'mirror'
+    | 'flap'
+    | 'pull'
+    | 'blank'
+    | 'oven'
+    | 'microwave';
+  hingeRight?: boolean;
+  shelves?: number;
+  rail?: boolean;
+  drawers?: number;
+  shoes?: boolean;
+}
+export interface CabinetLayout {
+  /** Modules of one family snap to and extend each other. */
+  family: 'base' | 'upper' | 'wardrobe';
+  plinth?: number;
+  /** False for an open frame. */
+  fronts?: boolean;
+  style?: 'flat' | 'shaker';
+  handle?: 'bar' | 'none';
+  sliding?: number;
+  mirror?: boolean;
+  /** Arm depth of an L-shaped corner module. */
+  corner?: number;
+  columns: { width?: number; rows: CabinetCell[] }[];
+}
 export interface Product {
   id: string;
   name: string;
@@ -145,6 +181,7 @@ export interface Product {
   material: string;
   elevation: number;
   mount: string;
+  layout?: CabinetLayout;
 }
 export interface FurniturePart {
   x: number;

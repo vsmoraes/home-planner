@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-framed-drawers-1000",
+  "name": "Wardrobe 100 cm, framed doors and drawers",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1000,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "style": "shaker",
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door",
+            "cols": 2
+          },
+          {
+            "height": 300,
+            "front": "drawer"
+          },
+          {
+            "height": 300,
+            "front": "drawer"
+          }
+        ]
+      }
+    ]
+  }
+}

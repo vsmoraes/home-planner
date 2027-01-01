@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "plant-bamboo",
+  "name": "Lucky bamboo",
+  "category": "Decoration",
+  "shape": "plant",
+  "dimensions": {
+    "width": 290,
+    "depth": 280,
+    "height": 600
+  },
+  "material": "ceramic",
+  "color": "#8fc069",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["houseplant", "greenery"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/potted-lucky-bamboo",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

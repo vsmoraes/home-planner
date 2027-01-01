@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bar-stool-padded",
+  "name": "Padded metal bar stool",
+  "category": "Dining room",
+  "shape": "stool",
+  "dimensions": {
+    "width": 350,
+    "depth": 360,
+    "height": 880
+  },
+  "material": "metal",
+  "color": "#6e4a33",
+  "tags": ["counter stool", "industrial"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/metal_stool_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

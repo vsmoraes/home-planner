@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "washer-front-loader",
+  "name": "Front-loading washing machine",
+  "category": "Laundry",
+  "shape": "washer",
+  "dimensions": {
+    "width": 600,
+    "depth": 590,
+    "height": 850
+  },
+  "material": "metal",
+  "color": "#eef1f5",
+  "tags": ["washer", "appliance"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/front-load-washing-machine",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "hall-bench",
+  "name": "Hall bench with shelf",
+  "category": "Living room",
+  "shape": "bench",
+  "dimensions": {
+    "width": 1160,
+    "depth": 500,
+    "height": 890
+  },
+  "material": "wood",
+  "color": "#6e2f2c",
+  "tags": ["entryway", "shoe bench"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/painted_wooden_bench",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

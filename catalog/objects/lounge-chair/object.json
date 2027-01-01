@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "lounge-chair",
+  "name": "Leather lounge chair",
+  "category": "Living room",
+  "shape": "armchair",
+  "dimensions": {
+    "width": 1010,
+    "depth": 1190,
+    "height": 1170
+  },
+  "material": "leather",
+  "color": "#7a4f3a",
+  "tags": ["armchair", "mid-century", "swivel"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/mid_century_lounge_chair",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

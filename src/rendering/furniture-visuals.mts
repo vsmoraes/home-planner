@@ -1,4 +1,5 @@
-import type { Product, Furniture } from '../domain/domain-types';
+import type { CabinetLayout, Product, Furniture } from '../domain/domain-types';
+import { cabinetParts } from './cabinet-parts.mjs';
 interface MaterialProfile {
   texture?: string;
   roughness: number;
@@ -11,6 +12,7 @@ import { furnitureParts, ROLE_COLORS } from '../domain/furniture.mjs';
 export function visualParts(product: Product) {
   const shape = product.shape,
     id = product.id;
+  if (product.layout) return cabinetParts(product as Product & { layout: CabinetLayout });
   let p = furnitureParts(shape);
   const add = (
     x: number,
@@ -317,6 +319,8 @@ export const MATERIAL_PROFILES: Record<string, MaterialProfile> = {
   ceramic: { roughness: 0.3, metalness: 0 },
   plastic: { roughness: 0.55, metalness: 0 },
   paint: { roughness: 0.82, metalness: 0 },
+  mirror: { roughness: 0.06, metalness: 1 },
+  handle: { roughness: 0.35, metalness: 0.75 },
 };
 const tint = (hex: string, factor: number) =>
   '#' +
@@ -347,6 +351,11 @@ export function furnitureFinish(o: Pick<Furniture, 'color' | 'material'>, role: 
     metal: [ROLE_COLORS.metal, 'metal'],
     glass: [ROLE_COLORS.glass, 'glass'],
     white: [ROLE_COLORS.white, 'ceramic'],
+    interior: ['#f0ede7', 'paint'],
+    plinth: [tint(color, 0.8), 'paint'],
+    joint: [tint(color, 0.45), 'paint'],
+    handle: ['#8d9294', 'handle'],
+    mirror: ['#d5dfe0', 'mirror'],
   };
   const [base, finish] =
     role === 'body' ? [color, o.material] : special[role] || [ROLE_COLORS[role] || color, 'paint'];

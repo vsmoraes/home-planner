@@ -100,3 +100,9 @@ Every number, including positions, has a slider, step buttons and exact entry. O
 Geometry is represented in millimetres. Existing version 1 project files and browser storage keys remain unchanged. Preserve unknown or optional properties when editing project data, and maintain backwards-compatible defaults. Do not treat this tool as a structural engineering or survey-grade design system.
 
 The previous stable release and rollback are available at [v2.1.0](https://github.com/vsmoraes/home-planner/releases/tag/v2.1.0). The older `stable/1.5.0` and experimental branches remain available. Development is on `main`; commits on `main` may automatically deploy to production. The owner has authorized this workflow. The stable checkpoints remain available for rollback.
+
+## License
+
+The code is released under the [MIT license](LICENSE). 3D models, textures and lighting are not covered by it: each keeps the license its author gave it, listed in [CREDITS.md](CREDITS.md) and [public/assets/CREDITS.md](public/assets/CREDITS.md). Three.js is [MIT licensed](https://github.com/mrdoob/three.js/blob/r160/LICENSE). The app shows the same information under Project properties, Licences and credits.
+
+Home Planner is not affiliated with or endorsed by IKEA or any other furniture brand.

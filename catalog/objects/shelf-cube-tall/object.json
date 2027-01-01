@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shelf-cube-tall",
+  "name": "Tall cube shelf with boxes",
+  "category": "Living room",
+  "shape": "cubes",
+  "dimensions": {
+    "width": 1080,
+    "depth": 370,
+    "height": 1560
+  },
+  "material": "wood",
+  "color": "#dcb98a",
+  "tags": ["cube shelving", "storage", "bookcase"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/wooden_display_shelves_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
+    "rotation": -90
+  }
+}

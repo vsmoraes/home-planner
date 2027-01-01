@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "coffee-table-round",
+  "name": "Round coffee table",
+  "category": "Living room",
+  "shape": "roundtable",
+  "dimensions": {
+    "width": 1300,
+    "depth": 1300,
+    "height": 490
+  },
+  "material": "stone",
+  "color": "#dcdcdc",
+  "tags": ["marble", "modern"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/coffee_table_round_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

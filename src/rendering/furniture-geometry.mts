@@ -157,6 +157,8 @@ export function mergePartGeometries(
   T: typeof Three,
   geos: Record<string, Three.BufferGeometry>,
   parts: FurniturePart[],
+  /** Real size in millimetres: box textures then keep one scale on every board. */
+  size?: { width: number; depth: number; height: number },
 ) {
   const byRole = new Map<string, RoleBuffer>();
   for (const p of parts) {
@@ -180,7 +182,16 @@ export function mergePartGeometries(
         nz = n.getZ(i) / p.d,
         len = Math.hypot(nx, ny, nz) || 1;
       role.normals.push(nx / len, ny / len, nz / len);
-      role.uvs.push(uv ? uv.getX(i) : pos.getX(i) + 0.5, uv ? uv.getY(i) : pos.getZ(i) + 0.5);
+      let u = uv ? uv.getX(i) : pos.getX(i) + 0.5,
+        v = uv ? uv.getY(i) : pos.getZ(i) + 0.5;
+      if (size && p.type === 'box') {
+        const [w, h, d] = [p.w * size.width, p.h * size.height, p.d * size.depth];
+        const [a, b] =
+          Math.abs(n.getX(i)) > 0.5 ? [d, h] : Math.abs(n.getY(i)) > 0.5 ? [w, d] : [w, h];
+        // Grain runs along the board's longer side.
+        [u, v] = b >= a ? [(u * a) / 1200, (v * b) / 1200] : [(v * b) / 1200, (u * a) / 1200];
+      }
+      role.uvs.push(u, v);
     }
     for (let i = 0; i < (g.index?.count ?? pos.count); i++)
       role.indices.push(base + (g.index ? g.index.getX(i) : i));

@@ -16,8 +16,10 @@
     "file": "sofa_02.glb",
     "preview": "sofa_02-preview.jpg",
     "shared": true,
+    "author": "Kirill Sannikov",
     "source": "https://polyhaven.com/a/sofa_02",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

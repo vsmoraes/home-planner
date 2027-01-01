@@ -1,0 +1,38 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-doors-1500",
+  "name": "Wardrobe 150 cm, three doors",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1500,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "columns": [
+      {
+        "width": 1000,
+        "rows": [
+          {
+            "front": "door",
+            "cols": 2
+          }
+        ]
+      },
+      {
+        "rows": [
+          {
+            "front": "door",
+            "hingeRight": true
+          }
+        ]
+      }
+    ]
+  }
+}

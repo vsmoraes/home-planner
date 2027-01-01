@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-doors-1000",
+  "name": "Wardrobe 100 cm, two doors",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1000,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door",
+            "cols": 2
+          }
+        ]
+      }
+    ]
+  }
+}

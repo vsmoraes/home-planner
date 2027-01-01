@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "monitor-stand",
+  "name": "Monitor on stand",
+  "category": "Home office",
+  "shape": "tv",
+  "dimensions": {
+    "width": 600,
+    "depth": 220,
+    "height": 530
+  },
+  "material": "plastic",
+  "color": "#7c8791",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["screen", "computer"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/desktop-computer-monitor",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

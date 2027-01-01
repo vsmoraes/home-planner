@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "printer",
+  "name": "Inkjet printer",
+  "category": "Home office",
+  "shape": "oven",
+  "dimensions": {
+    "width": 440,
+    "depth": 420,
+    "height": 340
+  },
+  "material": "plastic",
+  "color": "#e1e4e8",
+  "mount": "countertop",
+  "elevation": 750,
+  "tags": ["scanner"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/desktop-inkjet-printer",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

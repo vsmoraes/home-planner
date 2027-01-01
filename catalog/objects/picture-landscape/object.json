@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "picture-landscape",
+  "name": "Framed landscape painting",
+  "category": "Decoration",
+  "shape": "art",
+  "dimensions": {
+    "width": 600,
+    "depth": 20,
+    "height": 460
+  },
+  "material": "wood",
+  "color": "#a8895a",
+  "mount": "wall",
+  "elevation": 1400,
+  "tags": ["artwork"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Rob Tuytel, Rico Cilliers",
+    "source": "https://polyhaven.com/a/fancy_picture_frame_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

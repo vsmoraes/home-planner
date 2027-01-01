@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "mirror-arched",
+  "name": "Arched gilded mirror",
+  "category": "Decoration",
+  "shape": "mirror",
+  "dimensions": {
+    "width": 490,
+    "depth": 26,
+    "height": 740
+  },
+  "material": "glass",
+  "color": "#b8975c",
+  "mount": "wall",
+  "elevation": 1000,
+  "tags": ["wall mirror", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/ornate_mirror_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

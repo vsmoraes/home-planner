@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "grand-piano",
+  "name": "Grand piano",
+  "category": "Living room",
+  "shape": "table",
+  "dimensions": {
+    "width": 1440,
+    "depth": 1800,
+    "height": 1790
+  },
+  "material": "wood",
+  "color": "#1d1e21",
+  "tags": ["music", "instrument"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/grand-piano",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

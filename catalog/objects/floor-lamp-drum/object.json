@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "floor-lamp-drum",
+  "name": "Drum-shade floor lamp",
+  "category": "Lighting",
+  "shape": "lamp",
+  "dimensions": {
+    "width": 480,
+    "depth": 480,
+    "height": 1600
+  },
+  "material": "fabric",
+  "color": "#d9d3c5",
+  "tags": ["standing lamp", "modern"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/modern-floor-lamp",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -1,0 +1,42 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-tall-fridge-600",
+  "name": "Tall unit 60 cm, integrated fridge",
+  "category": "Kitchen",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 600,
+    "depth": 600,
+    "height": 2250
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": [
+    "kitchen unit",
+    "modular",
+    "system",
+    "tall cabinet",
+    "larder",
+    "fridge",
+    "freezer",
+    "refrigerator",
+    "appliance"
+  ],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door"
+          },
+          {
+            "height": 750,
+            "front": "door"
+          }
+        ]
+      }
+    ]
+  }
+}

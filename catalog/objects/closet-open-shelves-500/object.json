@@ -1,0 +1,29 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-open-shelves-500",
+  "name": "Open wardrobe 50 cm, shelves",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 500,
+    "depth": 580,
+    "height": 2360
+  },
+  "material": "wood",
+  "color": "#d8b98c",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "fronts": false,
+    "columns": [
+      {
+        "rows": [
+          {
+            "shelves": 6
+          }
+        ]
+      }
+    ]
+  }
+}

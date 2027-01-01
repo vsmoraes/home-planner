@@ -1,0 +1,98 @@
+# 3D model credits
+
+Generated from `catalog/objects` by `npm run catalog:generate`. Do not edit.
+
+The MIT license in this repository covers the code only. Each model below keeps the license its author gave it. Textures and lighting are credited in [public/assets/CREDITS.md](public/assets/CREDITS.md).
+
+Home Planner is not affiliated with or endorsed by IKEA, any other furniture brand, or the authors listed here.
+
+- [Bedside table](https://polyhaven.com/a/side_table_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `nightstand`.
+- [Freestanding cooker](https://polyhaven.com/a/electric_stove) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `range`.
+- [Three-seat sofa](https://polyhaven.com/a/sofa_03) by Fran Calvente, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sofa-3`.
+- [Two-seat sofa](https://polyhaven.com/a/sofa_02) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sofa-2`.
+- [Armchair](https://polyhaven.com/a/modern_arm_chair_01) by Vibrant Nordic, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `armchair`.
+- [Coffee table](https://polyhaven.com/a/modern_coffee_table_01) by Amin, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `coffee-table`.
+- [TV console](https://polyhaven.com/a/modern_wooden_cabinet) by Patrik Pangerl, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `tv-console`.
+- [Tall bookcase](https://polyhaven.com/a/wooden_bookshelf_worn) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bookcase`.
+- [Rectangular dining table](https://polyhaven.com/a/wooden_table_02) by Serhii Khromov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `dining-table`.
+- [Round dining table](https://polyhaven.com/a/round_wooden_table_01) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `round-table`.
+- [Dining chair](https://polyhaven.com/a/dining_chair_02) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `dining-chair`.
+- [Sideboard](https://polyhaven.com/a/modern_wooden_cabinet) by Patrik Pangerl, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sideboard`.
+- [Pendant light](https://polyhaven.com/a/modern_ceiling_lamp_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `pendant`.
+- [Decorative vase](https://polyhaven.com/a/ceramic_vase_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `vase`.
+- [Four-seat dining table](https://polyhaven.com/a/wooden_table_02) by Serhii Khromov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `table-small`.
+- [Wall air conditioner](https://mint.gg/free-3d-models/wall-air-conditioner) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `air-conditioner`.
+- [Classic carved armchair](https://polyhaven.com/a/ArmChair_01) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `armchair-classic`.
+- [Wooden low-back bar stool](https://polyhaven.com/a/bar_chair_round_01) by Dairon Sanchez, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bar-stool-low-back`.
+- [Padded metal bar stool](https://polyhaven.com/a/metal_stool_01) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bar-stool-padded`.
+- [Kettle barbecue](https://mint.gg/free-3d-models/charcoal-kettle-grill) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `barbecue`.
+- [Pedestal washbasin with tap](https://mint.gg/free-3d-models/pedestal-bathroom-sink) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `basin-pedestal-tap`.
+- [Wicker tray basket](https://polyhaven.com/a/wicker_basket_01) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `basket-wicker`.
+- [Clawfoot bathtub](https://mint.gg/free-3d-models/clawfoot-bathtub) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bath-clawfoot`.
+- [Oval freestanding bathtub](https://mint.gg/free-3d-models/modern-freestanding-bathtub) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bath-oval-modern`.
+- [Carved wooden bed](https://polyhaven.com/a/GothicBed_01) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bed-carved`.
+- [Folding bistro set](https://polyhaven.com/a/outdoor_table_chair_set_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bistro-set`.
+- [Blender](https://mint.gg/free-3d-models/countertop-blender) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `blender`.
+- [Painted tall bookcase](https://polyhaven.com/a/Shelf_01) by Gabriel Radić, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `bookcase-painted`.
+- [Stack of books](https://mint.gg/free-3d-models/stack-of-books) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `books-stack`.
+- [Ceiling fan](https://polyhaven.com/a/ceiling_fan) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `ceiling-fan`.
+- [Chandelier](https://polyhaven.com/a/Chandelier_03) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `chandelier`.
+- [Lattice-top coffee table](https://polyhaven.com/a/modern_coffee_table_02) by Amin, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `coffee-table-lattice`.
+- [Round coffee table](https://polyhaven.com/a/coffee_table_round_01) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `coffee-table-round`.
+- [Low console with shelf](https://polyhaven.com/a/small_wooden_table_01) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `console-low`.
+- [Tied-back curtains](https://mint.gg/free-3d-models/window-curtains) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `curtain-pair`.
+- [Pair of cushions](https://polyhaven.com/a/throw_pillows_01) by Serhii Khromov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `cushions-pair`.
+- [Day bed with cushions](https://polyhaven.com/a/vintage_day_bed) by Aron Łyczek, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `day-bed`.
+- [Adjustable arm desk lamp](https://polyhaven.com/a/desk_lamp_arm_01) by Kuutti Siitonen, Yann Kervran, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `desk-lamp-arm`.
+- [Metal desk with drawers](https://polyhaven.com/a/metal_office_desk) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `desk-metal`.
+- [Painted wooden chair](https://polyhaven.com/a/painted_wooden_chair_01) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `dining-chair-painted`.
+- [Trestle dining table](https://polyhaven.com/a/painted_wooden_table) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `dining-table-trestle`.
+- [Wooden easel](https://mint.gg/free-3d-models/wooden-easel) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `easel`.
+- [Stone fireplace](https://mint.gg/free-3d-models/stone-fireplace) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `fireplace-stone`.
+- [Drum-shade floor lamp](https://mint.gg/free-3d-models/modern-floor-lamp) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `floor-lamp-drum`.
+- [Fridge with top freezer](https://mint.gg/free-3d-models/white-top-freezer-refrigerator) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `fridge-top-freezer`.
+- [Garden bench](https://mint.gg/free-3d-models/park-bench) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `garden-bench`.
+- [Stackable garden chair](https://polyhaven.com/a/plastic_monobloc_chair_01) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `garden-chair`.
+- [Grand piano](https://mint.gg/free-3d-models/grand-piano) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `grand-piano`.
+- [Grandfather clock](https://polyhaven.com/a/vintage_grandfather_clock_01) by Yann Kervran, James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `grandfather-clock`.
+- [Hall bench with shelf](https://polyhaven.com/a/painted_wooden_bench) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `hall-bench`.
+- [Leather lounge chair](https://polyhaven.com/a/mid_century_lounge_chair) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `lounge-chair`.
+- [Arched gilded mirror](https://polyhaven.com/a/ornate_mirror_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `mirror-arched`.
+- [Monitor on stand](https://mint.gg/free-3d-models/desktop-computer-monitor) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `monitor-stand`.
+- [Painted bedside table](https://polyhaven.com/a/painted_wooden_nightstand) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `nightstand-painted`.
+- [High-back office chair](https://mint.gg/free-3d-models/office-desk-chair) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `office-chair-high-back`.
+- [Leather ottoman](https://polyhaven.com/a/Ottoman_01) by Caspian Fortune, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `ottoman-leather`.
+- [Parasol](https://mint.gg/free-3d-models/patio-umbrella) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `parasol`.
+- [Industrial pendant light](https://polyhaven.com/a/hanging_industrial_lamp) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `pendant-industrial`.
+- [Framed landscape painting](https://polyhaven.com/a/fancy_picture_frame_01) by Rob Tuytel, Rico Cilliers, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `picture-landscape`.
+- [Lucky bamboo](https://mint.gg/free-3d-models/potted-lucky-bamboo) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `plant-bamboo`.
+- [Ivy in a terracotta urn](https://polyhaven.com/a/potted_plant_01) by Rico Cilliers, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `plant-ivy`.
+- [Leafy plant in a round pot](https://polyhaven.com/a/potted_plant_02) by Rico Cilliers, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `plant-leafy`.
+- [Tall pedestal table](https://polyhaven.com/a/side_table_tall_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `plant-stand`.
+- [Small succulent](https://polyhaven.com/a/potted_plant_04) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `plant-succulent`.
+- [Wooden planter box](https://polyhaven.com/a/planter_box_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `planter-box`.
+- [Inkjet printer](https://mint.gg/free-3d-models/desktop-inkjet-printer) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `printer`.
+- [Rocking chair](https://polyhaven.com/a/Rockingchair_01) by Jorge Camacho, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `rocking-chair`.
+- [Flatweave rug with diamonds](https://github.com/ChrisWu132/real-3d-models/blob/main/own.mjs) by Anvol, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `rug-diamond`.
+- [Patterned red rug](https://github.com/ChrisWu132/real-3d-models/blob/main/own.mjs) by Anvol, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `rug-patterned`.
+- [Tall cube shelf with boxes](https://polyhaven.com/a/wooden_display_shelves_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `shelf-cube-tall`.
+- [Open shelf with drawers](https://polyhaven.com/a/drawer_cabinet) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `shelf-drawers`.
+- [Steel-frame room divider](https://polyhaven.com/a/steel_frame_shelves_03) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `shelf-steel-divider`.
+- [Steel-frame shelving, narrow](https://polyhaven.com/a/steel_frame_shelves_02) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `shelf-steel-narrow`.
+- [Steel-frame shelving, wide](https://polyhaven.com/a/steel_frame_shelves_01) by James Ray Cock, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `shelf-steel-wide`.
+- [Industrial side table](https://polyhaven.com/a/industrial_coffee_table) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `side-table-industrial`.
+- [Painted kitchen sideboard](https://polyhaven.com/a/painted_wooden_cabinet) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sideboard-painted`.
+- [Kitchen sink with drainer and tap](https://mint.gg/free-3d-models/stainless-steel-kitchen-sink) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sink-drainer`.
+- [Classic two-seat sofa](https://polyhaven.com/a/Sofa_01) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sofa-classic`.
+- [Painted wooden sofa](https://polyhaven.com/a/painted_wooden_sofa) by Kirill Sannikov, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `sofa-wooden-bench`.
+- [Metal stool with wooden seat](https://polyhaven.com/a/metal_stool_02) by Ulan Cabanilla, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `stool-metal`.
+- [Turned-leg wooden stool](https://polyhaven.com/a/wooden_stool_01) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `stool-turned`.
+- [Metal table lamp](https://polyhaven.com/a/industrial_pipe_lamp) by Mateusz Sadek, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `table-lamp-metal`.
+- [Toaster](https://mint.gg/free-3d-models/electric-toaster) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `toaster`.
+- [Close-coupled toilet](https://mint.gg/free-3d-models/white-porcelain-toilet) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `toilet-close-coupled`.
+- [Heated towel radiator](https://mint.gg/free-3d-models/heated-towel-radiator) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `towel-radiator`.
+- [Wall clock](https://polyhaven.com/a/wall_clock) by PierreB3D, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `wall-clock`.
+- [Caged wall lamp](https://polyhaven.com/a/industrial_wall_lamp) by Kuutti Siitonen, [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `wall-lamp-caged`.
+- [Panelled two-door wardrobe](https://mint.gg/free-3d-models/bedroom-wardrobe) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `wardrobe-panelled`.
+- [Front-loading washing machine](https://mint.gg/free-3d-models/front-load-washing-machine) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `washer-front-loader`.
+- [Wheeled bin](https://mint.gg/free-3d-models/wheeled-trash-bin) by Mint (AI-generated), [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/). Simplified and textures resized. Used as `wheelie-bin`.

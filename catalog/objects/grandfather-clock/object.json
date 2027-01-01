@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "grandfather-clock",
+  "name": "Grandfather clock",
+  "category": "Decoration",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 630,
+    "depth": 430,
+    "height": 2190
+  },
+  "material": "wood",
+  "color": "#5d2f1c",
+  "tags": ["longcase clock"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Yann Kervran, James Ray Cock",
+    "source": "https://polyhaven.com/a/vintage_grandfather_clock_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

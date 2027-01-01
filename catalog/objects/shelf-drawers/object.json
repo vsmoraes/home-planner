@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "shelf-drawers",
+  "name": "Open shelf with drawers",
+  "category": "Living room",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 1140,
+    "depth": 490,
+    "height": 1880
+  },
+  "material": "wood",
+  "color": "#d9b074",
+  "tags": ["bookcase", "drawers", "metal"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/drawer_cabinet",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

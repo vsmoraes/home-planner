@@ -1,0 +1,17 @@
+{
+  "$schema": "../../schema.json",
+  "id": "worktop-wood",
+  "name": "Wooden worktop 180 cm",
+  "category": "Kitchen",
+  "shape": "slab",
+  "dimensions": {
+    "width": 1800,
+    "depth": 620,
+    "height": 40
+  },
+  "material": "wood",
+  "color": "#b98d5a",
+  "mount": "countertop",
+  "elevation": 900,
+  "tags": ["countertop", "oak", "butcher block"]
+}

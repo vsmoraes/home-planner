@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-doors-2000",
+  "name": "Wardrobe 200 cm, four doors",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 2000,
+    "depth": 600,
+    "height": 2360
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door",
+            "cols": 2
+          }
+        ]
+      },
+      {
+        "rows": [
+          {
+            "front": "door",
+            "cols": 2
+          }
+        ]
+      }
+    ]
+  }
+}

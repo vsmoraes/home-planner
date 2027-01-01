@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wall-lamp-caged",
+  "name": "Caged wall lamp",
+  "category": "Lighting",
+  "shape": "art",
+  "dimensions": {
+    "width": 270,
+    "depth": 140,
+    "height": 430
+  },
+  "material": "metal",
+  "color": "#6c6a66",
+  "mount": "wall",
+  "elevation": 1700,
+  "tags": ["sconce", "bulkhead"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/industrial_wall_lamp",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

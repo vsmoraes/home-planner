@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "plant-leafy",
+  "name": "Leafy plant in a round pot",
+  "category": "Decoration",
+  "shape": "plant",
+  "dimensions": {
+    "width": 700,
+    "depth": 660,
+    "height": 840
+  },
+  "material": "ceramic",
+  "color": "#7f8a5a",
+  "tags": ["houseplant", "greenery"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Rico Cilliers",
+    "source": "https://polyhaven.com/a/potted_plant_02",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

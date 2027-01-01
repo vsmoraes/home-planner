@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "fridge-top-freezer",
+  "name": "Fridge with top freezer",
+  "category": "Kitchen",
+  "shape": "fridge",
+  "dimensions": {
+    "width": 750,
+    "depth": 800,
+    "height": 1700
+  },
+  "material": "metal",
+  "color": "#eef1f5",
+  "tags": ["refrigerator", "appliance"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/white-top-freezer-refrigerator",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

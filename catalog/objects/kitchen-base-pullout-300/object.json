@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-pullout-300",
+  "name": "Base unit 30 cm, pull-out",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 300,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet", "spice", "bottle"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "pull"
+          }
+        ]
+      }
+    ]
+  }
+}

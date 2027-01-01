@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "bistro-set",
+  "name": "Folding bistro set",
+  "category": "Dining room",
+  "shape": "table",
+  "dimensions": {
+    "width": 740,
+    "depth": 1720,
+    "height": 860
+  },
+  "material": "wood",
+  "color": "#c8935a",
+  "tags": ["outdoor", "balcony", "garden", "table and chairs"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/outdoor_table_chair_set_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

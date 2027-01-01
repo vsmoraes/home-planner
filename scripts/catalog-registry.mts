@@ -2,7 +2,7 @@ import Ajv from 'ajv';
 import { readFile, readdir, mkdir, writeFile, copyFile, rm, stat, lstat } from 'node:fs/promises';
 import { join, resolve, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { CatalogRegistry, ObjectDefinition } from '../src/catalog/types';
+import type { CollectedCatalog, ModelCredit, ObjectDefinition } from '../src/catalog/types';
 import type { ModelAsset } from '../src/domain/domain-types';
 
 const root = fileURLToPath(new URL('../', import.meta.url));
@@ -220,7 +220,10 @@ async function safeFile(path: string) {
   return meta;
 }
 
-export async function collectCatalog(base = root, publishAssets = false): Promise<CatalogRegistry> {
+export async function collectCatalog(
+  base = root,
+  publishAssets = false,
+): Promise<CollectedCatalog> {
   const schema = await readJSON(join(base, 'catalog/schema.json'));
   const check = new Ajv({ allErrors: true, schemaId: 'auto' }).compile(schema as object);
   const legacy = await readJSON(join(base, 'catalog/legacy-ids.json'));
@@ -254,9 +257,10 @@ export async function collectCatalog(base = root, publishAssets = false): Promis
   for (const id of legacy)
     if (!definitions.has(id)) throw Error('Missing legacy object: ' + id + ' (IDs are permanent)');
   const order = [...legacy, ...[...definitions.keys()].filter((id) => !legacy.includes(id)).sort()];
-  const products: CatalogRegistry['products'] = [],
-    tags: CatalogRegistry['tags'] = Object.create(null),
-    models: CatalogRegistry['models'] = Object.create(null);
+  const products: CollectedCatalog['products'] = [],
+    credits: ModelCredit[] = [],
+    tags: CollectedCatalog['tags'] = Object.create(null),
+    models: CollectedCatalog['models'] = Object.create(null);
   const destination = join(base, 'public/assets/catalog');
   // Validate every object before publishing generated files.
   const copies: Array<[string, string]> = [];
@@ -274,6 +278,7 @@ export async function collectCatalog(base = root, publishAssets = false): Promis
       material: d.material,
       elevation: d.elevation ?? 0,
       mount: d.mount ?? 'floor',
+      ...(d.layout && { layout: d.layout }),
     });
     if (d.tags) tags[id] = d.tags;
     if (!d.model) continue;
@@ -302,6 +307,15 @@ export async function collectCatalog(base = root, publishAssets = false): Promis
       }
       if (!m.shared) copies.push([modelFile, join(destination, id, m.file)]);
       models[id] = model;
+      credits.push({
+        id,
+        name: d.name,
+        ...(m.title && { title: m.title }),
+        author: m.author,
+        source: m.source,
+        license: m.license,
+        ...(m.changes && { changes: m.changes }),
+      });
     } catch (error) {
       throw Error(id + ': ' + (error instanceof Error ? error.message : String(error)));
     }
@@ -313,26 +327,69 @@ export async function collectCatalog(base = root, publishAssets = false): Promis
       await copyFile(from, to);
     }
   }
-  return { products, tags, models };
+  return { products, tags, models, credits };
 }
 
-export async function generateCatalog(base = root) {
-  const registry = await collectCatalog(base, true);
-  const target = join(base, 'src/catalog/generated.mts');
-  const source =
-    '// Generated from catalog/objects by npm run catalog:generate. Do not edit.\nimport type { CatalogRegistry } from "./types";\nexport const registry: CatalogRegistry = ' +
-    JSON.stringify(registry, null, 2) +
-    ';\n';
+const licenseUrls: Record<ModelCredit['license'], string> = {
+  'CC0-1.0': 'https://creativecommons.org/publicdomain/zero/1.0/',
+  'CC-BY-3.0': 'https://creativecommons.org/licenses/by/3.0/',
+  'CC-BY-4.0': 'https://creativecommons.org/licenses/by/4.0/',
+};
+/** Credits for people reading the repository. The app shows the same list. */
+export function renderCredits(credits: ModelCredit[]) {
+  const rows = credits.map(
+    (c) =>
+      `- [${c.title ?? c.name}](${c.source}) by ${c.author}, [${c.license}](${licenseUrls[c.license]})` +
+      (c.changes ? `. ${c.changes}.` : '.') +
+      ` Used as \`${c.id}\`.`,
+  );
+  return (
+    '# 3D model credits\n\n' +
+    'Generated from `catalog/objects` by `npm run catalog:generate`. Do not edit.\n\n' +
+    'The MIT license in this repository covers the code only. Each model below keeps the license its author gave it. ' +
+    'Textures and lighting are credited in [public/assets/CREDITS.md](public/assets/CREDITS.md).\n\n' +
+    'Home Planner is not affiliated with or endorsed by IKEA, any other furniture brand, or the authors listed here.\n\n' +
+    rows.join('\n') +
+    '\n'
+  );
+}
+async function writeIfChanged(target: string, source: string) {
   await mkdir(dirname(target), { recursive: true });
   // Avoid invalidating Vite's watcher when content is unchanged.
   if (!(await stat(target).catch(() => null)) || (await readFile(target, 'utf8')) !== source)
     await writeFile(target, source);
-  return registry;
+}
+
+export async function generateCatalog(base = root) {
+  const { credits, ...registry } = await collectCatalog(base, true);
+  const banner = '// Generated from catalog/objects by npm run catalog:generate. Do not edit.\n';
+  await writeIfChanged(
+    join(base, 'src/catalog/generated.mts'),
+    banner +
+      'import type { CatalogRegistry } from "./types";\nexport const registry: CatalogRegistry = ' +
+      JSON.stringify(registry, null, 2) +
+      ';\n',
+  );
+  // Separate file: only the licences window loads it.
+  await writeIfChanged(
+    join(base, 'src/catalog/generated-credits.mts'),
+    banner +
+      'import type { ModelCredit } from "./types";\nexport const credits: ModelCredit[] = ' +
+      JSON.stringify(credits, null, 2) +
+      ';\n',
+  );
+  await writeIfChanged(join(base, 'CREDITS.md'), renderCredits(credits));
+  return { ...registry, credits };
 }
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
-  const registry = process.argv.includes('--check')
-    ? await collectCatalog()
-    : await generateCatalog();
+  const checking = process.argv.includes('--check');
+  const registry = checking ? await collectCatalog() : await generateCatalog();
+  if (
+    checking &&
+    (await readFile(join(root, 'CREDITS.md'), 'utf8').catch(() => '')) !==
+      renderCredits(registry.credits)
+  )
+    throw Error('CREDITS.md is out of date: run npm run catalog:generate and commit it');
   console.log(
     `Validated ${registry.products.length} catalog objects and ${Object.keys(registry.models).length} model mappings.`,
   );

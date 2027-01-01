@@ -3199,6 +3199,17 @@ $('#help-btn').onclick = () =>
     '<ul class="help-list"><li><b>Walls:</b> tap the start and end, or drag between points. Walls snap to existing endpoints or wall centrelines. Overlapping runs are rejected. Room measurements are taken between inner wall faces; exact wall placement uses clear length. New junctions automatically extend free wall ends. Hold Shift for a horizontal or vertical wall. Structural centreline coordinates remain available in Properties.</li><li><b>Doors & windows:</b> tap a wall, then select the opening to change its size and position.</li><li><b>Columns:</b> tap a location, then edit dimensions, centre and rotation.</li><li><b>Navigation:</b> pinch with two fingers; use Pan or hold Space and drag (or Shift + drag in Select). Scroll on desktop to zoom.</li><li><b>Precision:</b> use metric or imperial. The model is always stored in millimetres; imperial fields accept decimal feet.</li><li><b>3D:</b> select a room floor, wall face or object, then open Properties to edit. Open Add objects to add furniture, appliances and fixtures near your current view. Precision provides clearance guides, room focus, multi-select, object locks and nudges. Ctrl/Cmd-click to select multiple furnishings. The camera locates and highlights the new object; tap its selected name to locate it again. Drag only a previously selected movable item. Automatic cutaway hides foreground walls; use the wall icon to show all walls.</li><li><b>Save:</b> changes are stored in this browser. Export JSON to create a portable backup.</li></ul><p>Planning aid only. Verify site measurements and structural decisions with qualified professionals.</p>',
     '<button id="help-close" class="button primary">Got it</button>',
   );
+$$('[data-open-licences]').forEach(
+  (b) =>
+    (b.onclick = async () => {
+      const { licencesBody } = await import('./ui/licences.mjs');
+      modal(
+        'Licences and credits',
+        licencesBody(safe),
+        '<button id="help-close" class="button primary">Done</button>',
+      );
+    }),
+);
 document.addEventListener('click', (e) => {
   if (eventElement(e)?.closest<HTMLElement>('#help-close')) closeModal();
 });

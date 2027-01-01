@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "easel",
+  "name": "Wooden easel",
+  "category": "Decoration",
+  "shape": "shelf",
+  "dimensions": {
+    "width": 570,
+    "depth": 790,
+    "height": 1600
+  },
+  "material": "wood",
+  "color": "#d9b27c",
+  "tags": ["art", "painting"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/wooden-easel",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

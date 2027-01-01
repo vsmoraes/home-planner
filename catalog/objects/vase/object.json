@@ -17,8 +17,10 @@
     "file": "ceramic_vase_01.glb",
     "preview": "ceramic_vase_01-preview.jpg",
     "shared": true,
+    "author": "James Ray Cock",
     "source": "https://polyhaven.com/a/ceramic_vase_01",
     "license": "CC0-1.0",
+    "changes": "Simplified and textures resized",
     "rotation": 0
   }
 }

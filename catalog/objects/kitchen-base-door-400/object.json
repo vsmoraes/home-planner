@@ -1,0 +1,28 @@
+{
+  "$schema": "../../schema.json",
+  "id": "kitchen-base-door-400",
+  "name": "Base unit 40 cm, door",
+  "category": "Kitchen",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 400,
+    "depth": 600,
+    "height": 900
+  },
+  "material": "paint",
+  "color": "#eceae4",
+  "tags": ["kitchen unit", "modular", "system", "base cabinet"],
+  "layout": {
+    "family": "base",
+    "plinth": 100,
+    "columns": [
+      {
+        "rows": [
+          {
+            "front": "door"
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "pendant-industrial",
+  "name": "Industrial pendant light",
+  "category": "Lighting",
+  "shape": "pendant",
+  "dimensions": {
+    "width": 550,
+    "depth": 550,
+    "height": 1360
+  },
+  "material": "metal",
+  "color": "#a9b39a",
+  "mount": "ceiling",
+  "elevation": 1340,
+  "tags": ["ceiling lamp"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/hanging_industrial_lamp",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

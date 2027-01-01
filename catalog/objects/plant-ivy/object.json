@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "plant-ivy",
+  "name": "Ivy in a terracotta urn",
+  "category": "Decoration",
+  "shape": "plant",
+  "dimensions": {
+    "width": 590,
+    "depth": 630,
+    "height": 1340
+  },
+  "material": "ceramic",
+  "color": "#8d6a4f",
+  "tags": ["houseplant", "greenery"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Rico Cilliers",
+    "source": "https://polyhaven.com/a/potted_plant_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

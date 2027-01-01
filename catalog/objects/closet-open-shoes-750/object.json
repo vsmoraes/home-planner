@@ -1,0 +1,37 @@
+{
+  "$schema": "../../schema.json",
+  "id": "closet-open-shoes-750",
+  "name": "Open wardrobe 75 cm, shoe shelves",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 750,
+    "depth": 580,
+    "height": 2360
+  },
+  "material": "wood",
+  "color": "#d8b98c",
+  "tags": ["closet", "walk-in", "modular", "system"],
+  "layout": {
+    "family": "wardrobe",
+    "plinth": 60,
+    "fronts": false,
+    "columns": [
+      {
+        "rows": [
+          {
+            "height": 380
+          },
+          {
+            "height": 700,
+            "shelves": 2
+          },
+          {
+            "shelves": 5,
+            "shoes": true
+          }
+        ]
+      }
+    ]
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "desk-metal",
+  "name": "Metal desk with drawers",
+  "category": "Home office",
+  "shape": "desk",
+  "dimensions": {
+    "width": 2000,
+    "depth": 950,
+    "height": 790
+  },
+  "material": "metal",
+  "color": "#83868a",
+  "tags": ["office", "industrial"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Ulan Cabanilla",
+    "source": "https://polyhaven.com/a/metal_office_desk",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

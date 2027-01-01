@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "sideboard-painted",
+  "name": "Painted kitchen sideboard",
+  "category": "Dining room",
+  "shape": "cabinet",
+  "dimensions": {
+    "width": 1200,
+    "depth": 620,
+    "height": 1180
+  },
+  "material": "wood",
+  "color": "#e6e2d8",
+  "tags": ["cupboard", "rustic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/painted_wooden_cabinet",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

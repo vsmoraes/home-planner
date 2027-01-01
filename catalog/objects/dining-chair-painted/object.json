@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "dining-chair-painted",
+  "name": "Painted wooden chair",
+  "category": "Dining room",
+  "shape": "chair",
+  "dimensions": {
+    "width": 430,
+    "depth": 540,
+    "height": 960
+  },
+  "material": "wood",
+  "color": "#eeeeec",
+  "tags": ["white", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/painted_wooden_chair_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

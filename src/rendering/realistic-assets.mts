@@ -235,6 +235,8 @@ export function createAssetLibrary(
       baseline = new T.Color(product.color),
       custom = new T.Color(o.color),
       profile = MATERIAL_PROFILES[o.material] || MATERIAL_PROFILES.paint;
+    // The catalogue colour shows the model exactly as its author textured it.
+    const unchanged = o.color.toLowerCase() === product.color.toLowerCase();
     const ratio = new T.Color(
       Math.min(2, custom.r / Math.max(0.06, baseline.r)),
       Math.min(2, custom.g / Math.max(0.06, baseline.g)),
@@ -244,7 +246,7 @@ export function createAssetLibrary(
       if (!isMesh(n)) return;
       const apply = (m: Three.Material) => {
         const mat = m.clone();
-        if ('color' in mat && mat.color instanceof T.Color) mat.color.multiply(ratio);
+        if ('color' in mat && mat.color instanceof T.Color && !unchanged) mat.color.multiply(ratio);
         if (o.material !== product.material) {
           if ('roughness' in mat) mat.roughness = profile.roughness;
           if ('metalness' in mat) mat.metalness = profile.metalness;

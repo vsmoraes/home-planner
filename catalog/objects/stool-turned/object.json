@@ -1,0 +1,22 @@
+{
+  "$schema": "../../schema.json",
+  "id": "stool-turned",
+  "name": "Turned-leg wooden stool",
+  "category": "Dining room",
+  "shape": "stool",
+  "dimensions": {
+    "width": 420,
+    "depth": 440,
+    "height": 440
+  },
+  "material": "wood",
+  "color": "#a08b7c",
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kuutti Siitonen",
+    "source": "https://polyhaven.com/a/wooden_stool_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

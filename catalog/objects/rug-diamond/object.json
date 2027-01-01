@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "rug-diamond",
+  "name": "Flatweave rug with diamonds",
+  "category": "Decoration",
+  "shape": "slab",
+  "dimensions": {
+    "width": 2120,
+    "depth": 1400,
+    "height": 13
+  },
+  "material": "fabric",
+  "color": "#ddd5c6",
+  "tags": ["carpet", "kilim"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Anvol",
+    "source": "https://github.com/ChrisWu132/real-3d-models/blob/main/own.mjs",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "dining-table-trestle",
+  "name": "Trestle dining table",
+  "category": "Dining room",
+  "shape": "table",
+  "dimensions": {
+    "width": 2410,
+    "depth": 1140,
+    "height": 960
+  },
+  "material": "wood",
+  "color": "#5f7688",
+  "tags": ["painted", "blue"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Kirill Sannikov",
+    "source": "https://polyhaven.com/a/painted_wooden_table",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

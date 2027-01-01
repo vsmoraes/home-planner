@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "planter-box",
+  "name": "Wooden planter box",
+  "category": "Decoration",
+  "shape": "basket",
+  "dimensions": {
+    "width": 910,
+    "depth": 410,
+    "height": 420
+  },
+  "material": "wood",
+  "color": "#6f5f49",
+  "tags": ["outdoor", "balcony", "garden"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "James Ray Cock",
+    "source": "https://polyhaven.com/a/planter_box_01",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

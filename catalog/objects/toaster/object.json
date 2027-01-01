@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "toaster",
+  "name": "Toaster",
+  "category": "Kitchen",
+  "shape": "oven",
+  "dimensions": {
+    "width": 130,
+    "depth": 280,
+    "height": 150
+  },
+  "material": "metal",
+  "color": "#d8d5cb",
+  "mount": "countertop",
+  "elevation": 900,
+  "tags": ["appliance"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/electric-toaster",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

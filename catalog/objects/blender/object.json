@@ -1,0 +1,25 @@
+{
+  "$schema": "../../schema.json",
+  "id": "blender",
+  "name": "Blender",
+  "category": "Kitchen",
+  "shape": "vase",
+  "dimensions": {
+    "width": 170,
+    "depth": 200,
+    "height": 400
+  },
+  "material": "metal",
+  "color": "#5a5f66",
+  "mount": "countertop",
+  "elevation": 900,
+  "tags": ["appliance"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/countertop-blender",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

@@ -1,0 +1,24 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wall-clock",
+  "name": "Wall clock",
+  "category": "Decoration",
+  "shape": "art",
+  "dimensions": {
+    "width": 320,
+    "depth": 50,
+    "height": 320
+  },
+  "material": "metal",
+  "color": "#c9cfd6",
+  "mount": "wall",
+  "elevation": 1700,
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "PierreB3D",
+    "source": "https://polyhaven.com/a/wall_clock",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}

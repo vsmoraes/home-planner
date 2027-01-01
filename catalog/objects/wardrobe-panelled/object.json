@@ -1,0 +1,23 @@
+{
+  "$schema": "../../schema.json",
+  "id": "wardrobe-panelled",
+  "name": "Panelled two-door wardrobe",
+  "category": "Bedroom",
+  "shape": "wardrobe",
+  "dimensions": {
+    "width": 1190,
+    "depth": 540,
+    "height": 2000
+  },
+  "material": "wood",
+  "color": "#eef0f2",
+  "tags": ["closet", "white", "classic"],
+  "model": {
+    "file": "model.glb",
+    "preview": "preview.jpg",
+    "author": "Mint (AI-generated)",
+    "source": "https://mint.gg/free-3d-models/bedroom-wardrobe",
+    "license": "CC0-1.0",
+    "changes": "Simplified and textures resized"
+  }
+}
