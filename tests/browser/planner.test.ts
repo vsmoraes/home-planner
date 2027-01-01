@@ -87,6 +87,36 @@ test('real planner DOM: project history, exact wall drawing, settings, variation
   click('#three-reset');
   click('#three-plus');
   click('#three-minus');
+  // Daylight, walking and the sun run through the full renderer here, even
+  // though Automatic would pick the light profile without a graphics card.
+  setField('#graphics-quality', 'balanced');
+  await until(
+    () =>
+      element('#three-canvas').dataset.quality === 'balanced' &&
+      !element<HTMLButtonElement>('#walk-start').disabled,
+  );
+  click('#walk-start');
+  const scene = element('#three-canvas');
+  await until(() => scene.dataset.walking === 'true');
+  await expect.poll(() => scene.dataset.light, { timeout: 40000 }).toMatch(/draft|ready/);
+  setField('#walk-time', '9');
+  await until(() => scene.dataset.sunHour === '9');
+  const place = scene.dataset.walkPosition;
+  document.dispatchEvent(new KeyboardEvent('keydown', { key: 'w', bubbles: true }));
+  await until(() => scene.dataset.walkPosition !== place);
+  document.dispatchEvent(new KeyboardEvent('keyup', { key: 'w', bubbles: true }));
+  click('#walk-exit');
+  expect(scene.dataset.walking).toBe('false');
+  setField('#sun-north', '90');
+  expect(saved().sun).toEqual({ north: 90 });
+  click('#undo');
+  expect(saved().sun).toBeUndefined();
+  setField('#graphics-quality', 'performance');
+  await until(
+    () =>
+      element('#three-canvas').dataset.quality === 'performance' &&
+      !element<HTMLButtonElement>('#three-reset').disabled,
+  );
   click('#furniture-catalog');
   setField('#furniture-search', 'double bed');
   expect(document.querySelector('[data-product="bed-double"]')).not.toBeNull();
