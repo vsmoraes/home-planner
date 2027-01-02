@@ -18,12 +18,8 @@ export function windowAction(
   return button;
 }
 
+/** One chevron everywhere: up for more, down for less (turned by CSS). */
 export function sheetAction(button: HTMLElement, expanded: boolean) {
-  button.classList.add('window-utility');
-  button.innerHTML =
-    '<svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="' +
-    (expanded ? 'M3 8h5V3m13 5h-5V3M8 21v-5H3m13 5v-5h5' : 'M8 3H3v5m13-5h5v5M3 16v5h5m13-5v5h-5') +
-    '"/></svg>';
   button.setAttribute('aria-expanded', String(expanded));
   const label = t(expanded ? 'Collapse' : 'Expand');
   button.setAttribute('aria-label', label);

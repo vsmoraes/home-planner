@@ -9,7 +9,6 @@ import type {
   WallSide,
   Point,
 } from './domain/domain-types';
-import type { SheetLevel } from './ui/mobile-layout.mjs';
 export type SelectionKind =
   | 'furniture'
   | 'wall'
@@ -44,6 +43,7 @@ interface DesignOptions {
   projectProperties: () => string;
   updateProjectField: (key: string, raw: string, canonical?: number) => boolean | void;
   updateProjectToggle: (key: string) => void;
+  closeViewOptions: () => void;
   grid: () => number;
   snap: () => boolean;
 }
@@ -78,7 +78,7 @@ import {
   planarBounds,
 } from './domain/precision-design.mjs';
 import { sheetAction } from './ui/window-chrome.mjs';
-import { bindSheetGrip, sheetLevel, isCompactLayout } from './ui/mobile-layout.mjs';
+import { isCompactLayout } from './ui/mobile-layout.mjs';
 import * as F from './domain/furniture.mjs';
 import { furnitureThumbnail } from './rendering/furniture-view.mjs';
 import { dimensionFieldMarkup, patchProperties, previewDimension } from './ui/dimensions.mjs';
@@ -111,6 +111,7 @@ export function createDesign({
   projectProperties,
   updateProjectField,
   updateProjectToggle,
+  closeViewOptions,
   grid,
   snap,
 }: DesignOptions) {
@@ -319,7 +320,6 @@ export function createDesign({
     cancelDismiss(panel);
     cancelDismiss(catalogPanel);
     if (!panel.classList.contains('open')) {
-      expand(false);
       if (isCompactLayout() && selection?.kind === 'furniture') {
         // Otherwise the panel returns to the property used last.
         const intent = {
@@ -328,38 +328,19 @@ export function createDesign({
           resize: 'furniture-width',
           elevation: 'furniture-elevation',
         }[transformMode];
-        if (intent) panel.dataset.quickIntent = intent;
+        if (intent) panel.dataset.propertyIntent = intent;
       }
     }
     panel.classList.add('open');
     view.classList.add('design-open');
     $('#three-properties').setAttribute('aria-expanded', 'true');
+    closeViewOptions();
   }
-  function setSheet(value: SheetLevel) {
-    value = sheetLevel(value);
-    panel.dataset.sheet = value;
-    const expanded = value === 'expanded',
-      collapsed = value === 'collapsed';
-    panel.classList.toggle('expanded', expanded);
-    panel.classList.toggle('collapsed', collapsed);
-    view.classList.toggle('design-expanded', expanded);
-    view.classList.toggle('design-collapsed', collapsed);
-    sheetAction($('#design-expand'), expanded);
+  function expandCatalog(expanded: boolean) {
+    catalogPanel.classList.toggle('expanded', expanded);
+    sheetAction($('#catalog-expand'), expanded);
   }
-  function expand(value: boolean) {
-    setSheet(value ? 'expanded' : 'compact');
-  }
-  function setCatalogSheet(value: SheetLevel) {
-    value = sheetLevel(value);
-    catalogPanel.dataset.sheet = value;
-    catalogPanel.classList.toggle('expanded', value === 'expanded');
-    catalogPanel.classList.toggle('collapsed', value === 'collapsed');
-    sheetAction($('#catalog-expand'), value === 'expanded');
-  }
-  bindSheetGrip(panel, setSheet, () => sheetLevel(panel.dataset.sheet));
-  bindSheetGrip(catalogPanel, setCatalogSheet, () => sheetLevel(catalogPanel.dataset.sheet));
-  $('#catalog-expand').onclick = () =>
-    setCatalogSheet(catalogPanel.classList.contains('expanded') ? 'compact' : 'expanded');
+  $('#catalog-expand').onclick = () => expandCatalog(!catalogPanel.classList.contains('expanded'));
   function close() {
     props.dispatchEvent(new Event('planner:finish-edit'));
     cancelDismiss(panel);
@@ -368,7 +349,6 @@ export function createDesign({
     catalogOpen = false;
     lastKey = '';
     setPrecision(false);
-    expand(false);
     panel.classList.remove('open');
     view.classList.remove('design-open');
     $('#three-properties').setAttribute('aria-expanded', 'false');
@@ -426,7 +406,7 @@ export function createDesign({
     if (!keepTools) close();
     selection = { kind: 'furniture', id: primary ?? list[list.length - 1], ids: list };
     transformMode = 'move';
-    if (isCompactLayout() && !precisionOpen) open();
+    if (!precisionOpen) open();
     render();
   }
   function pick(hit: Selection | null) {
@@ -594,7 +574,7 @@ export function createDesign({
     $('#furniture-catalog').classList.toggle('active', catalogOpen);
   }
   function restoreDeck() {
-    if (isCompactLayout() && selection) {
+    if (selection) {
       open();
       render();
     }
@@ -604,7 +584,7 @@ export function createDesign({
     const next = !catalogOpen;
     if (next) {
       close();
-      setCatalogSheet('compact');
+      expandCatalog(false);
     }
     catalogOpen = next;
     previewProduct = '';
@@ -647,7 +627,6 @@ export function createDesign({
       const p = F.getProduct(b.dataset.product ?? '');
       if (p) {
         previewProduct = p.id;
-        if (isCompactLayout()) setCatalogSheet('expanded');
         renderCatalog();
         catalogProps.scrollTop = 0;
       }
@@ -682,7 +661,7 @@ export function createDesign({
       v?.setRoomFocus(null);
     }
     if (mutate(() => l.furniture.push(o))) {
-      if (isCompactLayout()) open();
+      open();
       render();
       const hits = F.collisions(l, o);
       toast('Added ' + o.name + (hits.length ? ' · Possible overlap: ' + hits.join(', ') : ''));
@@ -755,6 +734,7 @@ export function createDesign({
     transformMode = 'move';
     selection = { kind: 'furniture', id: copies[0].id, ids: copies.map((o) => o.id) };
     pendingReveal = copies[0].id;
+    open();
     if (!mutate(() => l.furniture.push(...copies))) pendingReveal = null;
   }
   function addCutout() {
@@ -768,6 +748,7 @@ export function createDesign({
     }
     close();
     selection = { kind: 'cutout', id: next.id };
+    open();
     mutate(() => l.openings.push(next));
   }
   function quickSurface(name: RegExp) {
@@ -777,7 +758,7 @@ export function createDesign({
       render();
     }
     if (isCompactLayout()) {
-      panel.dataset.quickIntent = name.test('Color') ? 'color' : 'material';
+      panel.dataset.propertyIntent = name.test('Color') ? 'color' : 'material';
       return;
     }
     const target = [...props.querySelectorAll('.section-title')].find((x) =>
@@ -951,24 +932,20 @@ export function createDesign({
       ? multiple
         ? ''
         : (rooms().find((r) => roomContains(r, { ...currentFurniture, width: 2, depth: 2 }))
-            ?.name ?? 'Selected element')
-      : selection
-        ? 'Selected element'
-        : '';
+            ?.name ?? '')
+      : '';
     $('#studio-selection-detail').dataset.three = currentFurniture
       ? M.formatDistance(currentFurniture.width, unit()) +
         ' × ' +
         M.formatDistance(currentFurniture.depth, unit())
-      : selection
-        ? 'Selected element'
-        : '';
+      : '';
     del.hidden = !['furniture', 'cutout'].includes(selection?.kind ?? '') || locked;
     del.setAttribute('aria-label', selection ? 'Delete ' + selection.kind : 'Delete selection');
     const label = selection
       ? (selection.kind === 'furniture'
           ? currentName
           : selection.kind[0].toUpperCase() + selection.kind.slice(1)) + ' properties'
-      : 'Project properties';
+      : 'Settings';
     $('#three-properties-label').textContent = label;
     prop.setAttribute('aria-label', label);
     renderCatalog();
@@ -1022,7 +999,7 @@ export function createDesign({
       return;
     }
     let html = '',
-      title = 'Project properties';
+      title = 'Settings';
     if (f) {
       title = ids().length > 1 ? ids().length + ' objects' : f.name;
       html =
@@ -1132,11 +1109,7 @@ export function createDesign({
     const thumbnail = $<HTMLImageElement>('#design-thumb');
     thumbnail.hidden = !product;
     if (product) thumbnail.src = furnitureThumbnail(product);
-    $('#studio-design-subtitle').textContent = product
-      ? F.mountingLabel(product)
-      : selection
-        ? 'Selected element'
-        : '';
+    $('#studio-design-subtitle').textContent = product ? F.mountingLabel(product) : '';
     $('#design-tabs').hidden = !product;
     const k = level().id + '|' + (selection ? selection.kind + '|' + selection.id : 'project');
     props.dataset.editContext = k + '|' + (selection?.side ?? '') + '|' + ids().join(',');
@@ -1367,7 +1340,7 @@ export function createDesign({
     valueControl('#precision-room').value = roomFocusId;
     valueControl('#precision-object').value = '';
     $('#room-exit').hidden = !roomFocusId;
-    $('#precision-toggle').textContent = multiMode ? 'Multi-select' : 'Precision';
+    $('#precision-toggle').textContent = multiMode ? 'Multi-select' : 'Rooms';
     $('#precision-multi').setAttribute('aria-pressed', String(multiMode));
     $('#precision-guides').setAttribute('aria-pressed', String(guides));
     $('#precision-selected-tools').hidden = !selected.length;
@@ -1534,7 +1507,6 @@ export function createDesign({
     applyPatches(translationPatches(items(), x * step, y * step));
     return true;
   }
-  $('#design-expand').onclick = () => expand(!panel.classList.contains('expanded'));
   $('#quick-duplicate').onclick = duplicateFurniture;
   $('#quick-cutout').onclick = addCutout;
   $('#quick-focus-room').onclick = () => focusRoom(selection?.id);
@@ -1547,9 +1519,9 @@ export function createDesign({
         const mode = b.dataset.transform;
         if (mode === 'move' || mode === 'rotate' || mode === 'resize' || mode === 'elevation')
           transformMode = mode;
-        if (isCompactLayout()) {
-          open();
-          panel.dataset.quickIntent =
+        open();
+        if (isCompactLayout())
+          panel.dataset.propertyIntent =
             mode === 'rotate'
               ? 'furniture-rotation'
               : mode === 'resize'
@@ -1557,7 +1529,7 @@ export function createDesign({
                 : mode === 'elevation'
                   ? 'furniture-elevation'
                   : 'furniture-x';
-        } else close();
+
         render();
       }),
   );

@@ -33,11 +33,11 @@ test('visible property labels, separate responsive catalog, and simplified 2D zo
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
  const css=readFileSync(new URL('../src/layout.css',import.meta.url),'utf8');
  assert.match(html,/<title>Home Planner/);
- assert.match(html,/id="properties-label">Project properties/);
- assert.match(html,/id="three-properties-label">Project properties/);
+ assert.match(html,/id="properties-label">Settings/);
+ assert.match(html,/id="three-properties-label">Settings/);
  assert.doesNotMatch(html,/id="fit"|\+ Furniture/);
  assert.match(html,/<aside id="object-panel" class="object-panel panel"[\s\S]*?id="object-catalog"[\s\S]*?<\/aside>/);
- assert.match(css,/\[data-layout='desktop'\] \.object-panel \{[^}]*width: 250px/);
+ assert.match(css,/\[data-layout='desktop'\] :is\(\.object-panel, #drawing-extra-tools, \.precision-panel\) \{[^}]*width: var\(--studio-menu-width\)/);
 });
 
 

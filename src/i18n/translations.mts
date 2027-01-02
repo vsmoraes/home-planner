@@ -54,7 +54,6 @@ Size|Tamaño|Tamanho
 Details|Detalles|Detalhes
 Place object|Colocar objeto|Posicionar objeto
 Edit exact measurement|Editar medida exacta|Editar medida exata
-Project properties|Propiedades del proyecto|Propriedades do projeto
 Project menu|Menú del proyecto|Menu do projeto
 Project files|Archivos del proyecto|Arquivos do projeto
 Project|Proyecto|Projeto
@@ -287,7 +286,6 @@ X position|Posición X|Posição X
 Y position|Posición Y|Posição Y
 Measurement|Medición|Medição
 Actions|Acciones|Ações
-Draw wall|Dibujar pared|Desenhar parede
 Exact placement|Colocación precisa|Posicionamento exato
 Add wall|Añadir pared|Adicionar parede
 Column defaults|Valores predeterminados de pilares|Padrões de pilares
@@ -372,6 +370,9 @@ Your current plan stays saved on this device. Export its JSON if you want a port
 Export current|Exportar actual|Exportar atual
 Load example|Cargar ejemplo|Carregar exemplo
 Create blank plan|Crear plano vacío|Criar planta vazia
+New plan|Nuevo plano|Nova planta
+Save|Guardar|Salvar
+Pattern angle|Ángulo del patrón|Ângulo do padrão
 New blank plan|Nuevo plano vacío|Nova planta vazia
 Start with an empty drawing|Comenzar con un dibujo vacío|Começar com um desenho vazio
 Open JSON file|Abrir archivo JSON|Abrir arquivo JSON
@@ -419,9 +420,6 @@ Tap to place a column|Toca para colocar un pilar|Toque para inserir um pilar
 Tap to place a room label|Toca para colocar una etiqueta de habitación|Toque para inserir um rótulo de cômodo
 Choose Wall to begin your floor plan|Elige Pared para empezar tu plano|Escolha Parede para começar sua planta
 Moving element|Moviendo elemento|Movendo elemento
-Place door|Colocar puerta|Inserir porta
-Place window|Colocar ventana|Inserir janela
-Place column|Colocar pilar|Inserir pilar
 Clear length excludes wall junctions. New corner connections add the required length automatically. Both ends connected — length and angle locked.|La longitud libre excluye las uniones. Las nuevas esquinas añaden automáticamente la longitud necesaria. Ambos extremos conectados: longitud y ángulo bloqueados.|O comprimento livre exclui as junções. Novos cantos adicionam automaticamente o comprimento necessário. Ambas as extremidades conectadas: comprimento e ângulo bloqueados.
 Clear length excludes wall junctions. New corner connections add the required length automatically. Resizing preserves connected ends.|La longitud libre excluye las uniones. Las nuevas esquinas añaden automáticamente la longitud necesaria. El cambio de tamaño conserva los extremos conectados.|O comprimento livre exclui as junções. Novos cantos adicionam automaticamente o comprimento necessário. O redimensionamento preserva as extremidades conectadas.
 Added outside the clear length. Editing a single connected junction changes the adjoining wall thickness; shared junctions are calculated automatically.|Se añade fuera de la longitud libre. Editar una unión única cambia el grosor de la pared contigua; las uniones compartidas se calculan automáticamente.|Adicionado fora do comprimento livre. Editar uma junção única altera a espessura da parede adjacente; junções compartilhadas são calculadas automaticamente.

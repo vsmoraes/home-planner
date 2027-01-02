@@ -258,8 +258,8 @@ function sync(a: ChildNode, b: ChildNode) {
     if (
       !b.hasAttribute(attr.name) &&
       ![
-        'data-quick-active',
-        'data-quick-path',
+        'data-property-active',
+        'data-property-path',
         'data-editor-group',
         'data-editor-visible',
         'data-scrubbing',

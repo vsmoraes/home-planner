@@ -64,8 +64,8 @@ test('furniture is selected, dragged, edited and undone on the plan', async ({ p
   await expect.poll(async () => (await item(page, target.id)).x).toBe(target.x);
 
   const openTab = async (name: string) => {
-    if (touch(page) && (await inspector.getAttribute('data-quick-mode')) !== 'full')
-      await inspector.locator('.quick-property-expand').click();
+    if (touch(page) && (await inspector.getAttribute('data-panel-size')) !== 'large')
+      await inspector.locator('.panel-expand').click();
     await inspector.locator(`[data-editor-tab=${name}]`).click();
   };
   await openTab('size');

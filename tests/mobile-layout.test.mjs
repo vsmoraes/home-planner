@@ -1,14 +1,8 @@
 import {test} from 'vitest';
 import assert from 'node:assert/strict';
-import {sheetLevel,nextSheetLevel} from '../src/ui/mobile-layout.mjs';
 import {contactShadowPlan} from '../src/rendering/contact-shadows.mjs';
 import {furnishedSample} from '../src/domain/model.mjs';
 import {sceneGeometry} from '../src/domain/geometry3d.mjs';
-test('drawer detents clamp and move exactly one level per swipe',()=>{
- assert.equal(sheetLevel('invalid'),'compact');assert.equal(nextSheetLevel('collapsed',-1),'collapsed');
- assert.equal(nextSheetLevel('collapsed',1),'compact');assert.equal(nextSheetLevel('compact',1),'expanded');
- assert.equal(nextSheetLevel('expanded',1),'expanded');assert.equal(nextSheetLevel('expanded',-1),'compact');
-});
 test('contact shadow geometry is bounded, non-mutating and ignores suspended decor',()=>{
  const level=furnishedSample().levels[0],before=JSON.stringify(level),{origin,bounds}=sceneGeometry(level);
  const shadow=contactShadowPlan(level,origin,bounds);
@@ -29,11 +23,10 @@ test('contact shadow layer builds one reusable mesh without a WebGL renderer',as
   layer.dispose();assert.equal(scene.children.length,0);
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });
-test('mobile layout exposes one dock, a labeled menu and three drawer grips',async()=>{
+test('mobile layout exposes one dock, a labeled menu and no drag grips',async()=>{
  const {readFileSync}=await import('node:fs');const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../src/layout.css',import.meta.url),'utf8');
- assert.equal((html.match(/id="mobile-dock"/g)||[]).length,1);assert.equal((html.match(/class="sheet-grip"/g)||[]).length,3);
+ assert.equal((html.match(/id="mobile-dock"/g)||[]).length,1);assert.doesNotMatch(html,/sheet-(grip|expand)/);
  assert.match(html,/id="mobile-menu"[^>]+aria-controls="mobile-menu-panel"/);
- assert.match(css,/\.object-panel\.catalog-open \{\s*position: absolute;/);
  assert.match(css,/> \.mobile-dock \{\s*position: absolute;/);
 });
 

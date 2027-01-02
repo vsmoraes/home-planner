@@ -9,8 +9,6 @@ const pairs: Record<string, [panel: string, close: string]> = {
   'adaptive-rooms': ['precision-panel', 'precision-close'],
   'more-tools': ['drawing-extra-tools', 'drawing-extra-close'],
   'mobile-menu': ['mobile-menu-panel', 'mobile-menu-close'],
-  'studio-selection-edit': ['inspector', 'close-inspector'],
-  'studio-selection-more': ['studio-action-sheet', 'studio-action-close'],
 };
 const visible = (node: HTMLElement | null) => !!node && node.getClientRects().length > 0;
 export function focusInto(panel: HTMLElement) {

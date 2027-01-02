@@ -27,12 +27,9 @@
   }
   .icon-btn,
   .icon-square,
-  .sheet-expand,
   .dimension-step,
   .catalog-clear,
-  .walk-pad button,
-  .adaptive-identity button:not(.adaptive-name),
-  .quick-property-bar :is(.quick-property-close, .quick-property-expand) {
+  .walk-pad button {
     display: grid;
     flex: none;
     place-items: center;
@@ -63,11 +60,20 @@
   .editor-action-footer .studio-menu-item {
     flex-direction: row;
   }
-  [data-layout='desktop'] :is(.view-controls, .precision-shortcuts) .icon-square,
-  .precision-row > .icon-square {
+  [data-layout='desktop'] :is(.view-controls, .precision-shortcuts) .icon-square {
     display: flex;
     align-items: center;
     justify-content: center;
+  }
+  .switch-row,
+  .switch-list > .icon-square {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    text-align: left;
+  }
+  .switch-list > .icon-square > span:has(> svg) {
+    display: none;
   }
   .menu-option {
     display: flex;
@@ -194,13 +200,10 @@
   /* ── Icon button: a circle, 44px, or dense inside a desktop toolbar ───── */
   .icon-btn,
   .icon-square,
-  .sheet-expand,
   .dimension-step,
   .catalog-clear,
   .walk-pad button,
-  .walk-save,
-  .adaptive-identity button:not(.adaptive-name),
-  .quick-property-bar :is(.quick-property-close, .quick-property-expand) {
+  .walk-save {
     width: var(--control);
     min-width: var(--control);
     height: var(--control);
@@ -213,16 +216,15 @@
     font-size: var(--text-title);
     font-weight: var(--weight-strong);
   }
-  :is(.icon-btn, .icon-square, .sheet-expand, .dimension-step, .walk-save) svg,
-  .adaptive-identity svg {
+  :is(.icon-btn, .icon-square, .dimension-step, .walk-save) svg {
     width: var(--icon);
     height: var(--icon);
     stroke-width: var(--icon-stroke);
   }
-  :is(.window-secondary, .quick-property-close, .catalog-clear) {
+  :is(.window-secondary, .catalog-clear) {
     background: var(--fill);
   }
-  :is(.window-primary, .quick-property-done):is(button) {
+  .window-primary:is(button) {
     background: var(--accent);
     color: var(--on-accent);
   }
@@ -243,7 +245,7 @@
     color: var(--on-accent);
   }
   @media (hover: hover) {
-    :is(.icon-square, .sheet-expand, .dimension-step, .window-secondary):hover:not(
+    :is(.icon-square, .dimension-step, .window-secondary):hover:not(
         :disabled,
         .active,
         [aria-pressed='true']
@@ -274,17 +276,6 @@
     min-height: var(--control-dense);
     height: var(--control-dense);
   }
-  /* The same toggles inside a panel read as buttons. */
-  .precision-row > .icon-square {
-    display: flex;
-    width: auto;
-    gap: var(--space-4);
-    font-size: var(--text-label);
-    background: var(--fill);
-  }
-  .precision-row > .icon-square[aria-pressed='true'] {
-    background: var(--fill-selected);
-  }
   .zoom-separator {
     height: var(--space-8);
     background: var(--line);
@@ -310,8 +301,7 @@
   .topbar :is(.brand, #mobile-menu, #undo, #redo, .header-actions > .button),
   .walk-header > *,
   .walk-pad button,
-  [data-layout='desktop'] :is(.tool-list, .more-tools),
-  [data-layout='desktop'] .three-edit-tools > .action-tool,
+  [data-layout='desktop'] :is(.tool-list, .more-tools, .three-edit-tools),
   .panel:not([data-deck]),
   dialog {
     border: 0;
@@ -335,7 +325,7 @@
       .panel-glass
     )::after,
   .topbar :is(.brand, #mobile-menu, #undo, #redo, .header-actions > .button)::after,
-  [data-layout='desktop'] :is(.more-tools, .view-controls, .tool-list)::after,
+  [data-layout='desktop'] :is(.more-tools, .view-controls, .tool-list, .three-edit-tools)::after,
   [data-layout='compact-sheet'] .mobile-dock :is(.tools-panel, .three-edit-tools)::after,
   .panel:not([data-deck])::after,
   dialog::after,
@@ -380,20 +370,12 @@
       .window-header,
       .property-section,
       .editor-action-footer,
-      .studio-inspector-footer,
-      #studio-inspector-actions,
       .editor-more-actions
     ),
-  .quick-property-bar,
   .modal-header {
     border: 0;
     background: none;
     box-shadow: none;
-  }
-  /* Full-screen editors group their fields on quiet cards. */
-  [data-layout='desktop'] .panel .property-section:not(.catalog-tools, .furniture-summary) {
-    border-radius: var(--radius-m);
-    background: var(--fill);
   }
 
   /* ── Tool: icon over a label, in a rail, a dock or a menu ─────────────── */
@@ -426,9 +408,7 @@
     padding: 0;
     border-radius: var(--radius-full);
   }
-  [data-layout='desktop'] .tool-list,
-  [data-layout='desktop'] .more-tools,
-  [data-layout='desktop'] .three-edit-tools > .action-tool {
+  [data-layout='desktop'] :is(.tool-list, .more-tools, .three-edit-tools) {
     border-radius: var(--radius-l);
   }
   .tool.active,
@@ -557,9 +537,10 @@
     backdrop-filter: none;
   }
   .studio-menu-grid > * {
+    width: 100%;
     height: auto;
     min-height: 72px;
-    padding: var(--space-4) var(--space-3);
+    padding: var(--space-4) var(--space-1);
     gap: var(--space-4);
   }
   .studio-menu-grid > *::after {
@@ -584,9 +565,7 @@
     font-weight: var(--weight-regular);
     line-height: var(--leading);
   }
-  .editor-action-footer .studio-menu-item,
-  .studio-inspector-footer .button,
-  .studio-actionline .button {
+  .editor-action-footer .studio-menu-item {
     min-height: var(--control);
     padding: 0 var(--space-5);
     gap: var(--space-3);
@@ -607,8 +586,11 @@
 
   /* ── Fields ───────────────────────────────────────────────────────────── */
   .field label,
+  .field-label,
   .toggle-row,
   .glass-preference,
+  .switch-row,
+  .switch-list > .icon-square,
   .precision-panel label,
   .catalog-tools > label {
     color: var(--ink);
@@ -616,7 +598,17 @@
     font-weight: var(--weight-medium);
     line-height: var(--leading-tight);
   }
-  .panel[data-deck] .field > label {
+  /* Larger on a phone, and the same size in every panel. */
+  [data-layout^='compact'] .panel
+    :is(
+      .field > label,
+      .field-label,
+      .toggle-row,
+      .glass-preference,
+      .switch-row,
+      .switch-list > .icon-square
+    ),
+  [data-layout^='compact'] .precision-panel label {
     font-size: var(--text-body);
   }
   input:not([type='range'], [type='checkbox'], [type='color'], [type='file']),
@@ -791,10 +783,44 @@
   .toggle.active::before {
     transform: translateX(18px);
   }
-  input[type='checkbox'] {
-    width: var(--icon);
-    height: var(--icon);
-    accent-color: var(--accent);
+  /* On and off looks the same whether it is a checkbox, a toolbar toggle that
+     moved into a panel, or a command. */
+  input[type='checkbox'],
+  .switch-row::after,
+  .switch-list > .icon-square::after {
+    content: '';
+    -webkit-appearance: none;
+    appearance: none;
+    flex: none;
+    width: var(--control);
+    height: 26px;
+    border-radius: var(--radius-full);
+    background: radial-gradient(circle 10px, var(--knob) 96%, transparent) 0 50% / 26px 26px
+      no-repeat var(--fill-hover);
+    cursor: pointer;
+    transition:
+      background-position var(--motion) var(--ease),
+      background-color var(--motion-fast);
+  }
+  input[type='checkbox']:checked,
+  .switch-row[aria-pressed='true']::after,
+  .switch-list > .icon-square[aria-pressed='true']::after {
+    background-position: 100% 50%;
+    background-color: var(--accent);
+  }
+  .switch-row,
+  .switch-list > .icon-square {
+    width: 100%;
+    height: auto;
+    min-height: var(--control);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-s);
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
   }
   .toggle-row,
   .glass-preference {
@@ -883,14 +909,14 @@
   }
 
   /* ── Text ─────────────────────────────────────────────────────────────── */
-  :is(.window-title, .modal-header h2, .window-title h2, .adaptive-name strong) {
+  :is(.window-title, .modal-header h2, .window-title h2, .panel-name strong) {
     color: var(--ink);
     font-size: var(--text-title);
     font-weight: var(--weight-strong);
     line-height: var(--leading-tight);
   }
   .window-title small,
-  .adaptive-name small {
+  .panel-name small {
     color: var(--muted);
     font-size: var(--text-caption);
     font-weight: var(--weight-medium);
@@ -964,59 +990,11 @@
     border-radius: var(--radius-full);
   }
 
-  /* ── Quick property pill and phone context panel ──────────────────────── */
-  .quick-property-bar :is(.quick-property-name, .quick-property-value),
-  .quick-property-option {
-    min-height: var(--control);
-    padding: 0 var(--space-4);
-    border: 0;
-    border-radius: var(--radius-full);
-    background: transparent;
-    color: var(--ink);
-    font-size: var(--text-label);
-    font-weight: var(--weight-strong);
-  }
-  .quick-property-bar .quick-property-name {
-    padding: 0 var(--space-2);
-  }
-  .quick-property-bar .quick-property-name svg {
-    width: 14px;
-    height: 14px;
-  }
-  .quick-property-bar .quick-property-value {
-    padding: 0 var(--space-6);
-    background: var(--fill);
-  }
-  .quick-property-option[aria-pressed='true'] {
-    background: var(--fill-selected);
-  }
-  .quick-property-picker {
-    border: 0;
-    border-radius: var(--radius-l);
-    background: none;
-  }
-  .adaptive-name {
+  /* ── Panel details ────────────────────────────────────────────────────── */
+  .panel-name {
     min-height: var(--control);
     border: 0;
     background: none;
-    line-height: var(--leading-tight);
-  }
-  .studio-selection-details strong {
-    font-size: var(--text-body);
-    font-weight: var(--weight-strong);
-  }
-  .studio-selection-details small {
-    color: var(--muted);
-    font-size: var(--text-caption);
-  }
-  .studio-selection-icon {
-    border-radius: var(--radius-full);
-    background: var(--fill);
-  }
-  .sheet-grip::after {
-    height: var(--space-2);
-    border-radius: var(--radius-full);
-    background: var(--muted);
   }
   #design-thumb {
     border: 0;
@@ -1250,10 +1228,6 @@
     color: var(--muted);
     font-size: var(--text-caption);
     font-weight: var(--weight-medium);
-  }
-  .quick-swatch {
-    border-radius: var(--radius-full);
-    box-shadow: inset 0 0 0 1px var(--line);
   }
   .licences p,
   .licences pre {

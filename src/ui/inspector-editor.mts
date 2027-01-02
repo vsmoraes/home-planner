@@ -400,10 +400,7 @@ export function installInspectorEditor(panel: HTMLElement, body: HTMLElement) {
     sections = [
       ...body.querySelectorAll<HTMLElement>('.property-section,details.studio-advanced'),
     ].filter(
-      (n) =>
-        !n.parentElement?.closest('.property-section,details.studio-advanced') &&
-        !n.closest('#studio-inspector-menu') &&
-        !n.hidden,
+      (n) => !n.parentElement?.closest('.property-section,details.studio-advanced') && !n.hidden,
     );
     const tabs = new Set<Tab>();
     for (const n of sections) {

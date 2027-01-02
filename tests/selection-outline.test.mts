@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 import { contour, pushOut, spreadHandles, svgPath } from '../src/ui/selection-outline.mjs';
-import { chipProperties } from '../src/ui/property-pill.mjs';
+import { chipProperties } from '../src/ui/property-panel.mjs';
 
 test('the contour wraps every projected corner with an even margin', () => {
   const square = [

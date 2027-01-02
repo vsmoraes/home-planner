@@ -173,7 +173,6 @@ test('drawing controls use separate layout slots and the project menu is exclusi
     await page.locator('#mobile-menu').click();
     await page.locator('#project-settings').click();
     await expect(page.locator('#inspector')).toBeVisible();
-    await page.locator('#inspector .quick-property-expand').click();
     await page.locator('#inspector [data-unit="imperial"]').click();
     await page.locator('#undo').click();
     await page.locator('#mobile-menu').click();
@@ -229,13 +228,12 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   const mobile = page.viewportSize()!.width <= 900;
   const inspector = page.locator('#inspector');
   if (mobile) {
-    await expect(page.locator('#studio-selection-bar')).toBeHidden();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await expect(inspector).toHaveAttribute('data-panel-size', 'small');
     await expect(inspector).toBeVisible();
     await expect(page.locator('#inspector [data-property-key]:visible').first()).toBeVisible();
     await expect(page.locator('.object-handle:visible')).toHaveCount(0);
-    await inspector.locator('.quick-property-expand').click();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+    await inspector.locator('.panel-expand').click();
+    await expect(inspector).toHaveAttribute('data-panel-size', 'large');
     await expect(inspector).toBeVisible();
     await expect(plan).toBeVisible();
   } else {
@@ -248,11 +246,11 @@ test('selected 2D element actions are reachable without canvas overlays', async 
   await expect(page.locator('#f-ax')).toBeVisible();
   await expect(page.locator('#f-clearLength')).toBeHidden();
   if (mobile) {
-    await inspector.locator('.quick-property-expand').click();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await inspector.locator('.panel-expand').click();
+    await expect(inspector).toHaveAttribute('data-panel-size', 'small');
     await expect(inspector).toBeVisible();
-    await inspector.locator('.quick-property-expand').click();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+    await inspector.locator('.panel-expand').click();
+    await expect(inspector).toHaveAttribute('data-panel-size', 'large');
   }
   await inspector.locator('.editor-action-footer [data-command=quick-delete]').click();
   expect(
@@ -313,9 +311,8 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
   ).toBe(initial + 1);
   const inspector = page.locator('#design-inspector');
   if (mobile) {
-    await expect(page.locator('#studio-selection-bar')).toBeHidden();
     await expect(inspector).toBeVisible();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'pill');
+    await expect(inspector).toHaveAttribute('data-panel-size', 'small');
     for (const kind of ['rotate', 'height'])
       await expect(page.locator('.object-handle.handle-' + kind)).toBeVisible();
     await expect(page.locator('.object-handle.handle-resize:visible')).toHaveCount(2);
@@ -324,14 +321,13 @@ test('3D selection actions use a reserved inspector or mobile sheet and preserve
     const scene = await page.locator('#three-canvas').boundingBox();
     expect(scene).toEqual(idleScene);
     expect(await page.locator('#mobile-dock').boundingBox()).toEqual(idleDock);
-    await inspector.locator('.quick-property-expand').click();
-    await expect(inspector).toHaveAttribute('data-quick-mode', 'full');
+    await inspector.locator('.panel-expand').click();
+    await expect(inspector).toHaveAttribute('data-panel-size', 'large');
     await expect(inspector).toBeVisible();
     // The panel floats: the scene keeps running behind it.
     expect(await page.locator('#three-canvas').boundingBox()).toEqual(scene);
     await expect(page.locator('#three-canvas canvas')).toBeVisible();
   } else {
-    if (!(await inspector.isVisible())) await page.locator('#studio-selection-edit').click();
     await expect(inspector).toBeVisible();
   }
   await inspector.locator('[data-editor-tab=size]').click();

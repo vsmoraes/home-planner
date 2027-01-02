@@ -23,7 +23,6 @@ import type {
   Furniture,
 } from './domain/domain-types';
 import type { Appearance } from './ui/appearance.mjs';
-import type { SheetLevel } from './ui/mobile-layout.mjs';
 import type { makeViewer } from './view3d.mjs';
 type Viewer = Awaited<ReturnType<typeof makeViewer>>;
 type Camera2D = Point & { s: number };
@@ -109,18 +108,8 @@ function isCatalogEntry(v: unknown): v is CatalogEntry {
 }
 import { createVariation, relatedVariations, variationRoot } from './domain/variations.mjs';
 import { installLocalization, t, getLocale, originalText } from './i18n/i18n.mjs';
-import {
-  bindSheetGrip,
-  installMobileLayout,
-  sheetLevel,
-  isCompactLayout,
-} from './ui/mobile-layout.mjs';
-import {
-  installSlidingSegments,
-  installDockLens,
-  sheetAction,
-  standardizeModal,
-} from './ui/window-chrome.mjs';
+import { installMobileLayout, isCompactLayout } from './ui/mobile-layout.mjs';
+import { installSlidingSegments, installDockLens, standardizeModal } from './ui/window-chrome.mjs';
 import { installStudioControls } from './ui/studio-controls.mjs';
 import {
   appearanceKey,
@@ -154,7 +143,7 @@ import { planGesture, previewEndpoints } from './ui/interactions.mjs';
 import { normalizeQuality } from './rendering/realistic-assets.mjs';
 import { planFurnitureSymbol } from './ui/furniture-symbol.mjs';
 import { dimensionFieldMarkup, patchProperties, bindSliders, setScrub } from './ui/dimensions.mjs';
-import { installPropertyPills } from './ui/property-pill.mjs';
+import { installPropertyPanels } from './ui/property-panel.mjs';
 import { previewData } from './ui/inspector-editor.mjs';
 import { cancelDismiss, dismissWithMotion } from './ui/motion.mjs';
 import * as M from './domain/model.mjs';
@@ -386,6 +375,7 @@ const design = createDesign({
   projectProperties: () => generalProperties('3d-'),
   updateProjectField,
   updateProjectToggle,
+  closeViewOptions: () => closeViewOptions(),
   grid: () => project.grid,
   snap: () => project.snap,
 });
@@ -495,14 +485,10 @@ $('#three-properties').onclick = design.showProperties;
 $('#studio-select').onclick = () => design.clearSelection();
 $('#studio-materials').onclick = () => {
   if (!$('#design-inspector').classList.contains('open')) design.showProperties();
-  if (isCompactLayout()) $('#design-inspector').dataset.quickIntent = 'material';
+  if (isCompactLayout()) $('#design-inspector').dataset.propertyIntent = 'material';
   else if (!$('#design-tabs').hidden) $('[data-design-section="material"]').click();
 };
 $('#studio-more').onclick = () => $('#view-options').click();
-$('#studio-precision').onclick = () => {
-  closeViewOptions();
-  $('#precision-toggle').click();
-};
 $('#three-cutaway').onclick = () => {
   const b = $('#three-cutaway'),
     enabled = b.getAttribute('aria-pressed') !== 'true';
@@ -729,13 +715,6 @@ document.addEventListener(
   },
   true,
 );
-document.addEventListener('pointerdown', (e) => {
-  if (
-    !$('#view-options-panel').hidden &&
-    !eventElement(e)?.closest<HTMLElement>('#view-options-panel,#view-options,#studio-more')
-  )
-    closeViewOptions();
-});
 document.addEventListener(
   'keyup',
   (e) => {
@@ -1007,18 +986,9 @@ function nearestWall(p: Point) {
   }
   return best;
 }
-function setSheet2D(value: SheetLevel) {
-  const panel = $('#inspector');
-  value = sheetLevel(value);
-  panel.dataset.sheet = value;
-  panel.classList.toggle('expanded', value === 'expanded');
-  panel.classList.toggle('collapsed', value === 'collapsed');
-  sheetAction($('#inspector-expand'), value === 'expanded');
-}
 function panel2D(open: boolean) {
   const panel = $('#inspector');
   cancelDismiss(panel);
-  if (!open || !panel.classList.contains('open')) setSheet2D('compact');
   panel.classList.toggle('open', open);
   $('#inspector-toggle').setAttribute('aria-expanded', String(open));
 }
@@ -1028,7 +998,7 @@ function placed(id: string) {
   draft = null;
   hover = null;
   svg.dataset.tool = tool;
-  panel2D(isCompactLayout());
+  panel2D(true);
   $('.tools-panel').classList.remove('more-open');
   $('#more-tools').setAttribute('aria-expanded', 'false');
 }
@@ -1089,7 +1059,8 @@ function setTool(t: unknown) {
   draft = null;
   hover = null;
   drag = null;
-  panel2D(false);
+  // What you draw with has settings of its own, in the same place as an element's.
+  panel2D(['wall', 'door', 'window', 'column'].includes(tool));
   svg.dataset.tool = tool;
   renderAll();
 }
@@ -2208,16 +2179,14 @@ function renderInspector() {
     ? obj.kind[0].toUpperCase() + obj.kind.slice(1) + ' properties'
     : ['wall', 'door', 'window', 'column'].includes(tool)
       ? (TOOL.find((t) => t.id === tool) ?? TOOL[0]).title + ' tool properties'
-      : 'Project properties';
+      : 'Settings';
   $('#properties-label').textContent = buttonLabel;
   $('#inspector-toggle').setAttribute('aria-label', buttonLabel);
   $('#quick-delete').hidden = !obj;
   $('#app').classList.toggle('has-2d-selection', !!obj);
   $('#app').classList.toggle('has-2d-tool', ['wall', 'door', 'window', 'column'].includes(tool));
-  $('#studio-plan-actions').hidden = !obj;
   const deleteLabel =
     obj && obj.kind !== 'furniture' ? 'Delete ' + obj.kind : obj ? 'Delete object' : 'Delete';
-  $('#studio-plan-delete-label').textContent = deleteLabel;
   $('#studio-selection-name').dataset.planKey = obj?.id ?? tool;
   $('#inspector').dataset.editorKind =
     obj?.kind ?? (['wall', 'door', 'window', 'column'].includes(tool) ? 'tool' : 'project');
@@ -2240,15 +2209,13 @@ function renderInspector() {
         ? M.formatDistance(obj.width, u) + ' × ' + M.formatDistance(obj.depth, u)
         : obj && 'width' in obj
           ? M.formatDistance(obj.width, u)
-          : obj
-            ? 'Selected element'
-            : '';
+          : '';
   $('#studio-selection-name').dataset.planPlace = obj
     ? ($('#studio-selection-detail').dataset.plan ?? '')
     : '';
   $('#quick-delete').setAttribute('aria-label', obj ? deleteLabel : 'Delete selection');
   $('#quick-delete-label').textContent = deleteLabel;
-  let title = 'Project properties',
+  let title = 'Settings',
     html = '';
   if (obj?.kind === 'furniture') {
     title = obj.name;
@@ -2387,7 +2354,7 @@ function renderInspector() {
     }
     html += section('Actions', button('clear-selection', 'Deselect', 'x'));
   } else if (tool === 'wall') {
-    title = 'Draw wall';
+    title = 'Wall tool';
     html += section(
       'Wall defaults',
       row(
@@ -2409,7 +2376,7 @@ function renderInspector() {
         button('add-exact-wall', 'Add wall', 'plus', 'primary'),
     );
   } else if (tool === 'door' || tool === 'window') {
-    title = 'Place ' + tool;
+    title = (TOOL.find((t) => t.id === tool)?.title ?? '') + ' tool';
     html += section(
       'Opening defaults',
       dimField('openingWidth', 'Width', defaultOpening[tool]) +
@@ -2418,7 +2385,7 @@ function renderInspector() {
         '</p>',
     );
   } else if (tool === 'column') {
-    title = 'Place column';
+    title = 'Column tool';
     html += section(
       'Column defaults',
       row(
@@ -2435,9 +2402,10 @@ function renderInspector() {
   if (!obj && ['wall', 'door', 'window', 'column'].includes(tool))
     html += generalProperties('general-', tool !== 'wall' && tool !== 'column');
   $('#inspector-title').textContent = obj ? title.replace(' properties', '') : title;
-  $('#studio-plan-subtitle').textContent = obj ? 'Selected element' : '';
-  $('#project-properties').hidden = title === 'Project properties';
-  $('#inspector .measurement-settings').hidden = title !== 'Project properties';
+  $('#studio-plan-subtitle').textContent = obj
+    ? ($('#studio-selection-detail').dataset.plan ?? '')
+    : '';
+  $('#inspector .measurement-settings').hidden = title !== 'Settings';
   const key = project.id + '|' + level().id + '|' + (obj?.id ?? tool);
   prop.dataset.editContext = key;
   if (key === inspectorKey) patchProperties(prop, html);
@@ -3020,13 +2988,6 @@ $('#more-tools').onclick = () => {
   const open = $('.tools-panel').classList.toggle('more-open');
   $('#more-tools').setAttribute('aria-expanded', String(open));
 };
-$('#inspector-expand').onclick = () =>
-  setSheet2D($('#inspector').classList.contains('expanded') ? 'compact' : 'expanded');
-bindSheetGrip($('#inspector'), setSheet2D, () => sheetLevel($('#inspector').dataset.sheet));
-$('#project-properties').onclick = () => {
-  setTool('select');
-  panel2D(true);
-};
 $('#inspector-toggle').onclick = () => panel2D(!$('#inspector').classList.contains('open'));
 $('#close-inspector').onclick = (event) => {
   const close = () => panel2D(false);
@@ -3355,12 +3316,7 @@ $('#project-btn').onclick = () => {
         'copy',
       ) +
       option('rename', 'Rename project', 'Change the current project name', 'file') +
-      option(
-        'studio-project-settings',
-        'Settings',
-        'Project properties and preferences',
-        'sliders',
-      ) +
+      option('studio-project-settings', 'Settings', 'Units, language and appearance', 'sliders') +
       option('studio-project-help', 'Help', 'Editor help and shortcuts', 'help') +
       savedPlans(),
   );
@@ -3672,7 +3628,7 @@ document.addEventListener('planner:frame-selection', (event) => {
     else framePlanSelection(framed);
   });
 });
-installPropertyPills({ icon: I, planSliders, designSliders });
+installPropertyPanels({ icon: I, planSliders, designSliders });
 installStudioControls(I);
 installPanelFocus($('#app'));
 installSlidingSegments($('#app'));

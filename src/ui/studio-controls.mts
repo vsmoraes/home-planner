@@ -17,13 +17,7 @@ export function installStudioControls(icon: Icon) {
     mobile = matchMedia(COMPACT_LAYOUT_QUERY);
   const drawing = $('drawing-extra-tools'),
     project = $('mobile-menu-panel');
-  const sheet = $('studio-action-sheet'),
-    bar = $('studio-selection-bar');
-  const inline = $('studio-inspector-menu'),
-    inlineSection = $('studio-inspector-actions');
-  const more = $('more-tools'),
-    selectionMore = $('studio-selection-more');
-  const inspectorMore = $('studio-inspector-more');
+  const more = $('more-tools');
   const rooms = document.createElement('button');
   rooms.type = 'button';
   rooms.id = 'adaptive-rooms';
@@ -53,7 +47,7 @@ export function installStudioControls(icon: Icon) {
     { label: 'Grid', icon: 'grid', target: 'grid-toggle' },
     { label: 'Snap', icon: 'magnet', target: 'snap-toggle' },
     { label: 'Dimensions', icon: 'measure', target: 'dim-toggle' },
-    { label: 'Project properties', icon: 'sliders', target: 'project-settings' },
+    { label: 'Settings', icon: 'sliders', target: 'project-settings' },
   ];
   function proxy(action: Action, after?: () => void) {
     const button = document.createElement('button');
@@ -70,26 +64,12 @@ export function installStudioControls(icon: Icon) {
   }
   $('drawing-extra-grid').append(...drawingActions.map((a) => proxy(a, () => setDrawing(false))));
   const projectGrid = $('studio-project-grid');
-  projectGrid.append(
-    proxy({ label: 'New plan', icon: 'plus', target: 'studio-new-plan' }),
-    proxy({ label: 'Undo', icon: 'undo', target: 'undo' }),
-  );
+  projectGrid.append(proxy({ label: 'New plan', icon: 'plus', target: 'studio-new-plan' }));
   function setDrawing(open: boolean) {
     cancelDismiss(drawing);
     if (drawing.hidden === open) drawing.hidden = !open;
     more.setAttribute('aria-expanded', String(open));
     document.querySelector('.tools-panel')?.classList.toggle('more-open', open);
-  }
-  function setSheet(open: boolean) {
-    cancelDismiss(sheet);
-    if (sheet.hidden === open) sheet.hidden = !open;
-    selectionMore.setAttribute('aria-expanded', String(open));
-  }
-  function setInline(open: boolean) {
-    cancelDismiss(inline);
-    inline.hidden = !open;
-    inspectorMore.setAttribute('aria-expanded', String(open));
-    if (open) inline.scrollIntoView({ block: 'nearest', behavior: 'instant' });
   }
   function closeProject() {
     cancelDismiss(project);
@@ -107,7 +87,6 @@ export function installStudioControls(icon: Icon) {
   more.addEventListener('click', () => {
     if (more.getAttribute('aria-expanded') === 'true') {
       closeProject();
-      setSheet(false);
       if (mobile.matches) closeEditingPanels();
       setDrawing(true);
     } else setDrawing(false);
@@ -123,37 +102,11 @@ export function installStudioControls(icon: Icon) {
     () => {
       if (project.hidden) {
         setDrawing(false);
-        setSheet(false);
         closeEditingPanels();
       }
     },
     { capture: true },
   );
-  $('studio-action-close').onclick = () => {
-    dismissWithMotion(sheet, () => setSheet(false));
-    selectionMore.focus();
-  };
-  selectionMore.onclick = () => {
-    const open = sheet.hidden;
-    if (open) {
-      closeProject();
-      setDrawing(false);
-      closeEditingPanels();
-    }
-    setSheet(open);
-  };
-  $('studio-selection-edit').onclick = () => {
-    setSheet(false);
-    closeProject();
-    setDrawing(false);
-    click(app.classList.contains('is-3d') ? 'three-properties' : 'inspector-toggle');
-  };
-  inspectorMore.onclick = () => {
-    if (inline.hidden) setInline(true);
-    else dismissWithMotion(inline, () => setInline(false));
-  };
-  $('studio-plan-delete').onclick = () => click('quick-delete');
-  $('studio-inspector-copy').onclick = () => click('quick-duplicate');
   for (const id of [
     'studio-more',
     'furniture-catalog',
@@ -166,7 +119,6 @@ export function installStudioControls(icon: Icon) {
     $(id).addEventListener('click', () => {
       closeProject();
       setDrawing(false);
-      setSheet(false);
       if (id !== 'studio-more' && id !== 'view-options' && !$('view-options-panel').hidden)
         click('view-options-close');
     });
@@ -187,7 +139,6 @@ export function installStudioControls(icon: Icon) {
       ? view.classList.contains('has-selection')
       : app.classList.contains('has-2d-selection');
     const name = $('studio-selection-name').dataset[three ? 'three' : 'plan'] || '';
-    const detail = $('studio-selection-detail').dataset[three ? 'three' : 'plan'] || '';
     const currentSelection = selection
       ? $('studio-selection-name').dataset[three ? 'threeKey' : 'planKey'] || name
       : '';
@@ -196,6 +147,9 @@ export function installStudioControls(icon: Icon) {
         ? ($('studio-selection-name').dataset.planKey ?? '')
         : '';
     rooms.hidden = !mobile.matches || !three;
+    const roomsOpen = String(!$('precision-panel').hidden);
+    if (rooms.getAttribute('aria-expanded') !== roomsOpen)
+      rooms.setAttribute('aria-expanded', roomsOpen);
     const roomLabel = t('Rooms');
     if (rooms.lastElementChild?.textContent !== roomLabel)
       rooms.lastElementChild!.textContent = roomLabel;
@@ -209,8 +163,6 @@ export function installStudioControls(icon: Icon) {
     previousCompact = mobile.matches;
     previousTool = tool;
     if (selectionChanged) {
-      setSheet(false);
-      setInline(false);
       if (mode !== previousMode) {
         setDrawing(false);
         closeProject();
@@ -225,7 +177,6 @@ export function installStudioControls(icon: Icon) {
     const competing =
       !drawing.hidden ||
       !project.hidden ||
-      !sheet.hidden ||
       (three &&
         (view.classList.contains('catalog-visible') ||
           !$('view-options-panel').hidden ||
@@ -245,40 +196,9 @@ export function installStudioControls(icon: Icon) {
           !$('view-options-panel').hidden ||
           !$('precision-panel').hidden));
     if (otherPanel && mobile.matches) {
-      if (!sheet.hidden) setSheet(false);
       if (!project.hidden) closeProject();
       if (!drawing.hidden) setDrawing(false);
     }
-    bar.hidden =
-      mobile.matches ||
-      (!selection && !(mode === '2d' && app.classList.contains('has-2d-tool'))) ||
-      (otherPanel && !(mobile.matches && inspectorOpen)) ||
-      !drawing.hidden ||
-      !sheet.hidden ||
-      !project.hidden;
-    selectionMore.hidden = !selection;
-    const iconName = three
-      ? 'box'
-      : /wall/i.test(name)
-        ? 'wall'
-        : /door/i.test(name)
-          ? 'door'
-          : /window/i.test(name)
-            ? 'window'
-            : /column/i.test(name)
-              ? 'column'
-              : 'select';
-    const selectionIcon = bar.querySelector<HTMLElement>('.studio-selection-icon')!;
-    if (selectionIcon.dataset.icon !== iconName) {
-      selectionIcon.dataset.icon = iconName;
-      selectionIcon.innerHTML = icon(iconName);
-    }
-    if ($('studio-selection-name').textContent !== name)
-      $('studio-selection-name').textContent = name;
-    if ($('studio-selection-detail').textContent !== detail)
-      $('studio-selection-detail').textContent = detail;
-    if ($('studio-action-title').textContent !== name + ' · Actions')
-      $('studio-action-title').textContent = name + ' · Actions';
     const available = (action: Action) => {
       const target = $<HTMLButtonElement>(action.target);
       if (action.target === 'precision-lock') return !$('precision-selected-tools').hidden;
@@ -294,7 +214,6 @@ export function installStudioControls(icon: Icon) {
     const next = mode + String(selection) + JSON.stringify(actions);
     if (next !== signature) {
       signature = next;
-      fill($('studio-action-grid'), actions, () => setSheet(false));
       // Primary object actions are directly visible in the editor footer.
       // All remaining applicable commands live in its Actions tab, not a menu.
       const direct = actions.filter((a) =>
@@ -314,7 +233,7 @@ export function installStudioControls(icon: Icon) {
           !['studio-materials', 'three-properties', 'inspector-toggle'].includes(a.target),
       );
       if (three && selection) {
-        secondary.push({ label: 'Precision', icon: 'sliders', target: 'precision-toggle' });
+        secondary.push({ label: 'Rooms', icon: 'layers', target: 'precision-toggle' });
         secondary.push({ label: 'Deselect', icon: 'x', target: 'studio-select' });
       }
 
@@ -323,16 +242,7 @@ export function installStudioControls(icon: Icon) {
         extra = document.getElementById(editorId + '-extra-actions');
       if (footer) fill(footer, selection ? direct : []);
       if (extra) fill(extra, selection ? secondary : []);
-      fill(
-        inline,
-        actions.filter(
-          (a) => !['quick-duplicate', 'studio-materials', 'three-properties'].includes(a.target),
-        ),
-        () => setInline(false),
-      );
     }
-    inlineSection.hidden = !three || !selection;
-    $<HTMLButtonElement>('studio-inspector-copy').hidden = !available(actions3[0]);
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-command]')) {
       const target = document.getElementById(b.dataset.command!) as HTMLButtonElement | null;
       if (!target) {
@@ -363,7 +273,6 @@ export function installStudioControls(icon: Icon) {
     'more-tools',
     'mobile-menu-panel',
     'drawing-extra-tools',
-    'studio-action-sheet',
     'view-options-panel',
     'precision-panel',
     'precision-selected-tools',
@@ -406,16 +315,9 @@ export function installStudioControls(icon: Icon) {
     'keydown',
     (e) => {
       if (e.key !== 'Escape') return;
-      if (!sheet.hidden) {
-        setSheet(false);
-        selectionMore.focus();
-      } else if (!drawing.hidden) {
-        setDrawing(false);
-        more.focus();
-      } else if (!inline.hidden) {
-        setInline(false);
-        inspectorMore.focus();
-      } else return;
+      if (drawing.hidden) return;
+      setDrawing(false);
+      more.focus();
       e.stopPropagation();
     },
     true,

@@ -915,6 +915,12 @@ export async function makeViewer(
     };
     focusFrame = requestAnimationFrame(tick);
   }
+  /** The pose of the last automatic fit, kept until someone moves the camera. */
+  let fitted: {
+    top: boolean;
+    position: typeof camera.position;
+    target: typeof camera.position;
+  } | null = null;
   function resize() {
     if (!active) return;
     const w = Math.max(1, host.clientWidth),
@@ -926,7 +932,17 @@ export async function makeViewer(
     camera.aspect = aspect;
     camera.updateProjectionMatrix();
     resizePending = true;
-    render();
+    // A panel opened or the phone turned: keep the whole home in view, unless
+    // the person has chosen their own angle.
+    if (
+      fitted &&
+      !walking &&
+      !focusFrame &&
+      camera.position.distanceTo(fitted.position) < 0.001 &&
+      controls.target.distanceTo(fitted.target) < 0.001
+    )
+      reset(fitted.top);
+    else render();
   }
   const ro = new ResizeObserver(resize);
   ro.observe(host);
@@ -959,6 +975,7 @@ export async function makeViewer(
     if (!last || walking) return;
     cancelFocus();
     resting = null;
+    fitted = null;
     // A disclosure can change the canvas size within the same event. Fit to
     // its current rectangle rather than waiting for the ResizeObserver.
     resize();
@@ -1016,6 +1033,7 @@ export async function makeViewer(
     controls.maxDistance = extent * 20;
     camera.updateProjectionMatrix();
     controls.update();
+    fitted = { top, position: camera.position.clone(), target: controls.target.clone() };
     render();
   }
   function finishMaterial(f: WallFinish, wall = false, repeatX = 1, repeatY = 1) {

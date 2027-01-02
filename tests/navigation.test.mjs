@@ -54,7 +54,7 @@ test('measurement choices are restricted to project inspector context and elevat
   const design = readFileSync(new URL('../src/design.mts', import.meta.url), 'utf8');
   assert.match(
     app.replace(/\s+/g, ''),
-    /measurement-settings'\)\.hidden=title!=='Projectproperties'/,
+    /measurement-settings'\)\.hidden=title!=='Settings'/,
   );
   assert.match(design, /if\s*\(settings\)\s*settings\.hidden\s*=\s*!!selection/);
   assert.doesNotMatch(design, /raise-opening|lower-opening/);

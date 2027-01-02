@@ -14,7 +14,7 @@
   }
   @media (max-width: 1180px) {
     :root {
-      --studio-inspector: 278px;
+      --studio-inspector: 304px;
       --studio-menu-width: 240px;
     }
   }
@@ -156,6 +156,12 @@
   }
   [data-layout^='compact'] .instruction {
     top: calc(66px + env(safe-area-inset-top));
+  }
+
+  /* On its side the panel stands on the right, so the hint keeps to its left. */
+  [data-layout='compact-side'].plan-adaptive .instruction {
+    left: calc((100% - 74px - clamp(260px, 36vw, 340px) + 74px) / 2);
+    max-width: 260px;
   }
 
   .blank-start {
@@ -383,7 +389,7 @@
       .canvas-bottom,
       .three-bottom,
       .scale,
-      .adaptive-identity,
+      .panel-header,
       .field:not([data-scrubbing]),
       .swatch-grid
     ) {
@@ -586,9 +592,18 @@
   [data-layout='desktop'] .workspace > .tools-panel {
     justify-content: space-between;
   }
+  /* The 3D tools are one island, like the drawing tools. */
   [data-layout='desktop'] .three-edit-tools {
+    bottom: auto;
+    gap: var(--space-1);
+    max-height: calc(100% - 24px);
+    padding: var(--space-2);
     overflow: auto;
+    pointer-events: auto;
     scrollbar-width: none;
+  }
+  [data-layout='desktop'] #transform-actions {
+    display: contents;
   }
   [data-layout='desktop'] :is(.tool-list, .more-tools, .three-edit-tools .action-tool) {
     flex: none;
@@ -670,16 +685,6 @@
     opacity: var(--lens-on, 0);
     transform: translateX(var(--lens-left, 0));
   }
-  #app[data-layout='compact-sheet']:is(
-      .plan-focused:not(.is-3d),
-      .three-focused.is-3d,
-      :has(.object-panel.catalog-open)
-    )
-    > .mobile-dock {
-    visibility: hidden;
-    opacity: 0;
-    transform: translateY(90px);
-  }
 
   [data-layout='compact-side'] > .mobile-dock {
     inset: var(--island-top) auto var(--island-bottom)
@@ -695,7 +700,8 @@
     grid-template-rows: repeat(2, var(--tool-row)) minmax(4px, 1fr) repeat(2, var(--tool-row));
   }
   [data-layout='compact-side'] .mobile-dock :is(.tool, .action-tool) {
-    margin: var(--space-1) var(--space-2);
+    width: auto;
+    margin: var(--space-1);
   }
   /* Two islands: what you draw or place with, and where you go next. */
   [data-layout='compact-side'] .mobile-dock :is(.tools-panel, .three-edit-tools)::before {
@@ -737,9 +743,6 @@
   }
   .keyboard-open > .mobile-view-dock {
     display: none;
-  }
-  .properties-full > :is(.mobile-dock, .mobile-view-dock) {
-    visibility: hidden;
   }
   [data-layout^='compact'][data-scrub]
    :is(.mobile-dock, .adaptive-tabs, .editor-tabs, .editor-action-footer) {
@@ -806,6 +809,10 @@
     display: grid;
     align-content: start;
     gap: var(--space-4);
+    padding-inline: var(--space-7);
+  }
+  .precision-panel > .window-header {
+    margin-inline: calc(-1 * var(--space-7));
   }
   .precision-panel select {
     width: 100%;
@@ -819,6 +826,23 @@
     flex: 1;
     min-width: 0;
     white-space: normal;
+  }
+  .measurement-settings {
+    display: grid;
+    gap: var(--space-4);
+  }
+  [data-deck] > .properties > .measurement-settings {
+    padding: var(--space-6) var(--space-2) 0;
+  }
+  /* A label sits close to its own control and away from the one before. */
+  :is(.measurement-settings, .precision-panel) > :is(.field-label, label, .glass-preference):not(
+      :first-child,
+      .window-header + *
+    ) {
+    margin-top: var(--space-4);
+  }
+  .switch-list {
+    display: grid;
   }
   .studio-menu-grid {
     display: grid;
@@ -840,14 +864,14 @@
     order: -5;
   }
   #studio-project-grid #export-btn {
-    order: -4;
+    order: -3;
   }
   #studio-project-grid #project-settings {
     order: -3;
     display: flex;
   }
-  #studio-project-grid [data-command='undo'] {
-    order: -2;
+  #studio-project-grid #project-menu-save {
+    order: -4;
   }
   #studio-project-grid #redo {
     order: -1;
@@ -860,138 +884,106 @@
   [data-layout='desktop'] #drawing-extra-grid [data-command$='-toggle'] {
     display: none;
   }
-  .studio-inline-menu {
-    margin: var(--space-4) var(--space-6);
-    padding: var(--space-2);
-  }
-  .glass-preference {
-    display: flex;
-    align-items: center;
-    gap: var(--space-4);
-  }
-  .toggle-row {
+
+  :is(.toggle-row, .glass-preference) {
     justify-content: space-between;
   }
-  .glass-preference input {
-    flex: none;
-  }
 
-  /* The selection bar under the plan, desktop only. */
-  .studio-selection-bar {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-5);
-    min-width: 0;
-    min-height: 60px;
-    padding: var(--space-4) var(--space-7);
-  }
-  .studio-selection-icon {
-    display: grid;
-    flex: none;
-    place-items: center;
-    width: 36px;
-    height: 36px;
-  }
-  .studio-selection-details {
-    display: grid;
-    flex: 1;
-    min-width: 0;
-  }
-  .studio-selection-details :is(strong, small) {
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-  [data-layout='desktop'] > .mobile-menu-panel,
-  [data-layout^='compact'] .studio-selection-bar {
+  [data-layout='desktop'] > .mobile-menu-panel {
     display: none;
   }
-  [data-layout='desktop'] #studio-action-sheet .studio-menu-grid {
-    grid-template-columns: repeat(auto-fit, minmax(110px, 1fr));
-  }
 
-  [data-layout='desktop'] #drawing-extra-tools {
-    position: relative;
-    flex: none;
-    width: var(--studio-menu-width);
-    margin: 12px 0 12px calc(var(--studio-rail) + 10px);
+  /* ── Where panels open ───────────────────────────────────────────────── */
+  /* One rule per shell. A panel never picks its own place, and it never
+     covers the rail or the dock.
+     Desktop: tools and lists beside the rail, properties on the right. The
+     plan and the scene move over, so nothing is drawn under a panel.
+     Phone: above the dock, as wide as the dock.
+     Phone on its side: between the rail on the left and zoom on the right. */
+  [data-layout='desktop'] {
+    --side-panel: 0px;
+    --side-tools: 0px;
+    --side-properties: 0px;
   }
-  [data-layout='desktop'] .precision-panel {
+  [data-layout='desktop']:has(
+      .object-panel.catalog-open,
+      #drawing-extra-tools:not([hidden]),
+      .precision-panel:not([hidden])
+    ) {
+    --side-panel: calc(var(--studio-menu-width) + 8px);
+    --side-tools: calc(var(--studio-rail) + 8px + var(--side-panel));
+  }
+  [data-layout='desktop'] :is(.object-panel, #drawing-extra-tools, .precision-panel) {
     position: absolute;
-    inset: 12px auto 12px calc(var(--studio-rail) + 6px);
+    inset: 8px auto 8px calc(var(--studio-rail) + 8px);
     z-index: 8;
     width: var(--studio-menu-width);
+    height: fit-content;
+    max-height: calc(100% - 16px);
   }
-  #app[data-layout='compact-sheet'] > :is(.studio-menu, .precision-panel):not([hidden]) {
+  [data-layout='desktop']:has(.view3d.design-open) {
+    --side-properties: var(--studio-inspector);
+  }
+  /* The catalogue scrolls inside itself, so it needs a height to fill. */
+  [data-layout='desktop'] #object-panel {
+    height: auto;
+  }
+  [data-layout='desktop'] :is(#plan, .three-canvas) {
+    left: 0;
+    width: calc(100% - var(--side-tools) - var(--side-properties));
+    margin-left: var(--side-tools);
+  }
+  [data-layout='desktop'] :is(.canvas-bottom, .three-bottom) {
+    left: calc(var(--studio-rail) + 8px + var(--side-panel));
+  }
+
+  #app[data-layout^='compact']
+    :is(.inspector, .design-inspector, .object-panel, .studio-menu, .precision-panel) {
+    --panel-max: min(506px, 60dvh, 100% - 158px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
     position: absolute;
-    inset: auto 12px calc(86px + env(safe-area-inset-bottom)) auto;
-    z-index: 24;
-    width: min(340px, calc(100% - 24px));
-    max-height: min(62dvh, 520px);
-    transform-origin: 88% calc(100% + 40px);
-    animation: lens-grow var(--motion-slow) var(--ease) both;
-  }
-  #app[data-layout='compact-sheet'] > #precision-panel:not([hidden]) {
+    inset: auto calc(12px + env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom))
+      calc(12px + env(safe-area-inset-left));
+    z-index: 14;
+    width: auto;
+    max-height: var(--panel-max);
+    margin: 0;
     transform-origin: 50% calc(100% + 40px);
   }
-  #app[data-layout='compact-sheet'] > #mobile-menu-panel:not([hidden]) {
-    inset: calc(12px + env(safe-area-inset-top)) 12px auto auto;
-    width: min(294px, calc(100% - 24px));
-    max-height: min(72dvh, 560px);
-    transform-origin: calc(100% - 22px) 22px;
+  #app[data-layout='compact-side']
+    :is(.inspector, .design-inspector, .object-panel, .studio-menu, .precision-panel) {
+    --panel-max: calc(
+      100% - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom)
+    );
+    inset: calc(58px + env(safe-area-inset-top)) calc(74px + env(safe-area-inset-right)) auto auto;
+    width: clamp(260px, 36vw, 340px);
+    transform-origin: 100% 0;
+  }
+  /* The keyboard covers the dock, so the panel may use its place. */
+  #app.keyboard-open[data-layout='compact-sheet']
+    :is(.inspector, .design-inspector, .object-panel, .precision-panel) {
+    bottom: 8px;
+    max-height: calc(100% - 72px);
+  }
+  #app.keyboard-open[data-layout='compact-side']
+    :is(.inspector, .design-inspector, .object-panel, .precision-panel) {
+    top: 8px;
+    max-height: calc(100% - 16px);
+  }
+  #app[data-layout^='compact'] :is(.object-panel, .studio-menu, .precision-panel):not([hidden]) {
+    animation: lens-grow var(--motion-slow) var(--ease) both;
   }
   [data-layout^='compact'] .studio-menu-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
   }
-  #app[data-layout='compact-side'] > :is(.studio-menu, .precision-panel):not([hidden]) {
-    position: absolute;
-    inset: var(--island-top) auto auto
-      calc(var(--island-gap) + var(--island-side-width) + 10px + env(safe-area-inset-left));
-    z-index: 24;
-    width: min(340px, calc(100% - 154px));
-    max-height: calc(100% - var(--island-top) - var(--island-bottom));
-    transform-origin: 0 100%;
-    animation: lens-grow var(--motion-slow) var(--ease) both;
-  }
-  #app[data-layout='compact-side'] > :is(.precision-panel, #mobile-menu-panel):not([hidden]) {
-    right: calc(74px + env(safe-area-inset-right));
-    left: auto;
-    transform-origin: 100% 0;
-  }
-
-  /* An open window takes the place of the controls behind it. */
-  #app[data-layout='desktop'] .view3d:has(.precision-panel:not([hidden])) .three-bottom {
-    left: calc(var(--studio-rail) + var(--studio-menu-width) + 12px);
-  }
+  /* A panel lies over the zoom buttons and the scale; they wait behind it. */
   #app[data-layout='compact-sheet']:has(
       > :is(.studio-menu, .precision-panel):not([hidden]),
       .object-panel.catalog-open
     )
-   :is(.canvas-bottom, .three-bottom, .scale) {
+    :is(.canvas-bottom, .three-bottom, .scale) {
     visibility: hidden;
     opacity: 0;
     transform: translateY(14px) scale(0.9);
-  }
-  .sheet-grip {
-    position: absolute;
-    top: 0;
-    left: calc(50% - 33px);
-    z-index: 1;
-    display: block;
-    width: 66px;
-    height: 24px;
-  }
-  .sheet-grip::after {
-    content: '';
-    position: absolute;
-    top: 6px;
-    left: 17px;
-    width: 32px;
-  }
-  .sheet-grip:active::after {
-    width: 42px;
-    left: 12px;
   }
 
   /* One header for every window: close on the left, the title, then what
@@ -1029,17 +1021,25 @@
     order: 10;
   }
   /* Keeps the title centred when nothing sits on the right. */
-  .window-header:not(:has(.window-primary, .window-spacer))::after,
+  .window-header:not(
+      :has(.window-primary:not(:disabled), .window-utility:not([hidden]), .window-spacer)
+    )::after,
   .window-spacer {
     content: '';
     flex: none;
     width: var(--control);
   }
   .window-header #design-thumb,
-  [data-layout='desktop'] :is(.sheet-grip, .sheet-expand),
-  [data-layout='compact-side'] .sheet-grip,
-  #app > :is(#inspector, #design-inspector) :is(.sheet-grip, .sheet-expand) {
+  .window-header .window-primary:disabled,
+  [data-layout='desktop'] .panel-expand,
+  [data-layout='compact-side'] .object-panel .panel-expand {
     display: none;
+  }
+  .panel-expand svg {
+    transition: transform var(--motion) var(--ease);
+  }
+  .panel-expand[aria-expanded='true'] svg {
+    transform: rotate(180deg);
   }
   [data-layout='compact-side'] :is(.window-header, .modal-header) {
     padding-block: var(--space-1);
@@ -1107,6 +1107,9 @@
   .section-title {
     display: flex;
     justify-content: space-between;
+    margin: 0;
+  }
+  .field-label {
     margin: 0;
   }
   .section-title,
@@ -1304,30 +1307,13 @@
   }
   /* The tabbed editor replaces the older per-section navigation. */
   [data-editor-active] [data-editor-visible='false'],
-  [data-editor-active] > :is(.design-tabs, .studio-inspector-footer, #studio-inspector-actions),
-  [data-editor-active] #studio-inspector-menu,
-  .inspector-footer,
-  .inspector-header #project-properties {
+  [data-editor-active] > .design-tabs {
     display: none;
   }
-  :is(.studio-inspector-footer, #studio-inspector-actions) {
-    flex: none;
-    padding: var(--space-4) var(--space-6);
-  }
-  .studio-inspector-footer,
-  .studio-actionline {
-    display: flex;
-    gap: var(--space-4);
-  }
-  :is(.studio-inspector-footer, .studio-actionline) .button {
-    flex: 1;
-    white-space: normal;
-  }
-
   /* ── Phone property panel ────────────────────────────────────────────── */
-  /* With a selection it is a deck above the dock (data-deck); for a drawing
-     tool it is a small pill that stays out of the way of the plan. */
-  :is(.adaptive-identity, .adaptive-tabs, .panel-glass, .quick-property-bar) {
+  /* The editors use the common place and header. Their glass is a child, so it
+     can grow out of the element that was tapped. */
+  :is(.panel-header, .adaptive-tabs, .panel-glass) {
     display: none;
   }
   .panel-glass {
@@ -1343,94 +1329,52 @@
     display: block;
   }
   #app[data-layout^='compact'] > :is(#inspector, #design-inspector) {
-    position: absolute;
-    z-index: 25;
+    isolation: isolate;
     container-type: normal;
+    overflow: visible;
   }
   #app[data-layout^='compact']:not(.is-3d) > #design-inspector,
   #app[data-layout^='compact'].is-3d > #inspector {
     display: none;
   }
-  #app[data-layout^='compact'] > :is(#inspector, #design-inspector)[data-deck] {
-    inset: auto calc(12px + env(safe-area-inset-right)) calc(86px + env(safe-area-inset-bottom))
-      calc(12px + env(safe-area-inset-left));
-    z-index: 14;
-    isolation: isolate;
+  #app[data-layout='compact-sheet'] > [data-panel-size='small'] {
     min-height: 228px;
-    max-height: min(46dvh, 380px);
-    padding: var(--space-5);
-    overflow: visible;
   }
-  #app[data-layout^='compact'] > [data-deck][data-quick-mode='full'] {
-    inset: auto calc(8px + env(safe-area-inset-right)) calc(8px + env(safe-area-inset-bottom))
-      calc(8px + env(safe-area-inset-left));
-    height: min(426px, 54dvh);
-    max-height: none;
+  #app[data-layout^='compact'] > [data-panel-size='large'] {
+    height: var(--panel-max);
   }
-  #app[data-layout^='compact']
-    > [data-deck][data-quick-mode='full'][data-editor-kind='furniture'] {
-    height: min(506px, 60dvh);
-  }
-  #app[data-layout='compact-side'] > :is(#inspector, #design-inspector)[data-deck] {
-    inset: calc(58px + env(safe-area-inset-top)) calc(74px + env(safe-area-inset-right)) auto auto;
-    width: clamp(260px, 36vw, 340px);
-    min-height: 0;
-    max-height: calc(100% - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-  #app[data-layout='compact-side'] > [data-deck][data-quick-mode='full'] {
-    height: calc(100% - 66px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-  #app.keyboard-open[data-layout='compact-sheet'] > [data-deck] {
-    bottom: 8px;
-    max-height: calc(100% - 72px);
-  }
-  #app.keyboard-open[data-layout='compact-side'] > [data-deck] {
-    top: 8px;
-    max-height: calc(100% - 16px);
-  }
-  [data-deck]
-    > :is(
-      .window-header,
-      .design-tabs,
-      .studio-inspector-footer,
-      #studio-inspector-actions,
-      .quick-property-bar,
-      .quick-property-picker
-    ),
+  [data-deck] > :is(.window-header:not(.panel-header), .design-tabs),
   [data-deck] .editor-preview {
     display: none;
   }
   [data-deck] > .panel-glass {
     display: block;
   }
-  [data-deck] > .adaptive-identity {
+  [data-deck] > .panel-header {
     display: flex;
     flex: none;
-    align-items: center;
-    gap: var(--space-2);
   }
-  .adaptive-name {
-    flex: 1 1 0;
+  /* A long name takes a second line instead of running under the buttons. */
+  .panel-name {
     min-width: 0;
-    text-align: center;
   }
-  .adaptive-name :is(strong, small) {
+  .panel-name strong {
     display: -webkit-box;
     -webkit-box-orient: vertical;
     -webkit-line-clamp: 2;
     overflow: hidden;
     white-space: normal;
   }
-  .adaptive-name small:empty {
+  .panel-name small:empty {
     display: none;
   }
-  [data-quick-mode='full'] .quick-property-expand svg {
-    transform: rotate(180deg);
+  .panel-name small {
+    margin-inline: auto;
   }
-  [data-deck]:not([data-quick-mode='full']) > .adaptive-tabs {
+  [data-panel-size='small'] > .adaptive-tabs {
     display: flex;
     flex: none;
-    margin-top: var(--space-4);
+    margin: 0 var(--space-5);
     overflow-x: auto;
     overscroll-behavior-x: contain;
     scrollbar-width: none;
@@ -1441,14 +1385,10 @@
   }
   [data-deck] > .properties {
     flex: 1 1 auto;
-    margin: var(--space-2) -4px 0;
-    padding: 0 var(--space-2);
+    padding: var(--space-2) var(--space-6) var(--space-6);
     scrollbar-width: none;
   }
-  [data-deck] > .editor-tabs {
-    margin: var(--space-4) 0 0;
-  }
-  [data-deck]:not([data-quick-mode='full']) > :is(.editor-tabs, .editor-action-footer) {
+  [data-panel-size='small'] > :is(.editor-tabs, .editor-action-footer) {
     display: none;
   }
   [data-deck] .property-section {
@@ -1465,137 +1405,21 @@
     grid-template-columns: repeat(5, minmax(0, 1fr));
     padding: var(--space-3);
   }
-  [data-deck] [data-quick-active]:is(.segmented, .stat, .toggle-row) {
+  [data-deck] [data-property-active]:is(.segmented, .stat, .toggle-row) {
     margin: var(--space-6) var(--space-2);
-  }
-  [data-deck] .editor-action-footer {
-    padding: var(--space-4) 0 0;
   }
 
   /* One property at a time: everything off the path to it is hidden. */
-  [data-deck]:not([data-quick-mode='full']) [data-quick-path],
-  [data-quick-mode='edit']:not([data-deck]) [data-quick-path] {
+  [data-panel-size='small'] [data-property-path] {
     display: contents;
   }
-  :is([data-deck]:not([data-quick-mode='full']), [data-quick-mode='edit']:not([data-deck]))
-   :is(.properties, [data-quick-path], #properties, #design-properties)
-    > :not([data-quick-path], [data-quick-active]) {
-    display: none;
-  }
-
-  #app[data-layout^='compact'] > .open[data-quick-mode]:not([data-deck]) {
-    top: var(--quick-top, 70px);
-    left: var(--quick-left, 8px);
-    width: min(268px, calc(100% - 24px));
-    max-height: var(--quick-max-height, calc(100% - 130px));
-    animation: quick-property-enter var(--motion-fast) var(--ease) both;
-  }
-  #app[data-layout^='compact'] > .open[data-quick-mode='full']:not([data-deck]) {
-    top: var(--quick-top, 54px);
-    left: 0;
-    width: calc(100% - 16px);
-    height: calc(var(--quick-height, 80%) - 16px);
-    max-height: none;
-    margin: 8px;
-    animation: quick-editor-enter var(--motion-fast) var(--ease) both;
-  }
-  [data-layout^='compact']
-    > [data-quick-mode]:not([data-quick-mode='full'], [data-deck])
-    > :is(
-      .window-header,
-      .design-tabs,
-      .editor-tabs,
-      .editor-action-footer,
-      .studio-inspector-footer,
-      #studio-inspector-actions
-    ),
-  [data-layout^='compact'] > [data-quick-mode='pill']:not([data-deck]) > .properties {
-    display: none;
-  }
-  #app[data-layout^='compact']
-    > [data-quick-mode]:not([data-quick-mode='full'], [data-deck])
-    > .quick-property-bar {
-    display: flex;
-    flex: none;
-    align-items: center;
-    gap: var(--space-1);
-    padding: 3px;
-  }
-  .quick-property-bar > button {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    min-width: 0;
-    overflow: hidden;
-  }
-  .quick-property-bar > button > span {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-  .quick-property-bar .quick-property-name {
-    flex: 1 1 0;
-    justify-content: space-between;
-  }
-  .quick-property-bar .quick-property-name > span {
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 2;
-    text-align: left;
-    white-space: normal;
-  }
-  .quick-property-bar .quick-property-value {
-    flex: none;
-    max-width: 104px;
-  }
-  .quick-swatch {
+  [data-panel-size='small'] > .properties[data-property-path] {
     display: block;
-    flex: none;
-    width: 14px;
-    height: 14px;
   }
-  .quick-property-picker {
-    display: grid;
-    flex: 0 1 auto;
-    gap: var(--space-1);
-    max-height: min(200px, calc(var(--quick-max-height, 250px) - 50px));
-    padding: var(--space-2);
-    overflow: auto;
-    overscroll-behavior: contain;
-    animation: quick-reveal var(--motion-fast) var(--ease) both;
-  }
-  .quick-property-option {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    min-width: 0;
-    text-align: left;
-    white-space: normal;
-  }
-  [data-quick-mode='edit']:not([data-deck]) > .properties {
-    flex: 0 1 auto;
-    max-height: calc(var(--quick-max-height, 250px) - 50px);
-    padding: var(--space-2) var(--space-3);
-    animation: quick-reveal var(--motion-fast) var(--ease) both;
-  }
-  [data-quick-mode='edit']:not([data-deck]) [data-quick-active].field > label {
+  [data-panel-size='small']
+    :is(.properties, [data-property-path], #properties, #design-properties)
+    > :not([data-property-path], [data-property-active]) {
     display: none;
-  }
-  [data-quick-mode='edit']:not([data-deck]) .field.dimension-field {
-    padding-block: 0;
-  }
-  [data-quick-mode='edit']:not([data-deck]) .dimension-field .dimension-entry {
-    grid-column: 1 / -1;
-    justify-content: space-between;
-    justify-self: stretch;
-  }
-  [data-quick-edge='bottom']:not([data-quick-mode='full'], [data-deck])
-    > :is(.properties, .quick-property-picker) {
-    order: -1;
-  }
-  #app > .panel.quick-dragging {
-    transition: none;
-    animation: none;
   }
 
   /* ── Object catalogue ────────────────────────────────────────────────── */
@@ -1630,7 +1454,7 @@
   }
   .furniture-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(min(100%, 108px), 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 96px), 1fr));
     gap: var(--space-4);
     padding: var(--space-2) var(--space-6) var(--space-6);
   }
@@ -1670,60 +1494,33 @@
   .catalog-placement-preview :is(strong, small) {
     display: block;
   }
-  [data-layout='desktop'] .object-panel {
-    z-index: 3;
-    flex: none;
-    width: 250px;
-    margin: 8px 6px 8px 8px;
-  }
-  #app[data-layout='compact-sheet'] .object-panel.catalog-open {
-    position: absolute;
-    inset: auto 8px calc(8px + env(safe-area-inset-bottom));
-    z-index: 20;
+  [data-layout^='compact'] .object-panel.catalog-open {
     display: grid;
     grid-template:
       'heading heading' auto
       'search categories' auto
       'items items' minmax(0, 1fr) / minmax(0, 1.5fr) minmax(0, 1fr);
-    height: min(536px, 64dvh);
-    transform-origin: 18% calc(100% + 30px);
-    animation: lens-grow var(--motion-slow) var(--ease) both;
   }
-  [data-layout='compact-sheet'] .catalog-heading {
+  #app[data-layout^='compact'] .object-panel.catalog-open {
+    height: var(--panel-max);
+  }
+  /* Browsing 200 objects deserves the whole height between header and dock. */
+  #app[data-layout='compact-sheet'] .object-panel.catalog-open.expanded {
+    --panel-max: calc(100% - 158px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+  [data-layout^='compact'] .catalog-heading {
     grid-area: heading;
   }
-  [data-layout='compact-sheet'] #catalog-search {
+  [data-layout^='compact'] #catalog-search {
     grid-area: search;
     padding-right: var(--space-2);
   }
-  [data-layout='compact-sheet'] #object-categories {
+  [data-layout^='compact'] #object-categories {
     grid-area: categories;
     padding-left: var(--space-2);
   }
-  [data-layout='compact-sheet'] #object-catalog {
+  [data-layout^='compact'] #object-catalog {
     grid-area: items;
-  }
-  #app[data-layout='compact-sheet'] .object-panel.catalog-open.expanded {
-    height: calc(100% - 76px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
-  }
-  #app[data-layout='compact-sheet'] .object-panel.catalog-open.collapsed {
-    height: 220px;
-  }
-  .object-panel.sheet-dragging {
-    transition: none;
-    animation: none;
-    transform: translateY(var(--sheet-drag, 0));
-  }
-  #app[data-layout='compact-side'] .object-panel.catalog-open {
-    flex: none;
-    order: -1;
-    width: var(--studio-side-width);
-    margin-block: var(--island-top) var(--island-bottom);
-  }
-  [data-layout='compact-side'] .workspace:has(.object-panel.catalog-open) {
-    padding-left: calc(
-      var(--island-side-width) + var(--island-gap) + 8px + env(safe-area-inset-left)
-    );
   }
 
   /* ── Walkthrough ─────────────────────────────────────────────────────── */
@@ -1981,14 +1778,13 @@
   .header-actions :is(#project-settings, #help-btn),
   .is-3d :is(.tools-panel, .inspector, .instruction),
   .canvas-top,
-  [data-layout='desktop'] #studio-precision,
   #quick-duplicate,
   #quick-module,
   #proportional-resize,
   #surface-actions,
   [data-transform='elevation'],
   .mobile-dock :is(#transform-actions, #studio-select),
-  :is(.walking, .immersive) > :is(.mobile-dock, .studio-selection-bar) {
+  :is(.walking, .immersive) > .mobile-dock {
     display: none !important;
   }
 
@@ -2022,25 +1818,6 @@
   from {
     opacity: 0;
     clip-path: inset(0 5% 0 0);
-  }
-}
-@keyframes quick-property-enter {
-  from {
-    opacity: 0;
-    scale: 0.96;
-    translate: 0 4px;
-  }
-}
-@keyframes quick-reveal {
-  from {
-    opacity: 0;
-    translate: 0 2px;
-  }
-}
-@keyframes quick-editor-enter {
-  from {
-    opacity: 0;
-    translate: 0 7px;
   }
 }
 @keyframes refined-window-enter {

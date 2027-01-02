@@ -26,7 +26,7 @@ test('wall preview and release share snapped endpoints, with optional previous t
 });
 test('new placement returns to Select and opens compact properties automatically',()=>{
  const app=readFileSync(new URL('../src/app.mts',import.meta.url),'utf8'),design=readFileSync(new URL('../src/design.mts',import.meta.url),'utf8'),viewer=readFileSync(new URL('../src/view3d.mts',import.meta.url),'utf8');
- assert.match(app.replace(/\s+/g,''),/functionplaced\(id:string\)\{tool='select';selected=id;draft=null;hover=null;svg.dataset.tool=tool;panel2D\(isCompactLayout\(\)\)/);
+ assert.match(app.replace(/\s+/g,''),/functionplaced\(id:string\)\{tool='select';selected=id;draft=null;hover=null;svg.dataset.tool=tool;panel2D\(true\)/);
  for(const id of ['w','o','c','a','d'])assert.match(app,new RegExp('placed\\('+id+'\\.id\\)'));
  assert.match(app.replace(/\s+/g,''),/data-draw-preview/);assert.match(app.replace(/\s+/g,''),/pointercancel.*finishDrag\(e,true\)/);assert.match(app.replace(/\s+/g,''),/lostpointercapture/);
  assert.match(design,/function close\(\)\s*\{[\s\S]*?catalogOpen\s*=\s*false;\s*lastKey\s*=\s*''/);

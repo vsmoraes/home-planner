@@ -13,7 +13,7 @@ test('the context panel floats over the plan and steps between one and all prope
   const bounds = (await element.boundingBox())!;
   await page.mouse.click(bounds.x + bounds.width / 2, bounds.y + bounds.height / 2);
   const panel = page.locator('#inspector');
-  await expect(panel).toHaveAttribute('data-quick-mode', 'pill');
+  await expect(panel).toHaveAttribute('data-panel-size', 'small');
   const box = (await panel.boundingBox())!,
     dock = (await page.locator('#mobile-dock').boundingBox())!;
   expect(box.x).toBe(12);
@@ -21,8 +21,8 @@ test('the context panel floats over the plan and steps between one and all prope
   expect(box.y + box.height).toBeLessThanOrEqual(dock.y - 8);
   expect(await plan.boundingBox()).toEqual(before);
   // Icons sit in the exact centre of every round button.
-  for (const name of ['.quick-property-close', '.quick-property-expand', '.quick-property-done']) {
-    const button = panel.locator('.adaptive-identity ' + name);
+  for (const name of ['.panel-close', '.panel-expand']) {
+    const button = panel.locator('.panel-header ' + name);
     const offset = await button.evaluate((b) => {
       const a = b.getBoundingClientRect(),
         c = b.querySelector('svg')!.getBoundingClientRect();
@@ -36,12 +36,13 @@ test('the context panel floats over the plan and steps between one and all prope
   await expect(panel.locator('#f-height-slider')).toBeVisible();
   await expect(panel.locator('#f-thickness')).toBeHidden();
   await expect(page.locator('.object-handle:visible')).toHaveCount(0);
-  await panel.locator('.quick-property-expand').click();
-  await expect(panel).toHaveAttribute('data-quick-mode', 'full');
+  await panel.locator('.panel-expand').click();
+  await expect(panel).toHaveAttribute('data-panel-size', 'large');
   await expect(panel.locator('#f-thickness-slider')).toBeVisible();
   await expect(panel.locator('#f-clearLength')).toBeDisabled();
   await expect(panel.locator('.dimension-locked .dimension-reason').first()).toBeVisible();
-  await panel.locator('.quick-property-done').click();
+  await expect(page.locator('#mobile-dock')).toBeVisible();
+  await panel.locator('.panel-close').click();
   await expect(panel).toBeHidden();
   expect(await plan.boundingBox()).toEqual(before);
 });
@@ -50,7 +51,7 @@ test('project menu icons are centred', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.goto('/');
-  for (const selector of ['#mobile-menu', '#undo', '#mobile-menu-close', '#project-menu-save']) {
+  for (const selector of ['#mobile-menu', '#undo', '#mobile-menu-close']) {
     if (selector === '#mobile-menu-close') await page.locator('#mobile-menu').click();
     const offset = await page.locator(selector).evaluate((b) => {
       const a = b.getBoundingClientRect(),
@@ -153,17 +154,17 @@ test('an object is rotated, resized, moved and unlocked on its outline', async (
   await page.locator('#precision-object').selectOption(original.id);
   await expect(panel).toBeVisible();
   // A locked object shows a single badge that unlocks it.
-  await panel.locator('.quick-property-expand').click();
+  await panel.locator('.panel-expand').click();
   await panel.locator('.editor-action-footer [data-command=precision-lock]').click();
   await expect.poll(async () => (await sofa()).locked).toBe(true);
-  await panel.locator('.quick-property-expand').click();
+  await panel.locator('.panel-expand').click();
   await expect(page.locator('.object-handle:visible')).toHaveCount(1);
   await expect(panel.locator('.dimension-reason:visible')).toHaveCount(1);
   const badge = await centre('.object-handle.handle-unlock');
   await page.mouse.click(badge.x, badge.y);
   await expect.poll(async () => (await sofa()).locked).toBeUndefined();
   // Deleting offers a one-tap undo.
-  await panel.locator('.quick-property-expand').click();
+  await panel.locator('.panel-expand').click();
   await panel.locator('.editor-action-footer [data-command=three-quick-delete]').click();
   await expect.poll(sofa).toBeUndefined();
   await page.locator('#toast button').click();

@@ -102,7 +102,7 @@ describe('design system', () => {
 
   it('gives every button on the page a shared component', () => {
     const shared =
-      /\b(button|icon-btn|icon-square|tool|action-tool|floating-btn|precision-trigger|title-button|sheet-grip|sheet-expand|studio-menu-item|immersive-exit)\b/;
+      /\b(button|icon-btn|icon-square|tool|action-tool|floating-btn|precision-trigger|title-button|switch-row|studio-menu-item|immersive-exit)\b/;
     // These take their look from the group they sit in.
     const grouped =
       /data-(view|unit|appearance|nudge|align|turn|walk|design-section)=|id="(module-(left|right)|three-selected|studio-new-plan)"/;
@@ -113,9 +113,35 @@ describe('design system', () => {
   });
 
   it('does not repeat a command on the same screen', () => {
-    for (const id of ['view-options-done', 'precision-done', 'studio-footer-walk'])
+    for (const id of [
+      'view-options-done',
+      'precision-done',
+      'design-done',
+      'inspector-done',
+      'studio-footer-walk',
+      'studio-selection-bar',
+      'studio-action-sheet',
+    ])
       expect(html).not.toContain('id="' + id + '"');
     expect(html.match(/id="walk-start"/g)).toHaveLength(1);
     expect(html).not.toContain('data-lighting=');
+  });
+
+  it('has one kind of panel: one header, one place per layout, no floating bars', () => {
+    const css = readFileSync(new URL('../src/layout.css', import.meta.url), 'utf8');
+    const code =
+      css + readFileSync(new URL('../src/ui/property-panel.mts', import.meta.url), 'utf8');
+    expect(code).not.toMatch(/quick-property|property-pill|sheet-grip|selection-bar/);
+    // Every panel on the page has the shared header with its close button first.
+    const panels = [...html.matchAll(/<(?:aside|section) [^>]*class="[^"]*(?<!-)\bpanel"[^>]*>/g)]
+      .filter(([tag]) => !tag.includes('id="blank-start"'))
+      .map((tag) => html.slice(tag.index, tag.index + tag[0].length + 90));
+    expect(panels.length).toBeGreaterThan(6);
+    for (const panel of panels) expect(panel).toContain('window-header');
+    // Only the shared rules may set a phone panel's position.
+    const placed = css.match(
+      /:is\(\.inspector, \.design-inspector, \.object-panel, \.studio-menu, \.precision-panel\) \{/g,
+    );
+    expect(placed).toHaveLength(2);
   });
 });

@@ -37,10 +37,29 @@ to hide something for good. `tests/design-system.test.mts` checks all of this on
 | Segments       | `.segmented`, `.editor-tabs`                                                    | One choice out of a few                     |
 | Menu tile, row | `.studio-menu-item`, `.menu-option`                                             | Commands in a menu or dialog                |
 | Field          | `.field` with an `input` or `select`; `.dimension-field` for measurements       | Exact values                                |
-| Slider, switch | `input[type=range]`, `.toggle`                                                  | Quick values, on and off                    |
+| Slider, switch | `input[type=range]`, `.toggle`, `.switch-row`, `input[type=checkbox]`           | Quick values, on and off                    |
 | Swatch, card   | `.material-swatch`, `.color-swatch`, `.catalog-item`, `.stat`                   | Picking a finish or product, read-only data |
 | Window header  | `.window-header` holding `.window-title`                                        | Close on the left, confirm on the right     |
 | Disclosure     | `details.disclosure`                                                            | Detail that few people need                 |
+
+## Panels
+
+There is one kind of panel. Everything that opens over the plan or scene uses it: an element's
+properties, a tool's, Settings, More tools, Project, Objects, Rooms and View options.
+
+- **Place.** The layout decides, never the panel. `src/layout.css` holds the only rules, under "Where
+  panels open". Phone: above the dock and as wide as the dock. Phone on its side: between the rail
+  and the zoom buttons. Desktop: lists and tools beside the rail, properties on the right, and the
+  plan or scene moves over.
+- **Navigation stays.** A panel never covers or hides the dock or the rail. Only the keyboard, the
+  walkthrough and the immersive view do.
+- **Header.** `.window-header`: close on the left, name in the middle. If the panel has a larger
+  view, a chevron on the right opens it: up for more, down for less.
+- **Size.** An element starts small, one property at a time. A list, such as Settings, starts large.
+- **One at a time.** Opening a panel closes the previous one on a phone. On desktop, one per side.
+- **No Done button.** Changes apply as you make them and Undo reverts them, so closing is enough.
+
+Dialogs (`dialog`) are only for moments that need an answer before anything else.
 
 ## Rules for new interface
 
