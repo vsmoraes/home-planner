@@ -49,6 +49,7 @@ export function installStudioControls(icon: Icon) {
     { label: 'Delete', icon: 'trash', target: 'three-quick-delete', danger: true },
   ];
   const drawingActions: Action[] = [
+    { label: 'Rectangle', icon: 'room', target: 'start-rectangle' },
     { label: 'Grid', icon: 'grid', target: 'grid-toggle' },
     { label: 'Snap', icon: 'magnet', target: 'snap-toggle' },
     { label: 'Dimensions', icon: 'measure', target: 'dim-toggle' },
@@ -153,7 +154,6 @@ export function installStudioControls(icon: Icon) {
   };
   $('studio-plan-delete').onclick = () => click('quick-delete');
   $('studio-inspector-copy').onclick = () => click('quick-duplicate');
-  $('studio-footer-walk').onclick = () => click('walk-start');
   for (const id of [
     'studio-more',
     'furniture-catalog',

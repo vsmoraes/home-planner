@@ -1632,6 +1632,7 @@ export async function makeViewer(
     handleDrag: HandleDrag | null = null;
   const overlay = document.createElement('div');
   overlay.className = 'object-handles';
+  overlay.setAttribute('role', 'group');
   overlay.setAttribute('aria-label', 'Object transform handles');
   host.append(overlay);
   const ARROWS = '<path d="M4 12h16M8 8l-4 4 4 4M16 8l4 4-4 4"/>',

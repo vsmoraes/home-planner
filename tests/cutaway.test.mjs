@@ -31,14 +31,13 @@ test('Shift+drag bypasses magnets over selected wall and pans empty space; wall 
 });
 test('visible property labels, separate responsive catalog, and simplified 2D zoom',()=>{
  const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
- const css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+ const css=readFileSync(new URL('../src/layout.css',import.meta.url),'utf8');
  assert.match(html,/<title>Home Planner/);
  assert.match(html,/id="properties-label">Project properties/);
  assert.match(html,/id="three-properties-label">Project properties/);
  assert.doesNotMatch(html,/id="fit"|\+ Furniture/);
- assert.match(html,/<aside id="object-panel" class="object-panel"[\s\S]*?id="object-catalog"[\s\S]*?<\/aside>/);
- assert.match(css,/#app\.is-3d \.workspace:has\(\.object-panel\.catalog-open\)\{grid-template-columns:250px/);
- assert.match(css,/#app\.is-3d \.workspace\{flex-direction:column-reverse\}/);
+ assert.match(html,/<aside id="object-panel" class="object-panel panel"[\s\S]*?id="object-catalog"[\s\S]*?<\/aside>/);
+ assert.match(css,/\[data-layout='desktop'\] \.object-panel \{[^}]*width: 250px/);
 });
 
 

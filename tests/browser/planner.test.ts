@@ -3,7 +3,9 @@ import { expect, test } from 'vitest';
 import { page } from 'vitest/browser';
 import type { Project } from '../../src/domain/domain-types';
 import planner from '../../index.html?raw';
-import '../../src/style.css';
+import '../../src/design-system/tokens.css';
+import '../../src/design-system/components.css';
+import '../../src/layout.css';
 
 const storageKey = 'custom-home.project.v1';
 function element<T extends HTMLElement = HTMLElement>(selector: string): T {

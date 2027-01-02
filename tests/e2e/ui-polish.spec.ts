@@ -583,7 +583,6 @@ test('walkthrough controls move to the side in landscape and do not select text'
   await page.goto('/');
   await page.locator('[data-view="3d"]').click();
   await expect(page.locator('#three-canvas canvas')).toHaveCount(1, { timeout: 20000 });
-  await page.locator('#studio-more').click();
   await page.locator('#walk-start').click();
   await expect(page.locator('#app')).toHaveClass(/walking/);
   const scene = (await page.locator('#three-canvas').boundingBox())!;
@@ -751,7 +750,6 @@ test('3D glass islands remain distinct through theme changes and rotation', asyn
       }
     }
   }
-  await page.locator('#studio-more').click();
   await page.locator('#walk-start').click();
   await expect(page.locator('#app')).toHaveClass(/walking/);
   await expect(page.locator('#walk-exit')).toBeVisible();

@@ -14,13 +14,14 @@ export function planFurnitureSymbol(
   stroke: number | string,
   label: string,
   escape: (value: string) => string,
+  selected = false,
 ): string {
   const product = getProduct(item.product);
   const dark = appearance === 'dark';
-  const base = dark ? '#303c50' : '#f9f8f5';
-  const soft = dark ? '#41516a' : '#ece9e3';
-  const line = dark ? '#aabbd2' : '#72716b';
-  const detail = dark ? '#526581' : '#dedbd5';
+  const base = dark ? '#3d3c38' : '#f9f8f5';
+  const soft = dark ? '#4b4a44' : '#ece9e3';
+  const line = dark ? '#b5b0a4' : '#72716b';
+  const detail = dark ? '#5f5d55' : '#dedbd5';
   const parts = (
     product
       ? visualParts({ ...product, width: item.width, depth: item.depth, height: item.height })
@@ -30,7 +31,7 @@ export function planFurnitureSymbol(
   const fill = (role: string) =>
     /leaf/.test(role)
       ? dark
-        ? '#55735d'
+        ? '#54664f'
         : '#c7d0bc'
       : /pillow|linen|cushion|seat/.test(role)
         ? soft
@@ -51,5 +52,7 @@ export function planFurnitureSymbol(
     .join('');
   const fallback = `<rect data-symbol-part="" x="${-item.width / 2}" y="${-item.depth / 2}" width="${item.width}" height="${item.depth}" fill="${base}" stroke="${line}" stroke-width="9"/>`;
   const clip = 'symbol-' + encodeURIComponent(item.id);
-  return `<g pointer-events="none" data-furniture-id="${escape(item.id)}" opacity="${item.elevation > 1800 ? 0.35 : 1}" transform="translate(${item.x} ${item.y}) rotate(${item.rotation || 0})"><title>${escape(label)}</title><defs><clipPath id="${clip}"><rect x="${-item.width / 2}" y="${-item.depth / 2}" width="${item.width}" height="${item.depth}"/></clipPath></defs><g clip-path="url(#${clip})">${shapes || fallback}</g></g>`;
+  // The whole footprint answers to a tap, including the gaps between parts.
+  const hit = `<rect x="${-item.width / 2}" y="${-item.depth / 2}" width="${item.width}" height="${item.depth}" fill="${selected ? 'var(--accent)' : 'transparent'}" fill-opacity="${selected ? 0.16 : 0}" stroke="${selected ? 'var(--accent)' : 'none'}" stroke-width="2.5" vector-effect="non-scaling-stroke"/>`;
+  return `<g data-id="${escape(item.id)}"${selected ? ' data-selected="true"' : ''} style="cursor:${selected ? (item.locked ? 'default' : 'move') : 'pointer'}" data-furniture-id="${escape(item.id)}" opacity="${item.elevation > 1800 ? 0.35 : 1}" transform="translate(${item.x} ${item.y}) rotate(${item.rotation || 0})"><title>${escape(label)}</title><defs><clipPath id="${clip}"><rect x="${-item.width / 2}" y="${-item.depth / 2}" width="${item.width}" height="${item.depth}"/></clipPath></defs><g clip-path="url(#${clip})">${shapes || fallback}</g>${hit}</g>`;
 }

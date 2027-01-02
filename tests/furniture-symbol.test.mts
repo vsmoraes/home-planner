@@ -19,4 +19,13 @@ describe('architectural furniture silhouettes', () => {
     const item = { ...createFurniture(CATALOG[0], 0, 0, 'legacy'), product: 'unknown' };
     expect(planFurnitureSymbol(item, 'dark', 9, '<old>', escape)).toContain('&lt;old>');
   });
+  it('marks the selected object and keeps its whole footprint tappable', () => {
+    const item = createFurniture(CATALOG[0], 0, 0, 'bed');
+    const plain = planFurnitureSymbol(item, 'light', 9, 'Bed', escape);
+    const chosen = planFurnitureSymbol(item, 'light', 9, 'Bed', escape, true);
+    expect(plain).toContain('data-id="bed"');
+    expect(plain).not.toContain('pointer-events="none"');
+    expect(plain).not.toContain('data-selected');
+    expect(chosen).toContain('data-selected="true"');
+  });
 });

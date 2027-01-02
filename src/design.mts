@@ -1477,7 +1477,6 @@ export function createDesign({
     setPrecision(false);
     restoreDeck();
   };
-  $('#precision-done').onclick = () => $('#precision-close').click();
   $('#precision-guides').onclick = () => {
     guides = !guides;
     renderPrecision();

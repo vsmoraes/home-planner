@@ -6,6 +6,8 @@ Home Planner is a browser-based, mobile-first floor plan and interior design app
 
 - Precision 2D plans with architectural furniture silhouettes: walls, openings, columns, dimensions, multiple levels, snapping, undo/redo and metric/imperial units.
 - Precision Studio responsive interface with a compact tool rail and property inspector, shaded 3D dollhouse, floor and wall materials, furniture and configurable objects.
+- Furniture that can be selected, moved, turned, resized, duplicated and locked directly on the 2D plan, by touch, mouse or keyboard.
+- A guided start for blank plans, including a rectangular room from two numbers.
 - Walkthroughs with real daylight: light bounces between rooms, follows the time of day and the plan's north, and lamps come on in the evening. Move by tapping the floor, with WASD or arrow keys, or with the on-screen pad.
 - Save any 3D view as an image.
 - Alternative layouts and adaptive real-time graphics quality.
@@ -55,6 +57,7 @@ For domain-only testing without a browser, use `npm run test:unit`. Install brow
 ```text
 src/            App entry points, controllers and styles
 src/domain/     Project model, geometry, precision and furniture catalog
+src/design-system/  Tokens and components shared by every control
 src/rendering/  Shared Three.js assets, materials and rendering helpers
 src/ui/         DOM, layout, controls and interaction helpers
 src/i18n/       Translations and localization
@@ -69,11 +72,11 @@ dist/           Generated deployment output (not committed)
 
 ## Precision Studio controls
 
-Home Planner uses a single control system across the 2D and 3D editors. On desktop, the drawing rail, expandable tools and property inspector have dedicated workspace space. On smaller screens the scene runs edge to edge and every control floats over it: a small header, a tool dock and a zoom pill. Nothing in the layout moves when an element is selected.
+Home Planner uses a single [design system](docs/design-system.md) across the 2D and 3D editors. On desktop, the drawing rail, expandable tools and property inspector have dedicated workspace space. On smaller screens the scene runs edge to edge and every control floats over it: a small header, a tool dock and a zoom pill. Nothing in the layout moves when an element is selected.
 
 Selecting an element opens the context panel. It shows one property at a time with a row of names to switch between them, an exact value with step buttons, a slider and its limits. The chevron expands it to all properties, grouped in tabs, with Duplicate, Lock and Delete below. Done, Close, Escape or tapping empty canvas deselects. Values that cannot be edited show a lock and the reason.
 
-In 3D the quick actions sit on the object's outline and need no menu: drag an arrow to change width, depth or height, drag the rotate handle to turn the object or tap it for a quarter turn, and drag the object itself to move it. The matching property opens in the panel and follows live. A locked object shows a single badge that unlocks it. Selecting frames the object in the area above the panel, and closing the panel returns to the previous view unless you moved the camera. 2D uses the panel alone, plus the handles the drawing already has for walls, columns and measurements.
+In 3D the quick actions sit on the object's outline and need no menu: drag an arrow to change width, depth or height, drag the rotate handle to turn the object or tap it for a quarter turn, and drag the object itself to move it. The matching property opens in the panel and follows live. A locked object shows a single badge that unlocks it. Selecting frames the object in the area above the panel, and closing the panel returns to the previous view unless you moved the camera. On the plan, drag the selected object to move it or its handle to turn it; tap again to reach an object underneath.
 
 Project and tool settings use a small floating pill: tap its name to choose a property or drag it to move the pill, tap the value to edit it, or drag a number sideways. The catalog uses a floating sheet, or a reserved side column in short landscape layouts.
 

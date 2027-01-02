@@ -1,5 +1,10 @@
-import { expect, test } from '@playwright/test';
+import { expect, test, type Locator } from '@playwright/test';
 const key = 'custom-home.project.v1';
+/** Windows grow with a small overshoot: measure them once they are at rest. */
+const atRest = (locator: Locator) =>
+  locator.evaluate((node) =>
+    Promise.all(node.getAnimations().map((animation) => animation.finished)).then(() => {}),
+  );
 
 test('loads the furnished example and persists the project on reload', async ({ page }) => {
   const errors: string[] = [];
@@ -148,6 +153,7 @@ test('drawing controls use separate layout slots and the project menu is exclusi
   await expect(menu).toBeVisible();
   await expect(more).toHaveAttribute('aria-expanded', 'true');
   await expect(page.locator('[data-tool="label"]')).toBeVisible();
+  await atRest(menu);
   const after = (await plan.boundingBox())!,
     panel = (await menu.boundingBox())!;
   const mobile = page.viewportSize()!.width <= 900;
@@ -202,6 +208,7 @@ test('short landscape uses a side menu and preserves drawing height', async ({ p
   const before = (await plan.boundingBox())!;
   await page.locator('#more-tools').click();
   await expect(menu).toBeVisible();
+  await atRest(menu);
   const after = (await plan.boundingBox())!,
     panel = (await menu.boundingBox())!;
   expect(after).toEqual(before);

@@ -226,7 +226,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
    assert.equal(await page.locator('#design-inspector.open').count(),mobile?1:0);await removeSelected(page,true);assert.equal((await saved()).levels[0].furniture.length,1);
    await page.locator('[data-view="2d"]:visible').click();
    assert.equal(await page.locator('#plan [data-furniture-id]').count(),1);
-   assert.equal(await page.locator('#plan [data-furniture-id]').getAttribute('pointer-events'),'none');
+   assert.equal(await page.locator('#plan [data-furniture-id]').getAttribute('data-id'),await page.locator('#plan [data-furniture-id]').getAttribute('data-furniture-id'));
    const original=await saved(),wallId=original.levels[0].walls[0].id;
    // Pick an exposed wall segment not occupied by an opening.
    await page.locator('#plan [data-id="'+wallId+'"]').first().click({position:{x:10,y:5}});

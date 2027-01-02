@@ -22,11 +22,7 @@ export function planGesture({
   shift?: boolean;
 }) {
   if (pan || tool === 'pan') return 'pan';
-  if (
-    tool === 'select' &&
-    canDragSelection(selected ? { id: selected } : null, hit) &&
-    hit?.kind !== 'furniture'
-  )
+  if (tool === 'select' && canDragSelection(selected ? { id: selected } : null, hit))
     return 'element';
   if (shift && tool === 'select') return 'pan';
   if (tool === 'wall' || tool === 'measure') return 'draw';

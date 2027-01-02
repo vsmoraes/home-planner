@@ -1,0 +1,226 @@
+/* Home Planner design system: tokens.
+   Every colour, text size, weight, radius, shadow, control size and duration in
+   the interface comes from here. See docs/design-system.md. */
+@layer base, layout, components;
+
+:root {
+  color-scheme: light;
+
+  /* Type: six sizes, three weights. Nothing smaller than 12px. */
+  --font: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --text-caption: 12px;
+  --text-label: 13px;
+  --text-body: 15px;
+  --text-input: 16px; /* iOS zooms the page into smaller fields */
+  --text-title: 17px;
+  --text-display: 22px;
+  --weight-regular: 450;
+  --weight-medium: 550;
+  --weight-strong: 650;
+  --leading-tight: 1.2;
+  --leading: 1.5;
+
+  /* Space: a 2px grid. */
+  --space-1: 2px;
+  --space-2: 4px;
+  --space-3: 6px;
+  --space-4: 8px;
+  --space-5: 10px;
+  --space-6: 12px;
+  --space-7: 16px;
+  --space-8: 20px;
+  --space-9: 24px;
+
+  /* Shape. */
+  --radius-s: 8px;
+  --radius-m: 14px;
+  --radius-l: 20px;
+  --radius-xl: 32px;
+  --radius-full: 999px;
+
+  /* Controls. Dense sizes apply only to desktop toolbars with a precise pointer. */
+  --control: 44px;
+  --control-dense: 36px;
+  --control-tool: 52px;
+  --icon: 20px;
+  --icon-s: 18px;
+  --icon-l: 22px;
+  --icon-stroke: 1.8;
+
+  /* Motion. */
+  --motion-fast: 160ms;
+  --motion: 280ms;
+  --motion-slow: 500ms;
+  --ease: cubic-bezier(0.3, 1.16, 0.36, 1);
+  --ease-spring: cubic-bezier(0.3, 1.7, 0.5, 1);
+  --ease-slide: cubic-bezier(0.3, 1.35, 0.45, 1);
+
+  /* Colour: neutral surfaces, one sage accent, one red. */
+  --bg: #eeece5;
+  --paper: #eeece5;
+  --scene: #eeece5;
+  --panel: #faf8f3;
+  --ink: #252421;
+  --muted: #5c5850;
+  --line: rgba(38, 34, 29, 0.13);
+  --accent: #426252;
+  --accent-strong: #355246;
+  --on-accent: #fffefa;
+  --danger: #a63133;
+  --danger-fill: rgba(166, 49, 51, 0.13);
+  --warning: #73511c;
+  --warning-fill: #f6ebd6;
+  --fill: rgba(70, 62, 50, 0.09);
+  --fill-hover: rgba(70, 62, 50, 0.14);
+  --fill-selected: rgba(255, 255, 255, 0.92);
+  --knob: #fff;
+  --thumb: #faf8f3; /* product pictures have light backgrounds in both modes */
+  --contour: #fff;
+  --backdrop: rgba(29, 26, 35, 0.12);
+
+  /* Glass: the material of everything that floats over the plan or scene. */
+  --glass-fill: rgba(250, 248, 243, 0.52);
+  --glass-solid: #eeece5;
+  --glass-handle: rgba(238, 236, 229, 0.74);
+  --glass-rim: rgba(255, 255, 255, 0.95);
+  --glass-rim-soft: rgba(255, 255, 255, 0.25);
+  --glass-blur: blur(7px) saturate(1.8);
+
+  /* Depth. */
+  --shadow-float: 0 1px 2px rgba(32, 27, 19, 0.1), 0 10px 28px rgba(32, 27, 19, 0.16);
+  --shadow-raised: 0 1px 4px rgba(0, 0, 0, 0.14);
+  --shadow-knob: 0 1px 2px rgba(0, 0, 0, 0.2), 0 3px 10px rgba(0, 0, 0, 0.22);
+  --shadow-contour: drop-shadow(0 1px 2px rgba(0, 0, 0, 0.55));
+}
+
+:root[data-appearance='dark'] {
+  color-scheme: dark;
+  --bg: #2b2b29;
+  --paper: #2b2b29;
+  --scene: #2b2b29;
+  --panel: #333331;
+  --ink: #f6f3ed;
+  --muted: #cfcac0;
+  --line: rgba(255, 255, 255, 0.14);
+  --accent: #a9c5ae;
+  --accent-strong: #c1d5c1;
+  --on-accent: #1d2f25;
+  --danger: #ffa2a2;
+  --danger-fill: rgba(255, 162, 162, 0.13);
+  --warning: #f0d091;
+  --warning-fill: #493d28;
+  --fill: rgba(255, 255, 255, 0.1);
+  --fill-hover: rgba(255, 255, 255, 0.16);
+  --fill-selected: rgba(255, 255, 255, 0.22);
+  --thumb: #e9e6df;
+  --glass-fill: rgba(44, 44, 41, 0.56);
+  --glass-solid: #2b2b29;
+  --glass-handle: rgba(43, 43, 41, 0.74);
+  --glass-rim: rgba(255, 255, 255, 0.55);
+  --glass-rim-soft: rgba(255, 255, 255, 0.07);
+  --shadow-float: 0 2px 4px rgba(0, 0, 0, 0.25), 0 14px 34px rgba(0, 0, 0, 0.42);
+}
+
+/* Derived once, so both appearances share the recipe. */
+:root,
+:root[data-appearance] {
+  --glass: linear-gradient(160deg, var(--glass-rim-soft), transparent 60%), var(--glass-fill);
+  --glass-rim-line: linear-gradient(
+    155deg,
+    var(--glass-rim),
+    var(--glass-rim-soft) 32%,
+    var(--glass-rim-soft) 62%,
+    var(--glass-rim)
+  );
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  :root,
+  :root[data-appearance] {
+    --glass-fill: var(--glass-solid);
+    --glass-handle: var(--glass-solid);
+    --glass-blur: none;
+  }
+}
+:root[data-reduce-transparency='true'],
+:root[data-glass-performance='true'] {
+  --glass-fill: var(--glass-solid);
+  --glass-handle: var(--glass-solid);
+  --glass-blur: none;
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  :root,
+  :root[data-appearance] {
+    --glass-fill: var(--glass-solid);
+    --glass-handle: var(--glass-solid);
+    --glass-blur: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --motion-fast: 0ms;
+    --motion: 0ms;
+    --motion-slow: 0ms;
+  }
+}
+
+/* Reset. */
+@layer base {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html,
+  body {
+    height: 100%;
+    margin: 0;
+    overscroll-behavior: none;
+  }
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font: var(--weight-regular) var(--text-body) / normal var(--font);
+  }
+  h2,
+  h3,
+  p {
+    margin: 0;
+  }
+  button,
+  input,
+  select,
+  textarea {
+    margin: 0;
+    font: inherit;
+    color: inherit;
+  }
+  small {
+    font-size: inherit;
+  }
+  button {
+    border: 0;
+    background: none;
+    white-space: nowrap;
+  }
+  svg:not(#plan) {
+    width: var(--icon);
+    height: var(--icon);
+    flex-shrink: 0;
+    vertical-align: middle;
+  }
+  /* An important rule in the lowest layer wins over every other layer, so
+     `hidden` always hides and nothing else needs to insist. */
+  [hidden] {
+    display: none !important;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation: none !important;
+      transition: none !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}

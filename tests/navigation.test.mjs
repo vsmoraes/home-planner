@@ -69,12 +69,12 @@ test('2D selected-element deletion is visible directly on the canvas and undoabl
   assert.match(app.replace(/\s+/g, ''), /\$\('#quick-delete'\).onclick=deleteSelected/);
   assert.match(
     app.replace(/\s+/g, ''),
-    /functiondeleteSelected\(\).*mutate\(\(\)=>\{M\.removeElement/,
+    /functiondeleteSelected\(\).*mutate\(\(\)=>\{for\(constidofobjects.*M\.removeElement/,
   );
 });
 
 test('3D has a single catalog launcher in the shared interior editing rail', () => {
-  const css = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+  const css = readFileSync(new URL('../src/layout.css', import.meta.url), 'utf8');
   const design = readFileSync(new URL('../src/design.mts', import.meta.url), 'utf8');
   const context = html.slice(
     html.indexOf('id="three-edit-tools"'),
@@ -86,10 +86,10 @@ test('3D has a single catalog launcher in the shared interior editing rail', () 
   );
   assert.equal([...html.matchAll(/id="furniture-catalog"/g)].length, 1);
   assert.doesNotMatch(html + design, /three-select-tool|object-panel-heading/);
-  assert.match(html, /id="object-panel" class="object-panel"/);
-  assert.match(css, /\.object-panel:not\(\.catalog-open\)\{display:none\}/);
-  assert.match(css, /#furniture-catalog\{display:none\}/);
-  assert.match(readFileSync(new URL('../src/ui/studio-controls.css', import.meta.url), 'utf8'), /data-layout=compact-side/);
+  assert.match(html, /id="object-panel" class="object-panel panel"/);
+  assert.match(css, /:is\(\.inspector, \.design-inspector, \.object-panel\) \{\s*display: none;/);
+  assert.match(css, /\.object-panel\.catalog-open \{\s*display: flex;/);
+  assert.match(css, /data-layout='compact-side'/);
   assert.match(design, /catalogPanel\.classList\.toggle\('catalog-open',\s*catalogOpen\)/);
   assert.match(
     design,

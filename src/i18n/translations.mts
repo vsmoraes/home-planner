@@ -2,8 +2,54 @@
 // Keep domain identifiers, dimensions, and stored project names independent of language.
 const messages = `
 Language|Idioma|Idioma
+More tools|Más herramientas|Mais ferramentas
+Walk|Recorrer|Passear
+Cutaway|Corte|Corte
+Settings|Ajustes|Ajustes
+Start your floor plan|Empieza tu plano|Comece sua planta
+You can change everything later.|Podrás cambiarlo todo después.|Você poderá mudar tudo depois.
+Draw a room|Dibujar una habitación|Desenhar um cômodo
+Add a rectangle|Añadir un rectángulo|Adicionar um retângulo
+Use the example|Usar el ejemplo|Usar o exemplo
+Add a rectangular room|Añadir habitación rectangular|Adicionar cômodo retangular
+Measure between the inner faces of the walls.|Mide entre las caras interiores de las paredes.|Meça entre as faces internas das paredes.
+Add room|Añadir habitación|Adicionar cômodo
+Lock object|Bloquear objeto|Bloquear objeto
+Delete object|Eliminar objeto|Excluir objeto
+Change finishes in 3D|Cambiar acabados en 3D|Mudar acabamentos em 3D
+Ungroup in 3D to change one object.|Desagrupa en 3D para cambiar un solo objeto.|Desagrupe em 3D para mudar um só objeto.
+Page Down and Page Up select each element. Arrow keys move the selected one. Enter opens its properties.|Av Pág y Re Pág seleccionan cada elemento. Las flechas mueven el seleccionado. Intro abre sus propiedades.|Page Down e Page Up selecionam cada elemento. As setas movem o selecionado. Enter abre as propriedades.
+Draw|Dibujar|Desenhar
+Choose Wall, then tap two points or drag. Ends join by themselves.|Elige Pared y toca dos puntos, o arrastra. Los extremos se unen solos.|Escolha Parede e toque em dois pontos, ou arraste. As pontas se unem sozinhas.
+Tap a wall with Door or Window to add an opening.|Toca una pared con Puerta o Ventana para añadir un hueco.|Toque em uma parede com Porta ou Janela para adicionar uma abertura.
+Measurements run between the inner faces of the walls.|Las medidas van entre las caras interiores de las paredes.|As medidas vão entre as faces internas das paredes.
+Change something|Cambiar algo|Mudar algo
+Tap it once to select it, then drag to move it.|Tócalo una vez para seleccionarlo y arrástralo para moverlo.|Toque uma vez para selecionar e arraste para mover.
+The panel shows its exact size and position.|El panel muestra su tamaño y posición exactos.|O painel mostra o tamanho e a posição exatos.
+Undo is always at the top of the screen.|Deshacer está siempre en la parte superior.|Desfazer está sempre no topo da tela.
+Furnish|Amueblar|Mobiliar
+Open 3D and choose Objects to add furniture.|Abre 3D y elige Objetos para añadir muebles.|Abra o 3D e escolha Objetos para adicionar móveis.
+Tap a floor, a wall or an object to change its material and color.|Toca un suelo, una pared o un objeto para cambiar su material y color.|Toque em um piso, parede ou objeto para mudar o material e a cor.
+Move and turn furniture in 2D or in 3D.|Mueve y gira los muebles en 2D o en 3D.|Mova e gire os móveis em 2D ou em 3D.
+Look around|Explorar|Explorar
+Pinch or scroll to zoom. Use Pan to move the plan.|Pellizca o usa la rueda para ampliar. Usa Desplazar para mover el plano.|Faça pinça ou role para ampliar. Use Deslocar para mover a planta.
+Choose Walk in 3D to walk through your home.|Elige Recorrer en 3D para caminar por tu vivienda.|Escolha Passear em 3D para andar pela sua casa.
+Keep your work|Conservar tu trabajo|Guardar seu trabalho
+Plans are saved in this browser as you work.|Los planos se guardan en este navegador mientras trabajas.|As plantas são salvas neste navegador enquanto você trabalha.
+Export a JSON file to keep a backup or move to another device.|Exporta un archivo JSON como copia o para cambiar de dispositivo.|Exporte um arquivo JSON como cópia ou para mudar de dispositivo.
+Keyboard shortcuts|Atajos de teclado|Atalhos de teclado
+Switch between the plan and 3D|Cambiar entre el plano y 3D|Alternar entre a planta e o 3D
+Select, wall, door, window|Seleccionar, pared, puerta, ventana|Selecionar, parede, porta, janela
+Column, label, measure, pan|Columna, etiqueta, medir, desplazar|Coluna, rótulo, medir, deslocar
+Select the previous or next element|Seleccionar el elemento anterior o siguiente|Selecionar o elemento anterior ou seguinte
+Move the selected element|Mover el elemento seleccionado|Mover o elemento selecionado
+Straight walls; move without magnets|Paredes rectas; mover sin imanes|Paredes retas; mover sem ímãs
+Hold and drag to pan|Mantener y arrastrar para desplazar|Segurar e arrastar para deslocar
+Fit the plan to the screen|Ajustar el plano a la pantalla|Ajustar a planta à tela
+Delete the selected element|Eliminar el elemento seleccionado|Excluir o elemento selecionado
+Walk in the walkthrough|Caminar en el recorrido|Andar no passeio
 Back to quick properties|Volver a propiedades rápidas|Voltar às propriedades rápidas
-Rooms|Habitaciones|Cômodos
+Rooms|Cuartos|Cômodos
 Size|Tamaño|Tamanho
 Details|Detalles|Detalhes
 Place object|Colocar objeto|Posicionar objeto
@@ -41,7 +87,7 @@ More drawing tools|Más herramientas de dibujo|Mais ferramentas de desenho
 More|Más|Mais
 Build|Construcción|Construção
 Annotate & navigate|Anotar y navegar|Anotar e navegar
-Select|Seleccionar|Selecionar
+Select|Elegir|Escolher
 Select an element|Selecciona un elemento|Selecione um elemento
 Wall|Pared|Parede
 Door|Puerta|Porta
@@ -118,7 +164,7 @@ Interactive 3D interior editor. Tap to select, then drag selected movable object
 Contextual object actions|Acciones del objeto|Ações do objeto
 Move|Mover|Mover
 Rotate|Girar|Girar
-Resize|Redimensionar|Redimensionar
+Resize|Tamaño|Tamanho
 Move object|Mover objeto|Mover objeto
 Rotate object|Girar objeto|Girar objeto
 Resize object|Redimensionar objeto|Redimensionar objeto
@@ -186,7 +232,7 @@ Resize width|Cambiar ancho|Alterar largura
 Resize width and depth|Cambiar ancho y profundidad|Alterar largura e profundidade
 Rotate selected object|Girar objeto seleccionado|Girar objeto selecionado
 Drawing setup|Configuración de dibujo|Configuração de desenho
-Grid spacing|Espaciado de cuadrícula|Espaçamento da grade
+Grid spacing|Cuadrícula|Grade
 Show grid|Mostrar cuadrícula|Mostrar grade
 Drawing grid & movement magnets|Cuadrícula e imanes de movimiento|Grade e ímãs de movimento
 Wall dimensions|Medidas de paredes|Medidas das paredes
@@ -417,7 +463,6 @@ Move the selection together or use Precision for alignment, rotation and groupin
 Tap objects to select multiple · drag selected objects to move|Toca varios objetos para seleccionarlos · arrástralos para moverlos|Toque em vários objetos para selecioná-los · arraste para movê-los
 Editing object · release to save|Editando objeto · suelta para guardar|Editando objeto · solte para salvar
 Moving furniture · release to save|Moviendo mueble · suelta para guardar|Movendo móvel · solte para salvar
-Blank plan created|Plano vacío creado|Planta vazia criada
 Furnished 100 m² example loaded|Ejemplo amueblado de 100 m² cargado|Exemplo mobiliado de 100 m² carregado
 Plan imported|Plano importado|Planta importada
 Plan opened|Plano abierto|Planta aberta
@@ -549,7 +594,6 @@ Evening|Atardecer|Anoitecer
 Go to room|Ir a habitación|Ir para cômodo
 Drag to look · Tap to walk · WASD / arrow keys|Arrastra para mirar · Toca para caminar · WASD / flechas|Arraste para olhar · Toque para andar · WASD / setas
 Time of day|Hora del día|Hora do dia
-Time of day in the walkthrough|Hora del día en el recorrido|Hora do dia no passeio
 North on the plan|Norte en el plano|Norte na planta
 Hemisphere|Hemisferio|Hemisfério
 Northern|Norte|Norte

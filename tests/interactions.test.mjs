@@ -8,7 +8,7 @@ test('movement requires matching prior selection; unselected objects cannot move
  assert.equal(planGesture({tool:'select',selected:null,hit:wall}),'tap');
  assert.equal(planGesture({tool:'select',selected:'other',hit:wall}),'tap');
  assert.equal(planGesture({tool:'select',selected:'w',hit:wall}),'element');
- assert.equal(planGesture({tool:'select',selected:'c',hit:chair}),'tap');
+ assert.equal(planGesture({tool:'select',selected:'c',hit:chair}),'element');
  assert.equal(planGesture({tool:'select',selected:'w',hit:wall,pan:true}),'pan');
  assert.equal(planGesture({tool:'wall',selected:null,hit:wall}),'draw');
  assert.equal(planGesture({tool:'measure',selected:null,hit:null}),'draw');

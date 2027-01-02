@@ -1,4 +1,15 @@
 import { clampHour, DEFAULT_SUN, formatHour, isEvening } from './domain/sun.mjs';
+import {
+  dragFurniture,
+  editFurniture,
+  rectangleRoom,
+  stackingOrder,
+  stepElement,
+  travellingWith,
+} from './domain/plan-edit.mjs';
+import { planarBounds } from './domain/precision-design.mjs';
+import { canElevate, collisions, roomSpan } from './domain/furniture.mjs';
+import { focusInto, installPanelFocus } from './ui/panel-focus.mjs';
 import { canvasControlBounds } from './ui/canvas-controls.mjs';
 import type {
   Project,
@@ -9,6 +20,7 @@ import type {
   PlanElement,
   Dimension,
   Endpoint,
+  Furniture,
 } from './domain/domain-types';
 import type { Appearance } from './ui/appearance.mjs';
 import type { SheetLevel } from './ui/mobile-layout.mjs';
@@ -157,6 +169,7 @@ const icons: Record<string, string> = {
   eye: '<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7-10-7-10-7Z"/><circle cx="12" cy="12" r="3"/>',
   camera: '<path d="M4 7h4l2-3h4l2 3h4v13H4V7Z"/><circle cx="12" cy="13" r="4"/>',
   sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9 7 7M17 17l2.1 2.1M4.9 19.1 7 17M17 7l2.1-2.1"/>',
+  room: '<rect x="4" y="6" width="16" height="12" rx="1"/><path d="M12 9v6M9 12h6"/>',
   walk: '<circle cx="13" cy="4" r="2"/><path d="m8 21 3-7 3 2 3 5M5 11l5-3 3 4 5 1M10 8l1 6"/>',
   vertical: '<path d="M12 3v18M8 7l4-4 4 4m-8 10 4 4 4-4"/>',
   lock: '<rect x="5" y="10" width="14" height="11" rx="2"/><path d="M8 10V7a4 4 0 0 1 8 0v3"/>',
@@ -213,53 +226,42 @@ function applyIcons(root = document) {
     .forEach((x) => (x.innerHTML = I(x.dataset.icon ?? '')));
 }
 applyIcons();
-const TOOL: { id: Tool; title: string; key: string; hint: string }[] = [
+const TOOL: { id: Tool; title: string; key: string }[] = [
   {
     id: 'select',
     title: 'Select',
     key: 'V',
-    hint: 'Tap to select, then drag to move. Shift bypasses magnets. Open Properties for details.',
   },
   {
     id: 'wall',
     title: 'Wall',
     key: 'W',
-    hint: 'Draw clear wall lengths. Hold Shift for horizontal or vertical walls; junctions are added automatically.',
   },
   {
     id: 'door',
     title: 'Door',
     key: 'D',
-    hint: 'Tap a wall to add a door. Width, position and swing are editable.',
   },
-  { id: 'window', title: 'Window', key: 'N', hint: 'Tap a wall to add a window opening.' },
-  { id: 'column', title: 'Column', key: 'C', hint: 'Tap a position to place a structural column.' },
+  { id: 'window', title: 'Window', key: 'N' },
+  { id: 'column', title: 'Column', key: 'C' },
   {
     id: 'label',
     title: 'Label',
     key: 'L',
-    hint: 'Tap a room to place a label, then edit its name.',
   },
   {
     id: 'measure',
     title: 'Measure',
     key: 'M',
-    hint: 'Tap two points to measure between wall faces.',
   },
   {
     id: 'pan',
     title: 'Pan',
     key: 'H',
-    hint: 'Drag the plan to move the viewport. Pinch or use zoom controls.',
   },
 ];
 $('#tool-list').innerHTML = TOOL.map(
-  (t, i) =>
-    (i === 1
-      ? '<div class="group-label">Build</div>'
-      : i === 5
-        ? '<div class="group-label">Annotate & navigate</div>'
-        : '') +
+  (t) =>
     '<button class="tool" data-tool="' +
     t.id +
     '" aria-label="' +
@@ -272,8 +274,6 @@ $('#tool-list').innerHTML = TOOL.map(
     I(t.id) +
     '<span>' +
     t.title +
-    '</span><span class="key">' +
-    t.key +
     '</span></button>',
 ).join('');
 const safe = (v: unknown) =>
@@ -438,7 +438,6 @@ async function setView(mode: unknown) {
   $('#view3d').hidden = mode !== '3d';
   updateMobileLayout();
   $('.object-panel').hidden = mode !== '3d';
-  $('#view-label').textContent = mode === '3d' ? '3D view' : '2D plan';
   $$('[data-view]').forEach((b) => {
     b.classList.toggle('active', b.dataset.view === mode);
     b.setAttribute('aria-pressed', String(b.dataset.view === mode));
@@ -451,8 +450,6 @@ async function setView(mode: unknown) {
   }
   panel2D(false);
   design.render();
-  $('#status-left').textContent = '3D interior design';
-  $('#status-right').textContent = 'Edit floor plans in 2D · finishes and cutouts in 3D';
   if (!viewer) {
     viewStatus('Preparing 3D renderer…');
     viewButtons();
@@ -552,7 +549,6 @@ $('#view-options').onclick = () => {
   $('#studio-more').setAttribute('aria-expanded', String(open));
 };
 $('#view-options-close').onclick = closeViewOptions;
-$('#view-options-done').onclick = closeViewOptions;
 const referenceGrid = $('#three-grid');
 let showReferenceGrid = false;
 try {
@@ -585,18 +581,8 @@ graphics.onchange = async () => {
   await setView('3d');
 };
 function renderLighting() {
-  for (const b of $$('[data-lighting]'))
-    b.setAttribute('aria-pressed', String(b.dataset.lighting === lighting));
   viewer?.setLighting(lighting);
 }
-$$('[data-lighting]').forEach(
-  (b) =>
-    (b.onclick = () => {
-      const evening = b.dataset.lighting === 'evening';
-      if (isEvening(sunHour) !== evening) sunHour = evening ? 20 : 15;
-      setHour(sunHour);
-    }),
-);
 /** One clock drives everything: lamps come on when the sun is down. */
 function setHour(value: number) {
   sunHour = clampHour(value);
@@ -1115,7 +1101,7 @@ function select(id: string | null) {
 }
 function current() {
   const obj = selected ? M.findElement(level(), selected) : null;
-  return obj?.kind === 'furniture' ? null : obj;
+  return obj;
 }
 function renderAll() {
   if (selected && !current()) selected = null;
@@ -1131,9 +1117,6 @@ function renderAll() {
     b.classList.toggle('active', b.dataset.tool === tool);
     b.setAttribute('aria-pressed', String(b.dataset.tool === tool));
   });
-  const item = TOOL.find((t) => t.id === tool) ?? TOOL[0];
-  $('#hint-title').textContent = item.title === 'Select' ? 'Select an element' : item.title;
-  $('#hint-text').textContent = item.hint;
   $('#inspector-toggle').classList.toggle('active', !!selected);
   if (viewMode === '3d') {
     viewer?.model(level(), { preserveCamera: true });
@@ -1496,72 +1479,15 @@ function planMarkup({
     }
   }
   if (has('furniture'))
-    for (const f of l.furniture || [])
+    for (const f of stackingOrder(l.furniture || []))
       s += planFurnitureSymbol(
         f,
         exporting ? 'light' : resolvedAppearance,
         exporting ? Math.max(9, 1 / camera.s) : 'var(--furniture-stroke)',
         t(f.name),
         safe,
+        !exporting && selected === f.id,
       );
-  if (has('labels'))
-    for (const a of l.labels) {
-      const sel = !exporting && selected === a.id;
-      s +=
-        '<g data-id="' +
-        safe(a.id) +
-        '"' +
-        (sel ? ' data-selected="true"' : '') +
-        ' style="cursor:' +
-        (sel ? 'move' : 'pointer') +
-        '">' +
-        (sel
-          ? '<rect x="' +
-            (a.x - Math.max(sz, a.name.length * sz * 0.32)) +
-            '" y="' +
-            (a.y - sz * 0.85) +
-            '" width="' +
-            2 * Math.max(sz, a.name.length * sz * 0.32) +
-            '" height="' +
-            sz * 1.7 +
-            '" rx="' +
-            5 / camera.s +
-            '" fill="#d5f7f1" stroke="#079a8a" stroke-width="' +
-            2 / camera.s +
-            '" pointer-events="none"/>'
-          : '') +
-        (() => {
-          const room = cachedRooms(l).find((r) => containsPoint(r.points, a));
-          const label = t(a.name);
-          const width = room
-            ? Math.max(...room.points.map((p) => p.x)) - Math.min(...room.points.map((p) => p.x))
-            : Infinity;
-          const limit = Math.max(6, Math.floor(width / (sz * 0.63)));
-          const lines: string[] = [];
-          for (const word of label.split(/\s+/)) {
-            const previous = lines.at(-1);
-            if (previous && previous.length + word.length + 1 <= limit)
-              lines[lines.length - 1] = previous + ' ' + word;
-            else lines.push(word);
-          }
-          if (room) lines.push(M.formatArea(room.area, project.unit));
-          return lines
-            .map((value, i) =>
-              text(
-                a.x,
-                a.y + (i - (lines.length - 1) / 2) * sz * 1.12,
-                value,
-                i === lines.length - 1 && room ? sz * 0.88 : sz * 1.05,
-                sel ? '#087f77' : '#56717d',
-                'font-weight="700" paint-order="stroke" stroke="#fdfcf9" stroke-width="' +
-                  2.2 / camera.s +
-                  '"',
-              ),
-            )
-            .join('');
-        })() +
-        '</g>';
-    }
   if (has('dimensions'))
     for (const d of l.dimensions) {
       s +=
@@ -1649,6 +1575,66 @@ function planMarkup({
     }
   }
 
+  if (has('labels'))
+    for (const a of l.labels) {
+      const sel = !exporting && selected === a.id;
+      s +=
+        '<g data-id="' +
+        safe(a.id) +
+        '"' +
+        (sel ? ' data-selected="true"' : '') +
+        ' style="cursor:' +
+        (sel ? 'move' : 'pointer') +
+        '">' +
+        (sel
+          ? '<rect x="' +
+            (a.x - Math.max(sz, a.name.length * sz * 0.32)) +
+            '" y="' +
+            (a.y - sz * 0.85) +
+            '" width="' +
+            2 * Math.max(sz, a.name.length * sz * 0.32) +
+            '" height="' +
+            sz * 1.7 +
+            '" rx="' +
+            5 / camera.s +
+            '" fill="#d5f7f1" stroke="#079a8a" stroke-width="' +
+            2 / camera.s +
+            '" pointer-events="none"/>'
+          : '') +
+        (() => {
+          const room = cachedRooms(l).find((r) => containsPoint(r.points, a));
+          const label = t(a.name);
+          const width = room
+            ? Math.max(...room.points.map((p) => p.x)) - Math.min(...room.points.map((p) => p.x))
+            : Infinity;
+          // Keep clear of the dimensions that run along the walls.
+          const usable = project.showDimensions ? width - 2 * (12 / camera.s + sz * 0.5) : width;
+          const limit = Math.max(6, Math.floor(usable / (sz * 0.63)));
+          const lines: string[] = [];
+          for (const word of label.split(/\s+/)) {
+            const previous = lines.at(-1);
+            if (previous && previous.length + word.length + 1 <= limit)
+              lines[lines.length - 1] = previous + ' ' + word;
+            else lines.push(word);
+          }
+          if (room) lines.push(M.formatArea(room.area, project.unit));
+          return lines
+            .map((value, i) =>
+              text(
+                a.x,
+                a.y + (i - (lines.length - 1) / 2) * sz * 1.12,
+                value,
+                i === lines.length - 1 && room ? sz * 0.88 : sz * 1.05,
+                sel ? '#087f77' : '#56717d',
+                'font-weight="700" paint-order="stroke" stroke="#fdfcf9" stroke-width="' +
+                  2.2 / camera.s +
+                  '"',
+              ),
+            )
+            .join('');
+        })() +
+        '</g>';
+    }
   if (has('preview') && !exporting) {
     const w = current();
     if (w?.kind === 'wall' || w?.kind === 'dimension') {
@@ -1679,7 +1665,7 @@ function planMarkup({
           '"/></g>';
       }
     }
-    if (w?.kind === 'column') {
+    if (w?.kind === 'column' || (w?.kind === 'furniture' && !w.locked)) {
       const a = (w.rotation * Math.PI) / 180;
       const distance = w.depth / 2 + 25 / camera.s;
       const px = w.x + Math.sin(a) * distance,
@@ -1785,7 +1771,7 @@ function planMarkup({
   }
   return s;
 }
-const planParts: PlanPart[] = ['architecture', 'furniture', 'labels', 'dimensions', 'preview'];
+const planParts: PlanPart[] = ['architecture', 'furniture', 'dimensions', 'labels', 'preview'];
 let layerKeys: Partial<Record<PlanPart, string>> = {},
   gridKey = '',
   lastLiveKey = '',
@@ -1806,7 +1792,6 @@ const setText = (el: Element, value: string) => {
 function paintCanvas() {
   if (viewMode === '3d') return;
   ensurePlanLayers();
-  setText($('#status-right'), 'Internal dimensions · wall thickness excluded');
   const { w, h } = size(),
     vw = w / camera.s,
     vh = h / camera.s,
@@ -1902,6 +1887,7 @@ function paintCanvas() {
       layerKeys[part] = keys[part];
     }
   const n = l.walls.length + l.openings.length + l.columns.length;
+  $('#blank-start').hidden = !isBlank() || tool !== 'select';
   setText($('#element-count'), n + (n === 1 ? ' element' : ' elements'));
   const scaleLength = project.unit === 'metric' ? 1000 : 3 * M.MM_PER_FT;
   let visible = scaleLength;
@@ -1939,21 +1925,7 @@ function paintCanvas() {
               ? 'Tap to place a column'
               : tool === 'label'
                 ? 'Tap to place a room label'
-                : !n
-                  ? 'Choose Wall to begin your floor plan'
-                  : '',
-  );
-  setText(
-    $('#status-left'),
-    drag?.mode === 'draw' && drag.moved
-      ? 'Drawing ' + tool
-      : drag?.mode === 'element' && drag.moved
-        ? 'Moving element'
-        : selected
-          ? (current()?.kind || 'Element') + ' selected'
-          : tool === 'select'
-            ? 'Ready'
-            : (TOOL.find((t) => t.id === tool) ?? TOOL[0]).title + ' tool active',
+                : '',
   );
 }
 const canvasFrames = frameScheduler(
@@ -1972,6 +1944,11 @@ function field(
   type = 'number',
   step = 'any',
   canonical: number | null = null,
+  limits: {
+    lockedReason?: string;
+    extent?: { min: number; max: number };
+    notes?: [string, string];
+  } = {},
 ) {
   return dimensionFieldMarkup({
     id: 'f-' + key,
@@ -1989,6 +1966,7 @@ function field(
     fieldKey: key,
     type,
     inputStep: step,
+    ...limits,
   });
 }
 const dimField = (key: string, label: string, val: number) =>
@@ -2116,11 +2094,116 @@ function updateProjectToggle(key: string) {
   if (isProjectToggle(key)) mutate(() => (project[key] = !project[key]));
 }
 let inspectorKey = '';
+const planNotes: Record<'x' | 'y', [string, string]> = {
+  x: ['Against left wall', 'Against right wall'],
+  y: ['Against top wall', 'Against bottom wall'],
+};
+/** Size and placement, as in 3D. Materials need the scene, so they stay there. */
+function furnitureFields(o: Furniture) {
+  const members = travellingWith(level(), o.id),
+    locked = members.some((f) => f.locked),
+    grouped = members.length > 1,
+    hits = collisions(level(), o);
+  const lock = locked ? 'Locked in place. Unlock it to change it.' : undefined;
+  const value = (key: 'width' | 'depth' | 'height' | 'elevation', name: string) =>
+    field(
+      key,
+      name,
+      M.editableDistance(o[key], project.unit),
+      M.unitName(project.unit),
+      'number',
+      'any',
+      o[key],
+      { lockedReason: lock ?? (grouped ? 'Ungroup in 3D to change one object.' : undefined) },
+    );
+  const place = (axis: 'x' | 'y') => {
+    const extent = grouped ? undefined : roomSpan(cachedRooms(level()), o, axis);
+    return field(
+      axis,
+      axis === 'x' ? 'Centre X' : 'Centre Y',
+      M.editableDistance(o[axis], project.unit),
+      M.unitName(project.unit),
+      'number',
+      'any',
+      o[axis],
+      { lockedReason: lock, ...(extent && { extent, notes: planNotes[axis] }) },
+    );
+  };
+  return (
+    section(
+      'Position',
+      row(place('x'), place('y')) +
+        field('rotation', 'Rotation', o.rotation, '°', 'number', 'any', null, {
+          lockedReason: lock,
+        }) +
+        (canElevate(o) ? value('elevation', 'Elevation') : ''),
+    ) +
+    section(
+      'Dimensions',
+      row(value('width', 'Width'), value('depth', 'Depth')) + value('height', 'Height'),
+    ) +
+    section(
+      'Actions',
+      (hits.length
+        ? '<p class="collision-warning" role="status">Possible overlap: ' +
+          safe(hits.map((n) => t(n)).join(', ')) +
+          '. Check spacing.</p>'
+        : '') +
+        button('duplicate-object', 'Duplicate', 'copy') +
+        button('lock-object', locked ? 'Unlock object' : 'Lock object', 'lock') +
+        button('edit-in-3d', 'Change finishes in 3D', 'layers'),
+    )
+  );
+}
+const elementName = (kind: string) => kind[0].toUpperCase() + kind.slice(1);
+function planObject() {
+  const o = current();
+  return o?.kind === 'furniture' ? o : null;
+}
+function duplicateObject() {
+  const o = planObject();
+  if (!o) return;
+  const members = travellingWith(level(), o.id),
+    box = planarBounds(members);
+  if (!box) return;
+  const group = members.length > 1 ? M.uid() : null;
+  const copies = members.map((f) => {
+    const copy: Furniture = { ...f, id: M.uid(), x: f.x + box.right - box.left + 100 };
+    delete copy.locked;
+    delete copy.groupId;
+    if (group) copy.groupId = group;
+    return copy;
+  });
+  mutate(() => {
+    level().furniture.push(...copies);
+    selected = copies[members.findIndex((f) => f.id === o.id)].id;
+  });
+}
+function toggleObjectLock() {
+  const o = planObject();
+  if (!o) return;
+  const members = travellingWith(level(), o.id),
+    locked = members.some((f) => f.locked);
+  mutate(() => {
+    for (const f of level().furniture)
+      if (members.some((m) => m.id === f.id)) {
+        if (locked) delete f.locked;
+        else f.locked = true;
+      }
+  });
+}
+async function editIn3d() {
+  const o = planObject();
+  if (!o) return;
+  await setView('3d');
+  design.pick({ kind: 'furniture', id: o.id });
+}
 function renderInspector() {
   const l = level(),
     obj = current(),
     u = project.unit,
     prop = $('#properties');
+  const kindName = obj ? (obj.kind === 'furniture' ? obj.name : elementName(obj.kind)) : '';
   const buttonLabel = obj
     ? obj.kind[0].toUpperCase() + obj.kind.slice(1) + ' properties'
     : ['wall', 'door', 'window', 'column'].includes(tool)
@@ -2132,7 +2215,9 @@ function renderInspector() {
   $('#app').classList.toggle('has-2d-selection', !!obj);
   $('#app').classList.toggle('has-2d-tool', ['wall', 'door', 'window', 'column'].includes(tool));
   $('#studio-plan-actions').hidden = !obj;
-  $('#studio-plan-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
+  const deleteLabel =
+    obj && obj.kind !== 'furniture' ? 'Delete ' + obj.kind : obj ? 'Delete object' : 'Delete';
+  $('#studio-plan-delete-label').textContent = deleteLabel;
   $('#studio-selection-name').dataset.planKey = obj?.id ?? tool;
   $('#inspector').dataset.editorKind =
     obj?.kind ?? (['wall', 'door', 'window', 'column'].includes(tool) ? 'tool' : 'project');
@@ -2142,7 +2227,7 @@ function renderInspector() {
     obj?.kind === 'wall' ? clearWallSpan(obj, l.walls).length : undefined,
   );
   $('#studio-selection-name').dataset.plan = obj
-    ? obj.kind[0].toUpperCase() + obj.kind.slice(1)
+    ? kindName
     : ['wall', 'door', 'window', 'column'].includes(tool)
       ? (TOOL.find((t) => t.id === tool)?.title ?? '') + ' tool'
       : '';
@@ -2151,19 +2236,24 @@ function renderInspector() {
       ? M.formatDistance(clearWallSpan(obj, l.walls).length, u) +
         ' · ' +
         M.formatDistance(obj.thickness, u)
-      : obj && 'width' in obj
-        ? M.formatDistance(obj.width, u)
-        : obj
-          ? 'Selected element'
-          : '';
+      : obj?.kind === 'furniture'
+        ? M.formatDistance(obj.width, u) + ' × ' + M.formatDistance(obj.depth, u)
+        : obj && 'width' in obj
+          ? M.formatDistance(obj.width, u)
+          : obj
+            ? 'Selected element'
+            : '';
   $('#studio-selection-name').dataset.planPlace = obj
     ? ($('#studio-selection-detail').dataset.plan ?? '')
     : '';
-  $('#quick-delete').setAttribute('aria-label', obj ? 'Delete ' + obj.kind : 'Delete selection');
-  $('#quick-delete-label').textContent = obj ? 'Delete ' + obj.kind : 'Delete';
+  $('#quick-delete').setAttribute('aria-label', obj ? deleteLabel : 'Delete selection');
+  $('#quick-delete-label').textContent = deleteLabel;
   let title = 'Project properties',
     html = '';
-  if (obj) {
+  if (obj?.kind === 'furniture') {
+    title = obj.name;
+    html += furnitureFields(obj);
+  } else if (obj) {
     title = obj.kind[0].toUpperCase() + obj.kind.slice(1) + ' properties';
     if (obj.kind === 'wall') {
       const span = clearWallSpan(obj, l.walls),
@@ -2380,6 +2470,7 @@ function updateField(key: string, raw: string, canonical?: number) {
     'depth',
     'offset',
     'sill',
+    'elevation',
     'x',
     'y',
     'grid',
@@ -2473,6 +2564,12 @@ function updateField(key: string, raw: string, canonical?: number) {
       if (!next)
         throw Error('Column cannot resize without breaking a connection or overlapping geometry.');
       Object.assign(obj, next);
+    } else if (obj.kind === 'furniture') {
+      const next = editFurniture(level(), obj.id, {
+        [key]: key === 'rotation' ? ((rawNumber % 360) + 360) % 360 : val,
+      });
+      if (!next) throw Error('Use a valid position or elevation for this mounting type.');
+      for (const f of next) Object.assign(level().furniture.find((g) => g.id === f.id) ?? {}, f);
     } else if (obj.kind === 'dimension') {
       if (key === 'ax' || key === 'ay' || key === 'bx' || key === 'by')
         obj[key[0] as Endpoint][key[1] as 'x' | 'y'] = val;
@@ -2485,16 +2582,22 @@ function updateField(key: string, raw: string, canonical?: number) {
 function deleteSelected() {
   const obj = current();
   if (!obj) return;
+  const objects = obj.kind === 'furniture' ? travellingWith(level(), obj.id) : [];
+  if (objects.some((o) => o.locked)) {
+    toast('Locked in place. Unlock it to change it.');
+    return;
+  }
   const count =
     obj.kind === 'wall' ? level().openings.filter((o) => o.wallId === obj.id).length : 0;
   mutate(() => {
-    M.removeElement(level(), obj.id);
+    for (const id of objects.length ? objects.map((o) => o.id) : [obj.id])
+      M.removeElement(level(), id);
     selected = null;
     panel2D(false);
   });
   toast(
     'Deleted ' +
-      obj.kind +
+      (obj.kind === 'furniture' ? obj.name : obj.kind) +
       (count ? ' and ' + count + ' attached opening' + (count === 1 ? '' : 's') : ''),
     true,
   );
@@ -2508,10 +2611,39 @@ function addMeasurement(a: Point, b: Point) {
     placed(d.id);
   });
 }
+/** Objects stacked under a point, ceiling lights last: what stands on the floor
+ * is what people aim at. */
+function objectsAt(e: MouseEvent) {
+  const nodes = new Set(
+    document
+      .elementsFromPoint(e.clientX, e.clientY)
+      .map((node) => node.closest<SVGElement>('#plan [data-furniture-id]'))
+      .filter((node) => !!node),
+  );
+  const ceiling = (node: SVGElement) => {
+    const f = level().furniture.find((o) => o.id === node.dataset.id);
+    return f && f.elevation > 1800 ? 1 : 0;
+  };
+  return [...nodes].sort((a, b) => ceiling(a) - ceiling(b));
+}
+function planTarget(e: MouseEvent) {
+  const hit = eventElement(e)?.closest<SVGElement>('[data-id]') ?? null;
+  if (!hit?.dataset.furnitureId) return hit;
+  const stack = objectsAt(e);
+  // The selected object keeps the gesture even when something covers it.
+  return stack.find((node) => node.dataset.id === selected) ?? stack[0] ?? hit;
+}
+/** A second tap on the selected object reaches the next one in the stack. */
+function tapped(target: SVGElement | null, e: PointerEvent) {
+  const id = target?.dataset.id || null;
+  if (!id || id !== selected || !target?.dataset.furnitureId) return id;
+  const stack = objectsAt(e).map((node) => node.dataset.id ?? '');
+  return stack.length > 1 ? stack[(stack.indexOf(id) + 1) % stack.length] : id;
+}
 function onTap(p: Point, e: PointerEvent, target: SVGElement | null) {
   const q = snap(p, draft, e.shiftKey);
   if (tool === 'select') {
-    select(target?.dataset.id || null);
+    select(tapped(target, e));
     return;
   }
   if (tool === 'wall' || tool === 'measure') {
@@ -2577,7 +2709,7 @@ function startDrag(e: PointerEvent) {
     return;
   }
   if (pointers.size > 2) return;
-  const target = eventElement(e)?.closest<SVGElement>('[data-id]') ?? null,
+  const target = planTarget(e),
     id = target?.dataset.id,
     obj = id ? M.findElement(level(), id) : null;
   const mode = planGesture({
@@ -2607,6 +2739,12 @@ function startDrag(e: PointerEvent) {
     preview: null,
   };
 }
+/** Degrees a pointer has travelled around a centre. */
+const turned = (centre: Point, from: Point, to: Point) =>
+  ((Math.atan2(to.y - centre.y, to.x - centre.x) -
+    Math.atan2(from.y - centre.y, from.x - centre.x)) *
+    180) /
+  Math.PI;
 function moveDrag(e: PointerEvent) {
   const p = world(e),
     sp = screen(e);
@@ -2649,6 +2787,11 @@ function moveDrag(e: PointerEvent) {
     orig = drag.obj,
     delta = { x: p.x - drag.start.x, y: p.y - drag.start.y };
   if (!o || !orig) return;
+  if (o.kind === 'furniture' && travellingWith(level(), o.id).some((f) => f.locked)) {
+    toast('Locked in place. Unlock it to change it.');
+    drag.mode = 'pan';
+    return;
+  }
   const options = { step: M.moveStep(project.unit), magnet: project.snap && !e.shiftKey };
   if (o.kind === 'wall' && orig.kind === 'wall') {
     const next = moveWall(level(), orig, delta, {
@@ -2665,16 +2808,28 @@ function moveDrag(e: PointerEvent) {
     o.offset = moveOpening(level(), orig, orig.offset + hit.t - start.t, options);
   } else if (o.kind === 'column' && orig.kind === 'column') {
     if (drag.handle === 'rotate') {
-      const angle =
-        ((Math.atan2(p.y - orig.y, p.x - orig.x) -
-          Math.atan2(drag.start.y - orig.y, drag.start.x - orig.x)) *
-          180) /
-        Math.PI;
+      const angle = turned(orig, drag.start, p);
       const step = options.magnet ? 15 : 1;
       const rotation = (((Math.round((orig.rotation + angle) / step) * step) % 360) + 360) % 360;
       const next = M.resizedColumn(orig, { rotation }, level());
       if (next) Object.assign(o, next);
     } else Object.assign(o, moveRect(level(), orig, orig.x + delta.x, orig.y + delta.y, options));
+  } else if (o.kind === 'furniture' && orig.kind === 'furniture') {
+    if (drag.handle === 'rotate') {
+      const step = options.magnet ? 15 : 1,
+        rotation = Math.round((orig.rotation + turned(orig, drag.start, p)) / step) * step;
+      const before = drag.before?.levels[project.activeLevel];
+      const next =
+        before && editFurniture(before, orig.id, { rotation: ((rotation % 360) + 360) % 360 });
+      for (const f of next ?? [])
+        Object.assign(level().furniture.find((g) => g.id === f.id) ?? {}, f);
+    } else {
+      const group = drag.before
+        ? travellingWith(drag.before.levels[project.activeLevel], orig.id)
+        : [orig];
+      for (const [id, at] of dragFurniture(level(), orig, group, delta, options))
+        Object.assign(level().furniture.find((f) => f.id === id) ?? {}, at);
+    }
   } else if (o.kind === 'label' && orig.kind === 'label') {
     const q = movePoint(level(), { x: orig.x, y: orig.y }, delta, options);
     o.x = q.x;
@@ -2824,6 +2979,9 @@ $('#properties').addEventListener('click', (e) => {
   if (!b) return;
   if (b.id === 'delete-element') deleteSelected();
   if (b.id === 'clear-selection') select(null);
+  if (b.id === 'duplicate-object') duplicateObject();
+  if (b.id === 'lock-object') toggleObjectLock();
+  if (b.id === 'edit-in-3d') void editIn3d();
   if (b.id === 'add-exact-wall') {
     const a = draft ?? { x: wallDraw.x, y: wallDraw.y },
       aRad = (wallDraw.angle * Math.PI) / 180;
@@ -2875,6 +3033,87 @@ $('#close-inspector').onclick = (event) => {
   if (event.isTrusted) dismissWithMotion($('#inspector'), close);
   else close();
 };
+/** Say what is selected to people who cannot see the plan. */
+function announce(obj: PlanElement | null | undefined) {
+  setText(
+    $('#plan-status'),
+    !obj
+      ? ''
+      : obj.kind === 'furniture'
+        ? t(obj.name) +
+          ', ' +
+          M.formatDistance(obj.width, project.unit) +
+          ' × ' +
+          M.formatDistance(obj.depth, project.unit)
+        : obj.kind === 'label'
+          ? obj.name
+          : t(elementName(obj.kind)),
+  );
+}
+function nudge(dx: number, dy: number) {
+  const obj = current();
+  if (!obj) return;
+  const options = { step: 1, magnet: false },
+    delta = { x: dx, y: dy };
+  mutate(() => {
+    if (obj.kind === 'furniture') {
+      const next = editFurniture(level(), obj.id, { x: obj.x + dx, y: obj.y + dy });
+      if (!next) throw Error('Locked in place. Unlock it to change it.');
+      for (const f of next) Object.assign(level().furniture.find((g) => g.id === f.id) ?? {}, f);
+    } else if (obj.kind === 'column')
+      Object.assign(obj, moveRect(level(), M.clone(obj), obj.x + dx, obj.y + dy, options));
+    else if (obj.kind === 'label') Object.assign(obj, { x: obj.x + dx, y: obj.y + dy });
+    else if (obj.kind === 'dimension') {
+      obj.a = { x: obj.a.x + dx, y: obj.a.y + dy };
+      obj.b = { x: obj.b.x + dx, y: obj.b.y + dy };
+    } else if (obj.kind === 'wall') {
+      const next = moveWall(level(), M.clone(obj), delta, options);
+      if (!M.canReplaceWall(level(), { ...obj, a: next.a, b: next.b }))
+        throw Error('That move would create invalid wall or opening geometry.');
+      obj.a = next.a;
+      obj.b = next.b;
+    } else if (isOpening(obj)) {
+      const w = level().walls.find((w) => w.id === obj.wallId);
+      if (!w) return;
+      const a = M.angle(w);
+      obj.offset = moveOpening(
+        level(),
+        M.clone(obj),
+        obj.offset + dx * Math.cos(a) + dy * Math.sin(a),
+        options,
+      );
+    }
+  });
+}
+/** Everything a pointer can do to the plan, from the keyboard. */
+function planKeyboard(e: KeyboardEvent) {
+  const onPlan = e.target === svg || e.target === document.body;
+  if (!onPlan || tool !== 'select') return false;
+  if (e.key === 'PageDown' || e.key === 'PageUp') {
+    const ids = [
+      ...new Set([...svg.querySelectorAll<SVGElement>('[data-id]')].map((n) => n.dataset.id ?? '')),
+    ];
+    select(stepElement(ids, selected, e.key === 'PageDown' ? 1 : -1));
+    announce(current());
+    return true;
+  }
+  if (!selected) return false;
+  if (e.key === 'Enter') {
+    if (!$('#inspector').classList.contains('open')) panel2D(true);
+    requestAnimationFrame(() => focusInto($('#inspector')));
+    return true;
+  }
+  const step = M.moveStep(project.unit) * (e.shiftKey ? 10 : 1);
+  const move = (
+    { ArrowLeft: [-1, 0], ArrowRight: [1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] } as Record<
+      string,
+      [number, number]
+    >
+  )[e.key];
+  if (!move) return false;
+  nudge(move[0] * step, move[1] * step);
+  return true;
+}
 document.addEventListener('keydown', (e) => {
   if (eventElement(e)?.matches('input,textarea,select') || $<HTMLDialogElement>('#modal').open)
     return;
@@ -2900,6 +3139,10 @@ document.addEventListener('keydown', (e) => {
     return;
   }
   if (e.ctrlKey || e.metaKey || e.altKey) return;
+  if (planKeyboard(e)) {
+    e.preventDefault();
+    return;
+  }
   if (key === 'escape') {
     draft = null;
     selected = null;
@@ -2909,7 +3152,8 @@ document.addEventListener('keydown', (e) => {
     e.preventDefault();
     deleteSelected();
   }
-  if (key === ' ') {
+  // Space still presses a focused button.
+  if (key === ' ' && !eventElement(e)?.closest('button,summary,a,[role=button]')) {
     e.preventDefault();
     space = true;
     svg.classList.add('panning');
@@ -3002,24 +3246,96 @@ function newProject(useExample = false) {
   );
   $('#backup').onclick = () => exportJSON();
   $('#confirm-new').onclick = () => {
-    const before = snapshot(),
-      u = project.unit;
-    project = useExample ? M.furnishedSample() : M.blank();
-    project.unit = u;
-    remember(before);
-    selected = null;
-    draft = null;
-    tool = 'select';
-    svg.dataset.tool = tool;
     closeModal();
-    panel2D(false);
-    design.reset();
-    renderAll();
-    fit();
-    if (viewMode === '3d') viewer?.reset();
-    toast(useExample ? 'Furnished 100 m² example loaded' : 'Blank plan created');
+    startProject(useExample);
   };
 }
+function startProject(useExample: boolean) {
+  const before = snapshot(),
+    unit = project.unit;
+  project = useExample ? M.furnishedSample() : M.blank();
+  project.unit = unit;
+  remember(before);
+  selected = null;
+  draft = null;
+  tool = 'select';
+  svg.dataset.tool = tool;
+  panel2D(false);
+  design.reset();
+  renderAll();
+  fit();
+  if (viewMode === '3d') viewer?.reset();
+  // A blank plan explains itself: the start card takes the place of a message.
+  if (useExample) toast('Furnished 100 m² example loaded');
+}
+/** A room from two numbers, for everyone who knows the size but not the tool. */
+function addRectangle() {
+  const metric = project.unit === 'metric',
+    unit = M.unitName(project.unit);
+  const size = (id: string, name: string, value: number) =>
+    '<div class="field"><label for="' +
+    id +
+    '">' +
+    name +
+    ' (' +
+    unit +
+    ')</label><input id="' +
+    id +
+    '" type="number" inputmode="decimal" min="0.5" step="any" value="' +
+    value +
+    '"></div>';
+  modal(
+    'Add a rectangular room',
+    '<p>Measure between the inner faces of the walls.</p>' +
+      size('room-width', 'Width', metric ? 4 : 13) +
+      size('room-depth', 'Length', metric ? 3 : 10),
+    '<button class="button subtle" id="cancel">Cancel</button><button class="button primary" id="add-room">Add room</button>',
+  );
+  $('#cancel').onclick = () => closeModal();
+  $('#add-room').onclick = () => {
+    const [width, depth] = ['#room-width', '#room-depth'].map((id) =>
+      M.parseEditableDistance(Number(fieldControl(id).value), project.unit),
+    );
+    if (![width, depth].every((v) => Number.isFinite(v) && v >= 500 && v <= 100000)) {
+      toast('Enter a valid dimension.');
+      return;
+    }
+    const l = level(),
+      empty = isBlank(),
+      b = M.bounds(l),
+      room = rectangleRoom(
+        empty ? { x: 0, y: 0 } : { x: b.x + b.width + 1000, y: b.y },
+        width,
+        depth,
+        {
+          thickness: project.defaultWallThickness,
+          height: project.defaultHeight,
+          name: t('Room') + (empty ? '' : ' ' + (cachedRooms(l).length + 1)),
+        },
+      );
+    closeModal();
+    if (tool !== 'select') setTool('select');
+    mutate(() => {
+      l.walls.push(...room.walls);
+      l.labels.push(room.label);
+    });
+    fit();
+  };
+  $<HTMLInputElement>('#room-width').select();
+}
+const isBlank = () => {
+  const l = level();
+  return !(
+    l.walls.length +
+    l.columns.length +
+    l.labels.length +
+    l.dimensions.length +
+    l.furniture.length
+  );
+};
+$('#start-draw').onclick = () => setTool('wall');
+$('#start-rectangle').onclick = addRectangle;
+$('#start-example').onclick = () => startProject(true);
 $('#studio-new-plan').onclick = () => newProject();
 $('#project-btn').onclick = () => {
   modal(
@@ -3264,12 +3580,10 @@ $('#export-btn').onclick = () => {
     window.print();
   };
 };
-$('#help-btn').onclick = () =>
-  modal(
-    'Using the floor plan editor',
-    '<ul class="help-list"><li><b>Walls:</b> tap the start and end, or drag between points. Walls snap to existing endpoints or wall centrelines. Overlapping runs are rejected. Room measurements are taken between inner wall faces; exact wall placement uses clear length. New junctions automatically extend free wall ends. Hold Shift for a horizontal or vertical wall. Structural centreline coordinates remain available in Properties.</li><li><b>Doors & windows:</b> tap a wall, then select the opening to change its size and position.</li><li><b>Columns:</b> tap a location, then edit dimensions, centre and rotation.</li><li><b>Navigation:</b> pinch with two fingers; use Pan or hold Space and drag (or Shift + drag in Select). Scroll on desktop to zoom.</li><li><b>Precision:</b> use metric or imperial. The model is always stored in millimetres; imperial fields accept decimal feet.</li><li><b>3D:</b> select a room floor, wall face or object, then open Properties to edit. Open Add objects to add furniture, appliances and fixtures near your current view. Precision provides clearance guides, room focus, multi-select, object locks and nudges. Ctrl/Cmd-click to select multiple furnishings. The camera locates and highlights the new object; tap its selected name to locate it again. Drag only a previously selected movable item. Automatic cutaway hides foreground walls; use the wall icon to show all walls.</li><li><b>Save:</b> changes are stored in this browser. Export JSON to create a portable backup.</li></ul><p>Planning aid only. Verify site measurements and structural decisions with qualified professionals.</p>',
-    '<button id="help-close" class="button primary">Got it</button>',
-  );
+$('#help-btn').onclick = async () => {
+  const { helpBody } = await import('./ui/help.mjs');
+  modal('Help', helpBody(safe), '<button id="help-close" class="button primary">Got it</button>');
+};
 $$('[data-open-licences]').forEach(
   (b) =>
     (b.onclick = async () => {
@@ -3360,6 +3674,7 @@ document.addEventListener('planner:frame-selection', (event) => {
 });
 installPropertyPills({ icon: I, planSliders, designSliders });
 installStudioControls(I);
+installPanelFocus($('#app'));
 installSlidingSegments($('#app'));
 installDockLens($('#mobile-dock'));
 $('#project-menu-save').onclick = () => {

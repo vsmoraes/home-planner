@@ -34,8 +34,7 @@ export function sheetAction(button: HTMLElement, expanded: boolean) {
  * The indicator is a pseudo-element, keeping button identity, tab order and
  * the state of the existing switch/selection handlers completely unchanged. */
 export function installSlidingSegments(root: HTMLElement) {
-  const selector =
-    '.segmented:not(.header-view-switch),.editor-tabs,.adaptive-tabs,.design-tabs,.precision-row';
+  const selector = '.segmented:not(.header-view-switch),.editor-tabs,.adaptive-tabs,.design-tabs';
   const observed = new Set<HTMLElement>();
   let frame = 0;
   const schedule = () => {

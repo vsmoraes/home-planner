@@ -160,7 +160,7 @@ const escape = (v: unknown) =>
 function diagram(p: Preview, tab: Tab) {
   const num = (v: number | undefined) =>
     v === undefined ? '' : escape(editableDistance(v, p.unit) + ' ' + unitName(p.unit));
-  const rect = (x: number, y: number, w: number, h: number, fill = 'var(--pale)', r = 3) =>
+  const rect = (x: number, y: number, w: number, h: number, fill = 'var(--fill-hover)', r = 3) =>
     `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${fill}" stroke="var(--accent)" stroke-width="1.3"/>`;
   const line = (x1: number, y1: number, x2: number, y2: number, stroke = 'var(--accent)') =>
     `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${stroke}" stroke-width="1.3"/>`;
@@ -177,7 +177,7 @@ function diagram(p: Preview, tab: Tab) {
     line(x - 4, y + h, x + 4, y + h) +
     `<text x="${x + 12}" y="${y + h / 2}" transform="rotate(-90 ${x + 12} ${y + h / 2})" text-anchor="middle" font-size="10" fill="var(--muted)">${v}</text>`;
   let content = '';
-  const safeColor = p.color && /^#[a-f0-9]{6}$/i.test(p.color) ? p.color : 'var(--pale)';
+  const safeColor = p.color && /^#[a-f0-9]{6}$/i.test(p.color) ? p.color : 'var(--fill-hover)';
   if (tab === 'position' && p.x !== undefined) {
     content =
       line(42, 91, 254, 91, 'var(--line)') +

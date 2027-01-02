@@ -15,7 +15,6 @@ const host = (page: Page) => page.locator('#three-canvas');
 const position = async (page: Page) =>
   JSON.parse((await host(page).getAttribute('data-walk-position'))!) as { x: number; y: number };
 async function enter(page: Page) {
-  await page.locator('#studio-more').click();
   await page.locator('#walk-start').click();
   await expect(page.locator('#app')).toHaveClass(/walking/);
 }
@@ -95,7 +94,7 @@ test('one clock moves the sun and turns the lamps on', async ({ page }) => {
 });
 
 test('north belongs to the project and can be undone', async ({ page }) => {
-  await page.locator('#studio-more').click();
+  await page.locator('#studio-more:visible, #view-options:visible').click();
   await page.locator('#sun-north').fill('90');
   const north = () =>
     page.evaluate(
@@ -110,7 +109,7 @@ test('north belongs to the project and can be undone', async ({ page }) => {
 
 test('saves the view as a sharp image', async ({ page }, testInfo) => {
   await page.evaluate(() => Object.defineProperty(navigator, 'canShare', { value: undefined }));
-  await page.locator('#studio-more').click();
+  await page.locator('#studio-more:visible, #view-options:visible').click();
   const wait = page.waitForEvent('download');
   await page.locator('#view-options-panel [data-save-image]').click();
   const file = await wait;

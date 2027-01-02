@@ -1,0 +1,1289 @@
+/* Home Planner design system: components.
+   The only place where controls and surfaces get a look. This layer sits above
+   the layout, so a layout rule cannot restyle a component by accident.
+   Contents: surfaces, buttons, icon buttons, tools, segments, tiles and rows,
+   fields, sliders, toggles, swatches, cards, text, messages, canvas handles. */
+/* Anatomy: how the inside of a control is arranged. It sits below the layout,
+   which decides whether and where the control is shown. */
+@layer base {
+  /* Surfaces draw their rim in a pseudo-element. */
+  .header-view-switch,
+  .zoom-controls,
+  .view-controls,
+  .floor-tag,
+  .precision-trigger,
+  .floating-btn,
+  .transform-readout,
+  .immersive-exit,
+  .toast,
+  .panel,
+  .brand,
+  .more-tools,
+  .icon-btn,
+  .button,
+  .object-handle,
+  :is(.segmented, .editor-tabs, .adaptive-tabs, .design-tabs) > button {
+    position: relative;
+  }
+  .icon-btn,
+  .icon-square,
+  .sheet-expand,
+  .dimension-step,
+  .catalog-clear,
+  .walk-pad button,
+  .adaptive-identity button:not(.adaptive-name),
+  .quick-property-bar :is(.quick-property-close, .quick-property-expand) {
+    display: grid;
+    flex: none;
+    place-items: center;
+  }
+  .button,
+  .floating-btn,
+  .precision-trigger,
+  .immersive-exit {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .button > span:has(> svg),
+  :is(.icon-btn, .icon-square, .tool, .action-tool) > span:has(> svg) {
+    display: grid;
+  }
+  .tool,
+  .action-tool,
+  .studio-menu-item,
+  .studio-menu-grid > * {
+    width: 100%;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+  }
+  .editor-action-footer .studio-menu-item {
+    flex-direction: row;
+  }
+  [data-layout='desktop'] :is(.view-controls, .precision-shortcuts) .icon-square,
+  .precision-row > .icon-square {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .menu-option {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    text-align: left;
+    white-space: normal;
+  }
+  /* A toolbar shows the icon; the same control in a menu also shows a label. */
+  .menu-label,
+  .icon-btn > span:not(:has(> svg)),
+  .icon-square > span:not(:has(> svg)),
+  .studio-menu .desktop-label:has(+ .menu-label) {
+    display: none;
+  }
+  .studio-menu .menu-label,
+  [data-layout='desktop'] .view-controls .icon-square > span:not(:has(> svg)),
+  [data-layout='desktop'] .precision-shortcuts .icon-square > span:not(:has(> svg)),
+  #studio-view-buttons .icon-square > span:not(:has(> svg)),
+  .studio-menu-grid .icon-btn > span:not(:has(> svg)) {
+    display: inline;
+  }
+}
+
+@layer components {
+  /* ── Every control ────────────────────────────────────────────────────── */
+  button,
+  select,
+  summary,
+  .brand,
+  .custom-swatch {
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+  button,
+  .brand {
+    transition:
+      background var(--motion-fast),
+      color var(--motion-fast),
+      box-shadow var(--motion-fast),
+      opacity var(--motion-fast),
+      scale var(--motion) var(--ease-spring);
+  }
+  button:active:not(:disabled) {
+    scale: 0.95;
+  }
+  button:disabled {
+    cursor: default;
+  }
+  button:disabled > :is(svg, span, img) {
+    opacity: 0.4;
+  }
+  :is(button, input, select, summary, [tabindex]):focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Button ───────────────────────────────────────────────────────────── */
+  .button,
+  .floating-btn,
+  .precision-trigger,
+  .immersive-exit,
+  .precision-row > button,
+  .walk-header > * {
+    width: auto;
+    height: auto;
+    min-height: var(--control);
+    padding: 0 var(--space-7);
+    gap: var(--space-4);
+    border: 0;
+    border-radius: var(--radius-full);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+  .button,
+  .precision-row > button {
+    background: var(--fill);
+    color: var(--ink);
+  }
+  .button.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .button.danger,
+  .floating-btn.quick-delete,
+  .studio-menu-item.danger {
+    background: var(--danger-fill);
+    color: var(--danger);
+  }
+  :is(.button, .floating-btn, .precision-trigger) > svg,
+  :is(.button, .floating-btn, .precision-trigger) > span > svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+  }
+  .topbar .header-actions > .button {
+    height: var(--control);
+  }
+  .topbar .header-actions > .button.primary {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .precision-trigger {
+    min-height: var(--control-dense);
+  }
+  [aria-pressed='true']:is(.button, .precision-row > button),
+  .precision-trigger[aria-expanded='true'],
+  .floating-btn[aria-expanded='true'] {
+    background: var(--fill-selected);
+    box-shadow: var(--shadow-raised);
+  }
+  @media (hover: hover) {
+    .button:hover:not(:disabled, .primary, .danger, [aria-pressed='true']) {
+      background: var(--fill-hover);
+    }
+    .topbar .header-actions > .button:hover:not(.primary) {
+      background: var(--fill-selected);
+    }
+    .button.primary:hover:not(:disabled) {
+      background: var(--accent-strong);
+    }
+  }
+
+  /* ── Icon button: a circle, 44px, or dense inside a desktop toolbar ───── */
+  .icon-btn,
+  .icon-square,
+  .sheet-expand,
+  .dimension-step,
+  .catalog-clear,
+  .walk-pad button,
+  .walk-save,
+  .adaptive-identity button:not(.adaptive-name),
+  .quick-property-bar :is(.quick-property-close, .quick-property-expand) {
+    width: var(--control);
+    min-width: var(--control);
+    height: var(--control);
+    min-height: var(--control);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+  :is(.icon-btn, .icon-square, .sheet-expand, .dimension-step, .walk-save) svg,
+  .adaptive-identity svg {
+    width: var(--icon);
+    height: var(--icon);
+    stroke-width: var(--icon-stroke);
+  }
+  :is(.window-secondary, .quick-property-close, .catalog-clear) {
+    background: var(--fill);
+  }
+  :is(.window-primary, .quick-property-done):is(button) {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  .window-primary.danger {
+    background: var(--danger);
+    color: var(--on-accent);
+  }
+  .icon-square.active,
+  .icon-square[aria-pressed='true'] {
+    background: var(--fill-selected);
+    box-shadow: var(--shadow-raised);
+  }
+  .walk-save {
+    background: var(--glass);
+  }
+  .walk-pad button:active {
+    background: var(--accent);
+    color: var(--on-accent);
+  }
+  @media (hover: hover) {
+    :is(.icon-square, .sheet-expand, .dimension-step, .window-secondary):hover:not(
+        :disabled,
+        .active,
+        [aria-pressed='true']
+      ) {
+      background: var(--fill-hover);
+    }
+  }
+  .zoom-controls,
+  .view-controls {
+    border-radius: var(--radius-full);
+  }
+  [data-layout='desktop'] :is(.zoom-controls, .view-controls) .icon-square {
+    width: var(--control-dense);
+    min-width: var(--control-dense);
+    height: var(--control-dense);
+    min-height: var(--control-dense);
+  }
+  /* Toolbar toggles on desktop spell out their name. */
+  [data-layout='desktop'] .view-controls .icon-square,
+  [data-layout='desktop'] .precision-shortcuts #three-cutaway {
+    width: auto;
+    padding: 0 var(--space-6);
+    gap: var(--space-3);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+  }
+  [data-layout='desktop'] .precision-shortcuts #three-cutaway {
+    min-height: var(--control-dense);
+    height: var(--control-dense);
+  }
+  /* The same toggles inside a panel read as buttons. */
+  .precision-row > .icon-square {
+    display: flex;
+    width: auto;
+    gap: var(--space-4);
+    font-size: var(--text-label);
+    background: var(--fill);
+  }
+  .precision-row > .icon-square[aria-pressed='true'] {
+    background: var(--fill-selected);
+  }
+  .zoom-separator {
+    height: var(--space-8);
+    background: var(--line);
+  }
+
+  /* ── Surfaces ─────────────────────────────────────────────────────────── */
+  :is(
+      .surface,
+      .header-view-switch,
+      .zoom-controls,
+      .view-controls,
+      .floor-tag,
+      .precision-trigger,
+      .floating-btn,
+      .transform-readout,
+      .immersive-exit,
+      .toast,
+      .walk-sun,
+      .walk-hint,
+      .instruction,
+      .panel-glass
+    ),
+  .topbar :is(.brand, #mobile-menu, #undo, #redo, .header-actions > .button),
+  .walk-header > *,
+  .walk-pad button,
+  [data-layout='desktop'] :is(.tool-list, .more-tools),
+  [data-layout='desktop'] .three-edit-tools > .action-tool,
+  .panel:not([data-deck]),
+  dialog {
+    border: 0;
+    background: var(--glass);
+    box-shadow: var(--shadow-float);
+    color: var(--ink);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  /* The edge of light along a floating surface. */
+  :is(
+      .surface,
+      .header-view-switch,
+      .zoom-controls,
+      .floor-tag,
+      .precision-trigger,
+      .floating-btn,
+      .transform-readout,
+      .immersive-exit,
+      .toast,
+      .panel-glass
+    )::after,
+  .topbar :is(.brand, #mobile-menu, #undo, #redo, .header-actions > .button)::after,
+  [data-layout='desktop'] :is(.more-tools, .view-controls, .tool-list)::after,
+  [data-layout='compact-sheet'] .mobile-dock :is(.tools-panel, .three-edit-tools)::after,
+  .panel:not([data-deck])::after,
+  dialog::after,
+  .object-handle::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 2;
+    padding: 1.5px;
+    border: 0;
+    border-radius: inherit;
+    background: var(--glass-rim-line);
+    pointer-events: none;
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+  .panel,
+  dialog,
+  .panel-ghost {
+    border-radius: var(--radius-xl);
+  }
+  /* A phone context panel carries its glass on a child, so it can grow. */
+  .panel[data-deck] {
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: none;
+    box-shadow: none;
+    color: var(--ink);
+  }
+  .panel-glass {
+    border-radius: inherit;
+  }
+  dialog::backdrop {
+    background: var(--backdrop);
+  }
+  .panel
+    :is(
+      .window-header,
+      .property-section,
+      .editor-action-footer,
+      .studio-inspector-footer,
+      #studio-inspector-actions,
+      .editor-more-actions
+    ),
+  .quick-property-bar,
+  .modal-header {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  /* Full-screen editors group their fields on quiet cards. */
+  [data-layout='desktop'] .panel .property-section:not(.catalog-tools, .furniture-summary) {
+    border-radius: var(--radius-m);
+    background: var(--fill);
+  }
+
+  /* ── Tool: icon over a label, in a rail, a dock or a menu ─────────────── */
+  .tool,
+  .action-tool {
+    min-height: var(--control-tool);
+    padding: var(--space-2);
+    gap: var(--space-2);
+    border: 0;
+    border-radius: var(--radius-l);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+  :is(.tool, .action-tool) svg {
+    width: var(--icon-l);
+    height: var(--icon-l);
+    color: inherit;
+    stroke-width: var(--icon-stroke);
+  }
+  [data-layout='compact-side'] .mobile-dock :is(.tool, .action-tool) {
+    min-height: var(--control);
+    padding: var(--space-1);
+    gap: var(--space-1);
+  }
+  [data-layout='compact-sheet'] .mobile-dock :is(.tool, .action-tool) {
+    height: var(--control-tool);
+    padding: 0;
+    border-radius: var(--radius-full);
+  }
+  [data-layout='desktop'] .tool-list,
+  [data-layout='desktop'] .more-tools,
+  [data-layout='desktop'] .three-edit-tools > .action-tool {
+    border-radius: var(--radius-l);
+  }
+  .tool.active,
+  .action-tool[aria-pressed='true']:not(:disabled),
+  :is(.tool, .action-tool)[aria-expanded='true'],
+  .dock-lens {
+    background: var(--fill-selected);
+    box-shadow: var(--shadow-raised);
+  }
+  /* On phones one lens slides between tools instead. */
+  [data-layout='compact-sheet'] .mobile-dock :is(.tool, .action-tool) {
+    background: none;
+    box-shadow: none;
+  }
+  .dock-lens {
+    border-radius: var(--radius-full);
+    transition:
+      transform var(--motion-slow) var(--ease-slide),
+      width var(--motion-slow) var(--ease-slide),
+      opacity var(--motion);
+  }
+  @media (hover: hover) {
+    :is(.tool, .action-tool):hover:not(
+        :disabled,
+        .active,
+        [aria-pressed='true'],
+        [aria-expanded='true'],
+        .mobile-dock *
+      ) {
+      background: var(--fill-hover);
+    }
+  }
+  /* The dock draws its glass behind the buttons, so gaps stay clickable. */
+  .mobile-dock,
+  .mobile-dock :is(.tools-panel, .three-edit-tools),
+  .tools-panel,
+  .three-edit-tools {
+    border: 0;
+    background: none;
+    box-shadow: none;
+  }
+  .mobile-dock :is(.tools-panel, .three-edit-tools) {
+    border-radius: var(--radius-xl);
+  }
+  .mobile-dock :is(.tools-panel, .three-edit-tools)::before,
+  [data-layout='compact-side'] .mobile-dock :is(.tools-panel, .three-edit-tools)::after {
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: var(--glass);
+    box-shadow: var(--shadow-float);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+
+  /* ── Segments: one choice out of a few ────────────────────────────────── */
+  :is(.segmented, .editor-tabs, .adaptive-tabs, .design-tabs) {
+    padding: var(--space-2);
+    gap: 0;
+    border: 0;
+    border-radius: var(--radius-full);
+  }
+  :is(.segmented:not(.header-view-switch), .editor-tabs, .adaptive-tabs, .design-tabs) {
+    background: var(--fill);
+  }
+  :is(.segmented, .editor-tabs, .adaptive-tabs, .design-tabs) > button {
+    min-height: var(--control-dense);
+    padding: 0 var(--space-5);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    box-shadow: none;
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+  }
+  :is(.segmented, .editor-tabs, .adaptive-tabs, .design-tabs):not([data-sliding-segments])
+    > button:is([aria-pressed='true'], [aria-selected='true'], .active) {
+    background: var(--fill-selected);
+    box-shadow: var(--shadow-raised);
+  }
+  [data-sliding-segments]::before,
+  .header-view-switch::before {
+    border-radius: var(--radius-full);
+    background: var(--fill-selected);
+    box-shadow: var(--shadow-raised);
+    transition:
+      transform var(--motion-slow) var(--ease-slide),
+      width var(--motion-slow) var(--ease-slide),
+      height var(--motion-slow) var(--ease-slide);
+  }
+  .header-view-switch > button.active {
+    background: transparent;
+    box-shadow: none;
+  }
+  /* The whole height of the track answers to a tap. */
+  :is(.segmented, .editor-tabs, .adaptive-tabs, .design-tabs) > button::after {
+    content: '';
+    position: absolute;
+    inset: -4px 0;
+  }
+  /* Four tabs fit the side panel; longer translations scroll. */
+  .editor-tabs > button {
+    padding: 0 var(--space-4);
+  }
+  .header-view-switch > button {
+    gap: var(--space-3);
+    font-weight: var(--weight-strong);
+  }
+  .header-view-switch svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+  }
+
+  /* ── Tiles and rows in menus ──────────────────────────────────────────── */
+  .studio-menu-item,
+  .studio-menu-grid > :is(.tool, .button, .icon-btn),
+  .menu-option {
+    border: 0;
+    border-radius: var(--radius-l);
+    background: var(--fill);
+    box-shadow: none;
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+    -webkit-backdrop-filter: none;
+    backdrop-filter: none;
+  }
+  .studio-menu-grid > * {
+    height: auto;
+    min-height: 72px;
+    padding: var(--space-4) var(--space-3);
+    gap: var(--space-4);
+  }
+  .studio-menu-grid > *::after {
+    content: none;
+  }
+  .studio-menu-grid > .tool.active {
+    background: var(--fill-selected);
+  }
+  .menu-option {
+    padding: var(--space-6) var(--space-7);
+    gap: var(--space-6);
+    font-size: var(--text-body);
+  }
+  .menu-option svg {
+    width: var(--icon-l);
+    height: var(--icon-l);
+    color: var(--accent);
+  }
+  .menu-option small {
+    color: var(--muted);
+    font-size: var(--text-label);
+    font-weight: var(--weight-regular);
+    line-height: var(--leading);
+  }
+  .editor-action-footer .studio-menu-item,
+  .studio-inspector-footer .button,
+  .studio-actionline .button {
+    min-height: var(--control);
+    padding: 0 var(--space-5);
+    gap: var(--space-3);
+    border-radius: var(--radius-full);
+  }
+  :is(.studio-menu-item, .menu-option).danger {
+    background: var(--danger-fill);
+    color: var(--danger);
+  }
+  @media (hover: hover) {
+    :is(.studio-menu-item, .menu-option, .catalog-item, .studio-menu-grid > *):hover:not(
+        :disabled,
+        .danger
+      ) {
+      background: var(--fill-hover);
+    }
+  }
+
+  /* ── Fields ───────────────────────────────────────────────────────────── */
+  .field label,
+  .toggle-row,
+  .glass-preference,
+  .precision-panel label,
+  .catalog-tools > label {
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading-tight);
+  }
+  .panel[data-deck] .field > label {
+    font-size: var(--text-body);
+  }
+  input:not([type='range'], [type='checkbox'], [type='color'], [type='file']),
+  select {
+    height: var(--control);
+    min-height: var(--control);
+    padding: 0 var(--space-7);
+    border: 0;
+    border-radius: var(--radius-full);
+    background-color: var(--fill);
+    box-shadow: none;
+    color: var(--ink);
+    font-size: var(--text-input);
+    font-weight: var(--weight-regular);
+  }
+  #walk-room {
+    background: var(--glass);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+  }
+  ::placeholder {
+    color: var(--muted);
+    opacity: 1;
+  }
+  input[aria-invalid='true'] {
+    box-shadow: inset 0 0 0 2px var(--danger);
+  }
+  .dimension-entry {
+    min-height: var(--control);
+    border-radius: var(--radius-full);
+    background: var(--fill);
+  }
+  .dimension-field .dimension-entry input[data-dimension] {
+    height: var(--control-dense);
+    min-height: var(--control-dense);
+    padding: 0;
+    border-radius: var(--radius-s);
+    background: none;
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+    text-align: right;
+    -moz-appearance: textfield;
+    appearance: textfield;
+  }
+  input[type='number']::-webkit-inner-spin-button,
+  input[type='number']::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  .suffix {
+    color: var(--muted);
+    font-size: var(--text-body);
+  }
+  .dimension-locked .dimension-entry {
+    background: none;
+  }
+  .dimension-locked input[data-dimension] {
+    opacity: 1;
+    -webkit-text-fill-color: var(--ink);
+    cursor: default;
+  }
+  .dimension-lock {
+    color: var(--muted);
+  }
+  .dimension-lock svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+  }
+  .dimension-scale,
+  .dimension-reason,
+  .dimension-error {
+    color: var(--muted);
+    font-size: var(--text-caption);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading);
+  }
+  .dimension-note {
+    color: var(--accent);
+    font-weight: var(--weight-strong);
+  }
+  .dimension-error {
+    color: var(--danger);
+  }
+
+  /* ── Slider ───────────────────────────────────────────────────────────── */
+  input[type='range'] {
+    -webkit-appearance: none;
+    appearance: none;
+    height: var(--control);
+    min-height: var(--control);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
+    touch-action: pan-y;
+  }
+  input[type='range']::-webkit-slider-runnable-track {
+    height: var(--space-4);
+    border-radius: var(--radius-full);
+    background:
+      linear-gradient(var(--accent) 0 0) 0 / var(--range-progress, 0%) 100% no-repeat,
+      var(--fill);
+  }
+  input[type='range']::-moz-range-track {
+    height: var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--fill);
+  }
+  input[type='range']::-moz-range-progress {
+    height: var(--space-4);
+    border-radius: var(--radius-full);
+    background: var(--accent);
+  }
+  input[type='range']::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 30px;
+    height: 24px;
+    margin-top: -8px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--knob);
+    box-shadow: var(--shadow-knob);
+    transition: scale var(--motion) var(--ease-spring);
+  }
+  input[type='range']::-moz-range-thumb {
+    width: 30px;
+    height: 24px;
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--knob);
+    box-shadow: var(--shadow-knob);
+  }
+  input[type='range']:active::-webkit-slider-thumb {
+    scale: 1.25;
+  }
+  input[type='range']:disabled {
+    opacity: 0.45;
+    cursor: default;
+  }
+
+  /* ── Switch and checkbox ──────────────────────────────────────────────── */
+  .toggle {
+    position: relative;
+    flex: none;
+    width: var(--control);
+    height: 26px;
+    border-radius: var(--radius-full);
+    background: var(--fill-hover);
+  }
+  /* The visible switch is small; its touch area is not. */
+  .toggle::after {
+    content: '';
+    position: absolute;
+    inset: -9px 0;
+  }
+  .toggle::before {
+    content: '';
+    position: absolute;
+    top: 3px;
+    left: 3px;
+    width: 20px;
+    height: 20px;
+    border-radius: var(--radius-full);
+    background: var(--knob);
+    box-shadow: var(--shadow-raised);
+    transition: transform var(--motion) var(--ease);
+  }
+  .toggle.active {
+    background: var(--accent);
+  }
+  .toggle.active::before {
+    transform: translateX(18px);
+  }
+  input[type='checkbox'] {
+    width: var(--icon);
+    height: var(--icon);
+    accent-color: var(--accent);
+  }
+  .toggle-row,
+  .glass-preference {
+    min-height: var(--control);
+  }
+
+  /* ── Swatch ───────────────────────────────────────────────────────────── */
+  :is(.material-swatch, .color-swatch, .custom-swatch) {
+    min-height: var(--control);
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-m);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .custom-swatch {
+    color: var(--ink);
+    font-size: var(--text-display);
+  }
+  .material-swatch img {
+    width: 100%;
+    height: 100%;
+    border-radius: inherit;
+    object-fit: cover;
+  }
+  :is(.material-swatch, .color-swatch)[aria-pressed='true'] {
+    box-shadow:
+      0 0 0 2px var(--glass-solid),
+      0 0 0 4px var(--accent);
+  }
+  :is(.material-swatch, .color-swatch)[aria-pressed='true']::after {
+    height: var(--icon);
+    border-radius: var(--radius-full);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--text-caption);
+  }
+  .custom-swatch input {
+    height: 100%;
+    opacity: 0;
+    cursor: pointer;
+  }
+  .custom-swatch:focus-within {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+
+  /* ── Cards ────────────────────────────────────────────────────────────── */
+  :is(.catalog-item, .catalog-placement-preview, .stat) {
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--fill);
+    color: var(--ink);
+  }
+  .catalog-item {
+    padding: var(--space-3);
+    gap: var(--space-2);
+  }
+  .catalog-item img {
+    border-radius: var(--radius-s);
+    background: var(--thumb);
+  }
+  .catalog-item strong {
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+  .catalog-item small,
+  .catalog-count {
+    color: var(--muted);
+    font-size: var(--text-caption);
+  }
+  .catalog-item[aria-pressed='true'] {
+    box-shadow: inset 0 0 0 2px var(--accent);
+  }
+  .stat {
+    padding: var(--space-6);
+    gap: var(--space-2);
+  }
+  .stat > span {
+    color: var(--muted);
+    font-size: var(--text-caption);
+  }
+  .stat > strong {
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+
+  /* ── Text ─────────────────────────────────────────────────────────────── */
+  :is(.window-title, .modal-header h2, .window-title h2, .adaptive-name strong) {
+    color: var(--ink);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+  .window-title small,
+  .adaptive-name small {
+    color: var(--muted);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-medium);
+  }
+  .section-title {
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    line-height: var(--leading-tight);
+  }
+  .property-description,
+  .design-notice,
+  .modal-body p {
+    color: var(--muted);
+    font-size: var(--text-label);
+    line-height: var(--leading);
+  }
+  .modal-body {
+    font-size: var(--text-body);
+    line-height: var(--leading);
+  }
+  .brand strong {
+    color: var(--ink);
+    font-size: var(--text-title);
+    font-weight: var(--weight-strong);
+  }
+  .brand {
+    height: var(--control);
+    border-radius: var(--radius-full);
+  }
+  .brand-mark {
+    color: var(--accent);
+  }
+  .brand-mark svg {
+    width: var(--icon-l);
+    height: var(--icon-l);
+  }
+  .title-button {
+    min-height: var(--control);
+    gap: var(--space-3);
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+  }
+  .title-button svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+    color: var(--muted);
+  }
+  #save-status {
+    color: var(--muted);
+    font-size: var(--text-caption);
+  }
+  .floor-tag {
+    border-radius: var(--radius-full);
+    font-size: var(--text-label);
+  }
+  .floor-tag b {
+    font-weight: var(--weight-strong);
+  }
+  .floor-tag small {
+    color: var(--muted);
+    font-size: var(--text-caption);
+  }
+  .floor-tag svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+  }
+  .header-view-switch,
+  #mobile-menu,
+  .topbar :is(#undo, #redo) {
+    border-radius: var(--radius-full);
+  }
+
+  /* ── Quick property pill and phone context panel ──────────────────────── */
+  .quick-property-bar :is(.quick-property-name, .quick-property-value),
+  .quick-property-option {
+    min-height: var(--control);
+    padding: 0 var(--space-4);
+    border: 0;
+    border-radius: var(--radius-full);
+    background: transparent;
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+  }
+  .quick-property-bar .quick-property-name {
+    padding: 0 var(--space-2);
+  }
+  .quick-property-bar .quick-property-name svg {
+    width: 14px;
+    height: 14px;
+  }
+  .quick-property-bar .quick-property-value {
+    padding: 0 var(--space-6);
+    background: var(--fill);
+  }
+  .quick-property-option[aria-pressed='true'] {
+    background: var(--fill-selected);
+  }
+  .quick-property-picker {
+    border: 0;
+    border-radius: var(--radius-l);
+    background: none;
+  }
+  .adaptive-name {
+    min-height: var(--control);
+    border: 0;
+    background: none;
+    line-height: var(--leading-tight);
+  }
+  .studio-selection-details strong {
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+  }
+  .studio-selection-details small {
+    color: var(--muted);
+    font-size: var(--text-caption);
+  }
+  .studio-selection-icon {
+    border-radius: var(--radius-full);
+    background: var(--fill);
+  }
+  .sheet-grip::after {
+    height: var(--space-2);
+    border-radius: var(--radius-full);
+    background: var(--muted);
+  }
+  #design-thumb {
+    border: 0;
+    border-radius: var(--radius-s);
+    background: var(--panel);
+  }
+
+  /* ── Messages ─────────────────────────────────────────────────────────── */
+  .toast,
+  .instruction,
+  .walk-hint {
+    border-radius: var(--radius-l);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+    line-height: var(--leading);
+  }
+  .toast {
+    padding: var(--space-6) var(--space-7);
+  }
+  .toast button {
+    min-height: var(--control);
+    padding: 0 var(--space-6);
+    color: var(--accent);
+    font-weight: var(--weight-strong);
+  }
+  .collision-warning,
+  .design-notice {
+    padding: var(--space-5) var(--space-6);
+    border: 0;
+    border-radius: var(--radius-m);
+    background: var(--warning-fill);
+    color: var(--warning);
+    font-size: var(--text-label);
+    line-height: var(--leading);
+  }
+  .walk-sun {
+    border-radius: var(--radius-full);
+  }
+  .sun-row output {
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+
+  /* ── Help and licences ────────────────────────────────────────────────── */
+  .licences {
+    font-size: var(--text-label);
+    line-height: var(--leading);
+  }
+  :is(.licences, .disclosure, .studio-advanced) summary {
+    min-height: var(--control);
+    padding: 0 var(--space-7);
+    gap: var(--space-5);
+    border-radius: var(--radius-m);
+    font-weight: var(--weight-strong);
+  }
+  :is(.licences, .disclosure) summary::after {
+    height: 7px;
+    border: solid currentColor;
+    border-width: 0 1.6px 1.6px 0;
+  }
+  kbd {
+    display: inline-block;
+    min-width: 28px;
+    padding: var(--space-1) var(--space-4);
+    border-radius: var(--radius-s);
+    background: var(--fill-hover);
+    color: var(--ink);
+    font: var(--weight-strong) var(--text-caption) / var(--leading) var(--font);
+    text-align: center;
+    white-space: nowrap;
+  }
+  .licences small {
+    color: var(--muted);
+    font-size: var(--text-caption);
+  }
+
+  /* ── Handles on the selected object ───────────────────────────────────── */
+  .object-handle {
+    width: var(--control);
+    height: var(--control);
+    min-height: 0;
+    padding: 0;
+    border-radius: var(--radius-full);
+    color: var(--ink);
+    cursor: grab;
+    touch-action: none;
+  }
+  .object-handle::before {
+    border: 0;
+    border-radius: var(--radius-full);
+    background: var(--glass-handle);
+    box-shadow: var(--shadow-float);
+    -webkit-backdrop-filter: var(--glass-blur);
+    backdrop-filter: var(--glass-blur);
+  }
+  .object-handle::after {
+    inset: var(--space-2);
+  }
+  .object-handle svg {
+    width: var(--icon-s);
+    height: var(--icon-s);
+  }
+  .object-handle.is-live {
+    scale: 1.18;
+    color: var(--on-accent);
+    cursor: grabbing;
+  }
+  .object-handle.is-live::before {
+    background: var(--accent);
+  }
+  .object-handle.is-quiet,
+  .object-handle.handle-move:not(:focus-visible) {
+    opacity: 0;
+  }
+  .transform-readout {
+    padding: var(--space-4) var(--space-6);
+    border-radius: var(--radius-full);
+    font-size: var(--text-body);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+    line-height: var(--leading-tight);
+  }
+}
+
+/* ── Drawing surface: plan, scene, guides and selection marks ──────────── */
+@layer components {
+  #app,
+  .canvas-stage,
+  #plan {
+    background: var(--paper);
+  }
+  #app.is-3d,
+  .view3d,
+  #three-canvas {
+    background: var(--scene);
+  }
+  #plan {
+    cursor: crosshair;
+  }
+  #plan[data-tool='select'] {
+    cursor: default;
+  }
+  #plan[data-tool='pan'] {
+    cursor: grab;
+  }
+  #plan.panning {
+    cursor: grabbing;
+  }
+  #plan:focus-visible,
+  .three-canvas canvas:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: -3px;
+  }
+  .scale {
+    color: var(--muted);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-strong);
+  }
+  .scale-line {
+    border: 1px solid var(--muted);
+    border-top: 0;
+  }
+  #save-status i {
+    border-radius: var(--radius-full);
+    background: var(--accent);
+  }
+  .placement-marker {
+    border-radius: var(--radius-s);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-strong);
+  }
+  .placement-marker::after {
+    border: 6px solid transparent;
+    border-top-color: var(--accent);
+  }
+  .selection-contour,
+  .clearance-overlay {
+    filter: var(--shadow-contour);
+  }
+  .selection-contour path {
+    fill: none;
+    stroke: var(--contour);
+    stroke-width: 1.5px;
+    stroke-linejoin: round;
+  }
+  .selection-contour .contour-hull {
+    stroke-width: 2.6px;
+  }
+  .selection-contour .contour-foot {
+    stroke-opacity: 0.8;
+    stroke-dasharray: 5 4;
+  }
+  .selection-contour .contour-wedge {
+    fill: var(--contour);
+    fill-opacity: 0.28;
+    stroke: none;
+  }
+  .clearance-overlay line {
+    stroke: var(--contour);
+    stroke-width: 1.6px;
+    stroke-dasharray: 4 4;
+  }
+  .clearance-overlay .alignment-line {
+    stroke-width: 2px;
+    stroke-dasharray: none;
+  }
+  .clearance-overlay rect {
+    fill: var(--glass-handle);
+    stroke: var(--glass-rim);
+    stroke-width: 1px;
+  }
+  .clearance-overlay text {
+    fill: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-strong);
+    font-variant-numeric: tabular-nums;
+  }
+  .editor-preview {
+    border-radius: var(--radius-m);
+    background: var(--fill);
+  }
+  .catalog-placement-preview img,
+  .furniture-summary img {
+    border-radius: var(--radius-s);
+    background: var(--panel);
+  }
+  .swatch-selection {
+    color: var(--muted);
+    font-size: var(--text-caption);
+    font-weight: var(--weight-medium);
+  }
+  .quick-swatch {
+    border-radius: var(--radius-full);
+    box-shadow: inset 0 0 0 1px var(--line);
+  }
+  .licences p,
+  .licences pre {
+    color: var(--muted);
+  }
+  .licences a {
+    color: var(--accent);
+    font-weight: var(--weight-strong);
+  }
+  .licences details,
+  .disclosure {
+    border-radius: var(--radius-m);
+    background: var(--fill);
+  }
+  .licences pre {
+    font: var(--text-caption) / var(--leading) ui-monospace, SFMono-Regular, Menlo, monospace;
+  }
+  .three-card {
+    color: var(--ink);
+    font-size: var(--text-label);
+    font-weight: var(--weight-medium);
+  }
+  .sun-compass i {
+    font-style: normal;
+  }
+  @media print {
+    body,
+    #app,
+    #plan {
+      background: var(--knob);
+    }
+  }
+}

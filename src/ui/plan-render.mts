@@ -51,8 +51,8 @@ export function planLayerKeys(
     architecture = JSON.stringify([walls, l.openings, l.columns, selected, ...style]);
   return {
     architecture,
-    furniture: JSON.stringify([l.furniture, appearance]),
-    labels: JSON.stringify([labels, walls, unit, selected, ...style]),
+    furniture: JSON.stringify([l.furniture, appearance, selected]),
+    labels: JSON.stringify([labels, walls, unit, selected, showDimensions, ...style]),
     dimensions: JSON.stringify([
       walls,
       labels,
@@ -65,6 +65,8 @@ export function planLayerKeys(
     ]),
     preview: JSON.stringify([
       architecture,
+      // The turning handle travels with the selected object.
+      Array.isArray(l.furniture) ? l.furniture.find((f) => f.id === selected) : null,
       tool,
       draft,
       hover,

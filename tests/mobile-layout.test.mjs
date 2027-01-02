@@ -30,10 +30,10 @@ test('contact shadow layer builds one reusable mesh without a WebGL renderer',as
  }finally{if(previous===undefined)delete globalThis.document;else globalThis.document=previous;}
 });
 test('mobile layout exposes one dock, a labeled menu and three drawer grips',async()=>{
- const {readFileSync}=await import('node:fs');const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../src/style.css',import.meta.url),'utf8');
+ const {readFileSync}=await import('node:fs');const html=readFileSync(new URL('../index.html',import.meta.url),'utf8'),css=readFileSync(new URL('../src/layout.css',import.meta.url),'utf8');
  assert.equal((html.match(/id="mobile-dock"/g)||[]).length,1);assert.equal((html.match(/class="sheet-grip"/g)||[]).length,3);
  assert.match(html,/id="mobile-menu"[^>]+aria-controls="mobile-menu-panel"/);
- assert.match(css,/\.object-panel\.catalog-open\{height:min\(35dvh,290px\)/);
- assert.match(css,/\.mobile-dock\{position:absolute;bottom:6px/);
+ assert.match(css,/\.object-panel\.catalog-open \{\s*position: absolute;/);
+ assert.match(css,/> \.mobile-dock \{\s*position: absolute;/);
 });
 
