@@ -68,7 +68,13 @@ jobs:
       - run: npm run build
       - name: Install supported browser runtimes
         id: browsers
-        run: npx playwright install --with-deps chromium firefox webkit
+        # A stalled download must not use up the job: give up early and try again.
+        run: |
+          for attempt in 1 2 3; do
+            timeout 300 npx playwright install --with-deps chromium firefox webkit && exit 0
+            echo "Attempt $attempt did not finish"
+          done
+          exit 1
       - run: npm run test:e2e
       - name: Extended planner regression
         run: npm run test:legacy-browser

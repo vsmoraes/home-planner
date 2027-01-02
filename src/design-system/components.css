@@ -400,7 +400,7 @@
   .tool,
   .action-tool {
     min-height: var(--control-tool);
-    padding: var(--space-2);
+    padding: var(--space-2) 0;
     gap: var(--space-2);
     border: 0;
     border-radius: var(--radius-l);
@@ -418,7 +418,7 @@
   }
   [data-layout='compact-side'] .mobile-dock :is(.tool, .action-tool) {
     min-height: var(--control);
-    padding: var(--space-1);
+    padding: var(--space-1) 0;
     gap: var(--space-1);
   }
   [data-layout='compact-sheet'] .mobile-dock :is(.tool, .action-tool) {

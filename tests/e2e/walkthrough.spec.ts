@@ -20,7 +20,9 @@ async function enter(page: Page) {
 }
 
 test('walks with WASD, arrow keys and a tap on the floor', async ({ page }) => {
-  // Movement, not lighting, is under test: use the lightest renderer.
+  // Movement, not lighting, is under test: the lightest renderer and fewer
+  // pixels keep it steady on a machine without a graphics card.
+  await page.setViewportSize({ width: 1024, height: 640 });
   await page.evaluate(() => localStorage.setItem('home-planner.graphics.v1', 'performance'));
   await page.reload();
   await expect(host(page).locator('canvas')).toHaveCount(1, { timeout: 20000 });
@@ -37,7 +39,7 @@ test('walks with WASD, arrow keys and a tap on the floor', async ({ page }) => {
           const p = await position(page);
           return Math.hypot(p.x - start.x, p.y - start.y);
         },
-        { timeout: ['w', 'ArrowUp'].includes(key) ? 20000 : 2500 },
+        { timeout: ['w', 'ArrowUp'].includes(key) ? 45000 : 2500 },
       )
       .toBeGreaterThan(5);
     // A start against a wall or sofa can block one direction, never forward.
@@ -55,11 +57,11 @@ test('walks with WASD, arrow keys and a tap on the floor', async ({ page }) => {
         const p = await position(page);
         return Math.hypot(p.x - start.x, p.y - start.y);
       },
-      { timeout: 20000 },
+      { timeout: 45000 },
     )
     .toBeGreaterThan(200);
   // Dragging only looks around.
-  await expect(host(page)).toHaveAttribute('data-route', 'false', { timeout: 30000 });
+  await expect(host(page)).toHaveAttribute('data-route', 'false', { timeout: 60000 });
   const still = await position(page);
   await page.mouse.move(box.x + box.width * 0.5, box.y + box.height * 0.5);
   await page.mouse.down();
