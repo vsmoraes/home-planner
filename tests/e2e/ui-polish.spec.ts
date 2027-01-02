@@ -416,6 +416,21 @@ test('the 2D panel offers the properties of every editable element and fits the 
     ['l', [6100, 2300], '#f-name'],
     ['m', [4300, 4300], '#f-ax'],
   ] as const) {
+    // Closing the panel returns the view on the next painted frames. Measure
+    // only after several frames have left the plan where it is.
+    await page.locator('#plan').evaluate(async (svg: SVGSVGElement) => {
+      const frame = () => new Promise((done) => requestAnimationFrame(done));
+      const place = () => {
+        const m = svg.getScreenCTM()!;
+        return [m.a, m.e, m.f].join();
+      };
+      for (let still = 0, last = place(); still < 4; ) {
+        await frame();
+        const now = place();
+        still = now === last ? still + 1 : 0;
+        last = now;
+      }
+    });
     const position = await page.locator('#plan').evaluate((svg: SVGSVGElement, p) => {
       const pt = svg.createSVGPoint();
       pt.x = p[0];
